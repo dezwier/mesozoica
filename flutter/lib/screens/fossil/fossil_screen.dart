@@ -12,9 +12,11 @@ class FossilScreen extends StatefulWidget {
   const FossilScreen({
     super.key,
     this.isActive = true,
+    this.onScrollUpdate,
   });
 
   final bool isActive;
+  final void Function(double offset, double delta)? onScrollUpdate;
 
   @override
   State<FossilScreen> createState() => FossilScreenState();
@@ -23,6 +25,7 @@ class FossilScreen extends StatefulWidget {
 class FossilScreenState extends State<FossilScreen> {
   final ScrollController _scrollController = ScrollController();
   Timer? _scrollDebounceTimer;
+  double? _previousScrollOffset;
 
   @override
   void initState() {
@@ -60,7 +63,17 @@ class FossilScreenState extends State<FossilScreen> {
     );
   }
 
+  double get scrollOffset =>
+      _scrollController.hasClients ? _scrollController.offset : 0;
+
   void _onScroll() {
+    if (_scrollController.hasClients && widget.onScrollUpdate != null) {
+      final offset = _scrollController.offset;
+      final previous = _previousScrollOffset ?? offset;
+      widget.onScrollUpdate!(offset, offset - previous);
+      _previousScrollOffset = offset;
+    }
+
     _scrollDebounceTimer?.cancel();
     _scrollDebounceTimer = Timer(const Duration(milliseconds: 200), () {
       if (!_scrollController.hasClients) return;
