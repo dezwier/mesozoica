@@ -107,6 +107,12 @@ def start_guidance_session(
         raise ValidationError(f"You must own {kind.display_label} to use it")
 
     cancel_active_guidance_sessions(session, user_id=user_id)
+    # Mutual exclusivity with Formation Map (competing map HUDs).
+    from app.services.tool_action_service.formation_map_session import (
+        cancel_active_formation_map_sessions,
+    )
+
+    cancel_active_formation_map_sessions(session, user_id=user_id)
 
     now = _utcnow()
     discovery_chance = (
