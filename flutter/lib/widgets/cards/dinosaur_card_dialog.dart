@@ -7,18 +7,30 @@ import 'dinosaur_turnable_card.dart';
 
 Future<void> showDinosaurCardDialog(
   BuildContext context, {
-  required int dinosaurId,
+  int? dinosaurId,
+  DinosaurSummary? dinosaur,
 }) {
+  assert(
+    dinosaur != null || dinosaurId != null,
+    'Provide dinosaur or dinosaurId',
+  );
   return CardDetailSheet.show<void>(
     context,
-    builder: (context) => _DinosaurCardSheet(dinosaurId: dinosaurId),
+    builder: (context) => _DinosaurCardSheet(
+      dinosaurId: dinosaurId,
+      dinosaur: dinosaur,
+    ),
   );
 }
 
 class _DinosaurCardSheet extends StatefulWidget {
-  const _DinosaurCardSheet({required this.dinosaurId});
+  const _DinosaurCardSheet({
+    this.dinosaurId,
+    this.dinosaur,
+  });
 
-  final int dinosaurId;
+  final int? dinosaurId;
+  final DinosaurSummary? dinosaur;
 
   @override
   State<_DinosaurCardSheet> createState() => _DinosaurCardSheetState();
@@ -31,7 +43,10 @@ class _DinosaurCardSheetState extends State<_DinosaurCardSheet> {
   @override
   void initState() {
     super.initState();
-    _dinosaurFuture = _service.fetchDinosaurById(widget.dinosaurId);
+    final preloaded = widget.dinosaur;
+    _dinosaurFuture = preloaded != null
+        ? Future<DinosaurSummary>.value(preloaded)
+        : _service.fetchDinosaurById(widget.dinosaurId!);
   }
 
   @override
