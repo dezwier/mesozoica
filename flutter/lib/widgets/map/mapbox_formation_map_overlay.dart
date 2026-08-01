@@ -10,7 +10,7 @@ import 'formation_map_raster.dart';
 const String formationMapSourceId = 'formation-map-source';
 const String formationMapLayerId = 'formation-map-layer';
 
-/// Mapbox ImageSource + RasterLayer for the Formation Map mosaic.
+/// Mapbox ImageSource + RasterLayer for the Formation Map square mosaic.
 class MapboxFormationMapOverlay {
   MapboxMap? _map;
   int _syncSeq = 0;
@@ -42,7 +42,6 @@ class MapboxFormationMapOverlay {
     if (map == null) return;
     final seq = ++_syncSeq;
 
-    // Prefer isolate-preencoded PNG; fall back to UI-thread encode.
     final Uint8List pngBytes = raster.pngBytes ??
         await _rgbaToPng(
           raster.rgba,
@@ -63,7 +62,6 @@ class MapboxFormationMapOverlay {
       if (seq != _syncSeq) return;
 
       if (!hasSource) {
-        // Match Mapbox ImageSource example order: source → layer → image.
         await map.style.addSource(
           ImageSource(
             id: formationMapSourceId,
@@ -76,11 +74,6 @@ class MapboxFormationMapOverlay {
         await map.style.updateStyleImageSourceImage(
           formationMapSourceId,
           image,
-        );
-        developer.log(
-          'Formation map installed '
-          '${raster.width}x${raster.height} png=${pngBytes.length}B',
-          name: 'formation_map',
         );
         return;
       }
@@ -110,8 +103,6 @@ class MapboxFormationMapOverlay {
 
   Future<void> _ensureLayer(MapboxMap map) async {
     if (await map.style.styleLayerExists(formationMapLayerId)) return;
-    // Standard style lightPreset dims custom rasters unless emissive strength
-    // is raised (see mapbox_maps_flutter image_source_example.dart).
     await map.style.addLayer(
       RasterLayer(
         id: formationMapLayerId,
@@ -119,8 +110,6 @@ class MapboxFormationMapOverlay {
         slot: 'middle',
         rasterOpacity: 1.0,
         rasterFadeDuration: 0,
-        // Keep some emissive so Standard lightPreset doesn't crush the
-        // mosaic, but below 1.0 so period colors stay soft (not fluorescent).
         rasterEmissiveStrength: 0.65,
       ),
     );

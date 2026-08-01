@@ -1,4 +1,4 @@
-"""Timed Formation Map tool sessions (period mosaic overlay)."""
+"""Timed Formation Map tool sessions (rock-type square mosaic)."""
 
 from __future__ import annotations
 
@@ -23,12 +23,12 @@ class FormationMapSession(SQLModel, table=True):
     tool_id: int = Field(foreign_key="tool.id")
     action_key: str = Field(default=ACTION_KEY_FORMATION_MAP, max_length=64, index=True)
     status: str = Field(default=SESSION_STATUS_ACTIVE, max_length=16, index=True)
-    # Snapshotted from tool_actions.yaml at start.
     duration_minutes: int = Field(default=10)
     accuracy: float = Field(default=0.75)
-    range: float = Field(default=0.35)
-    min_range_m: float = Field(default=200.0)
-    max_range_m: float = Field(default=2000.0)
+    wideness_m: float = Field(default=200.0)
+    cell_size_m: float = Field(default=200.0)
+    center_lat: float = Field(default=0.0)
+    center_lon: float = Field(default=0.0)
     started_at: datetime = Field(default_factory=datetime.utcnow)
     expires_at: datetime = Field(index=True)
     cancelled_at: Optional[datetime] = Field(default=None)

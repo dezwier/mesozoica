@@ -22,14 +22,14 @@ class FormationMapToolStats extends StatelessWidget {
     final durationMinutes =
         (p?['duration_minutes'] as num?)?.toInt() ?? cfg.durationMinutes;
     final accuracy = (p?['accuracy'] as num?)?.toDouble() ?? cfg.accuracy;
-    final range = (p?['range'] as num?)?.toDouble() ?? cfg.range;
-    final minRangeM = (p?['min_range_m'] as num?)?.toDouble() ?? cfg.minRangeM;
-    final maxRangeM = (p?['max_range_m'] as num?)?.toDouble() ?? cfg.maxRangeM;
-    final explanation = p?['stats_explanation'] as String? ?? cfg.statsExplanation;
-    final rangeM = minRangeM + range * (maxRangeM - minRangeM);
-    final rangeLabel = rangeM >= 1000
-        ? '${(rangeM / 1000).toStringAsFixed(1)} km'
-        : '${rangeM.round()} m';
+    final widenessM = (p?['wideness_m'] as num?)?.toDouble() ?? cfg.widenessM;
+    final explanation =
+        p?['stats_explanation'] as String? ?? cfg.statsExplanation;
+    final centerLat = (p?['center_lat'] as num?)?.toDouble();
+    final centerLon = (p?['center_lon'] as num?)?.toDouble();
+    final widenessLabel = widenessM >= 1000
+        ? '${(widenessM / 1000).toStringAsFixed(1)} km'
+        : '${widenessM.round()} m';
     final pairs = <ToolStatPair>[
       ToolStatPair('Duration', '$durationMinutes min'),
       ToolStatPair(
@@ -38,8 +38,16 @@ class FormationMapToolStats extends StatelessWidget {
           accuracy == accuracy.roundToDouble() ? 0 : 2,
         ),
       ),
-      ToolStatPair('Range', rangeLabel),
+      ToolStatPair('Wideness', widenessLabel),
     ];
+    if (centerLat != null && centerLon != null) {
+      pairs.add(
+        ToolStatPair(
+          'Center',
+          '${centerLat.toStringAsFixed(4)}, ${centerLon.toStringAsFixed(4)}',
+        ),
+      );
+    }
 
     if (compact) {
       return Text(

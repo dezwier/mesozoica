@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../config/game_config.dart';
@@ -12,8 +11,9 @@ import '../models/tool.dart';
 import '../services/location_service.dart';
 import '../services/site_service.dart';
 import '../services/tool_service.dart';
+import '../utils/survey_grid.dart';
 
-/// Active timed Formation Map session (period mosaic overlay).
+/// Active timed Formation Map session (fixed rock-type square overlay).
 class FormationMapController extends ChangeNotifier {
   FormationMapController({
     ToolService? toolService,
@@ -27,7 +27,6 @@ class FormationMapController extends ChangeNotifier {
   FieldDiscoveryCoordinator? _discovery;
   LocationService? _location;
   VoidCallback? _discoveryListener;
-  VoidCallback? _locationListener;
 
   FormationMapSession? _session;
   ToolSummary? _tool;
@@ -35,10 +34,8 @@ class FormationMapController extends ChangeNotifier {
   String? _message;
   bool _requestShowOnMap = false;
   Timer? _tickTimer;
-  LatLng? _lastRasterOrigin;
   int _sitesRevision = 0;
 
-  /// Countdown for HUD / tool cards — does not trigger [notifyListeners].
   final ValueNotifier<Duration?> remainingListenable =
       ValueNotifier<Duration?>(null);
 
@@ -49,10 +46,7 @@ class FormationMapController extends ChangeNotifier {
   bool get isActivating => _activating;
   String? get message => _message;
   bool get requestShowOnMap => _requestShowOnMap;
-
-  /// Bumps when discoverable sites or GPS origin for the overlay change.
   int get sitesRevision => _sitesRevision;
-
   Duration? get remaining => remainingListenable.value;
 
   double get accuracy {
@@ -61,13 +55,34 @@ class FormationMapController extends ChangeNotifier {
     return GameConfig.instance.toolActions.formationMap.accuracy;
   }
 
-  double get rangeM {
+  double get widenessM {
     final session = _session;
-    if (session != null) return session.resolvedRangeM;
-    return GameConfig.instance.toolActions.formationMap.resolvedRangeM;
+    if (session != null) return session.widenessM;
+    return GameConfig.instance.toolActions.formationMap.resolvedWidenessM;
   }
 
-  LatLng? get origin => _location?.currentLocation;
+  double get cellSizeM {
+    final session = _session;
+    if (session != null) return session.cellSizeM;
+    return GameConfig.instance.toolActions.formationMap.cellSizeM;
+  }
+
+  LatLng? get center {
+    final session = _session;
+    if (session == null) return null;
+    return LatLng(session.centerLat, session.centerLon);
+  }
+
+  GridFootprint? get footprint {
+    final c = center;
+    if (c == null) return null;
+    return footprintForCenter(
+      c.latitude,
+      c.longitude,
+      widenessM: widenessM,
+      cellSizeM: cellSizeM,
+    );
+  }
 
   List<SiteSummary> get discoverableSites =>
       _discovery?.discoverableCache ?? const [];
@@ -84,9 +99,7 @@ class FormationMapController extends ChangeNotifier {
     _discovery = discovery;
     _location = location;
     _discoveryListener = _onDiscoveryChanged;
-    _locationListener = _onLocationChanged;
     discovery.addListener(_discoveryListener!);
-    location.addListener(_locationListener!);
     unawaited(restoreActiveSession());
   }
 
@@ -130,8 +143,12 @@ class FormationMapController extends ChangeNotifier {
     _message = null;
     notifyListeners();
     try {
-      final session =
-          await _toolService.startFormationMapSession(toolId: tool.id);
+      final loc = _location?.currentLocation;
+      final session = await _toolService.startFormationMapSession(
+        toolId: tool.id,
+        lat: loc?.latitude,
+        lon: loc?.longitude,
+      );
       _session = session;
       _tool = tool;
       _requestShowOnMap = true;
@@ -155,13 +172,10 @@ class FormationMapController extends ChangeNotifier {
     if (notifyServer && hadSession) {
       try {
         await _toolService.cancelFormationMapSession();
-      } catch (_) {
-        // Local stop still clears overlays.
-      }
+      } catch (_) {}
     }
     _session = null;
     _tool = null;
-    _lastRasterOrigin = null;
     _discovery?.setCacheRadiusOverrideKm(null);
     _message = null;
     remainingListenable.value = null;
@@ -169,7 +183,6 @@ class FormationMapController extends ChangeNotifier {
     if (hadSession) notifyListeners();
   }
 
-  /// Clear local UI when another tool session took over on the server.
   void clearLocalSession() {
     if (_session == null) return;
     unawaited(stop(notifyServer: false));
@@ -181,46 +194,24 @@ class FormationMapController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _onLocationChanged() {
-    if (!isActive) return;
-    final loc = _location?.currentLocation;
-    if (loc == null) return;
-    final prev = _lastRasterOrigin;
-    if (prev == null ||
-        Geolocator.distanceBetween(
-              prev.latitude,
-              prev.longitude,
-              loc.latitude,
-              loc.longitude,
-            ) >=
-            15) {
-      _lastRasterOrigin = loc;
-      _bumpSitesRevision();
-      notifyListeners();
-    }
-    final rem = remaining;
-    if (rem != null && rem <= Duration.zero) {
-      unawaited(stop(notifyServer: false));
-    }
-  }
-
   Future<void> _syncDiscoveryRadius({required bool forceRefresh}) async {
     final discovery = _discovery;
-    if (discovery == null || !isActive) return;
-    discovery.setCacheRadiusOverrideKm(rangeM / 1000.0);
+    final fp = footprint;
+    if (discovery == null || !isActive || fp == null) return;
+    discovery.setCacheRadiusOverrideKm(fp.halfDiagonalM / 1000.0);
     if (forceRefresh) {
       await discovery.refreshDiscoverableCache(force: true);
     }
   }
 
   Future<void> _ensureFieldSites() async {
-    final loc = _location?.currentLocation;
-    if (loc == null) return;
+    final fp = footprint;
+    if (fp == null) return;
     try {
       await _siteService.requestFieldSiteEnsure(
-        lat: loc.latitude,
-        lon: loc.longitude,
-        radiusKm: rangeM / 1000.0,
+        lat: fp.centerLat,
+        lon: fp.centerLon,
+        radiusKm: fp.halfDiagonalM / 1000.0,
         reason: 'formation_map',
       );
       await _discovery?.refreshDiscoverableCache(force: true);
@@ -254,7 +245,6 @@ class FormationMapController extends ChangeNotifier {
     final left = expires.difference(DateTime.now().toUtc());
     final next = left.isNegative ? Duration.zero : left;
     final prev = remainingListenable.value;
-    // HUD shows whole minutes — skip sub-minute notifier spam.
     if (prev == null ||
         prev.inMinutes != next.inMinutes ||
         (next == Duration.zero && prev != Duration.zero)) {
@@ -270,11 +260,7 @@ class FormationMapController extends ChangeNotifier {
     if (_discovery != null && _discoveryListener != null) {
       _discovery!.removeListener(_discoveryListener!);
     }
-    if (_location != null && _locationListener != null) {
-      _location!.removeListener(_locationListener!);
-    }
     _discoveryListener = null;
-    _locationListener = null;
   }
 
   @override
