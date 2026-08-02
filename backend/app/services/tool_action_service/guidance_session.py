@@ -116,6 +116,11 @@ def start_guidance_session(
 
     cancel_active_orbit_survey_sessions(session, user_id=user_id)
     cancel_active_formation_map_sessions(session, user_id=user_id)
+    from app.services.tool_action_service.terrain_echo_session import (
+        cancel_active_terrain_echo_sessions,
+    )
+
+    cancel_active_terrain_echo_sessions(session, user_id=user_id)
 
     inst_p = instance.params_json or {}
     now = _utcnow()
