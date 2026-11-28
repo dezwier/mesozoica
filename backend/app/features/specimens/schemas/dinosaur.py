@@ -28,6 +28,8 @@ class DinosaurSummary(BaseModel):
     dinosaur_type_id: int | None = None
     name: str
     wikipedia_title: str
+    # Catalog registry group. Omitted historical rows are dinosaurs.
+    taxon_group: str = "dinosaur"
     birth: float | None = None
     death: float | None = None
     period: str | None = None
@@ -94,5 +96,6 @@ class DinosaurArticleResponse(BaseModel):
     id: int
     name: str
     wikipedia_title: str
+    taxon_group: str = "dinosaur"
     article: str | None = None
     article_date: datetime | None = None

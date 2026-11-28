@@ -35,6 +35,38 @@ def _seed_tyrannosaurus(session: Session) -> DinosaurType:
     )
 
 
+def test_list_dinosaurs_defaults_to_dinosaur_group(client, session):
+    _seed_tyrannosaurus(session)
+    seed_dinosaur_type(
+        session,
+        name="Mammut",
+        wikipedia_page_id=4242,
+        taxon_group="mammal",
+        source_category="Category:Prehistoric mammal genera",
+        cladogram={"class": "Mammalia", "genus": "Mammut"},
+    )
+
+    omitted = client.get("/api/v1/dinosaurs")
+    assert omitted.status_code == 200
+    assert [item["name"] for item in omitted.json()["items"]] == ["Tyrannosaurus"]
+
+    mammals = client.get("/api/v1/dinosaurs", params={"group": "mammal"})
+    assert mammals.status_code == 200
+    body = mammals.json()
+    assert [item["name"] for item in body["items"]] == ["Mammut"]
+    assert body["items"][0]["taxon_group"] == "mammal"
+
+    everything = client.get("/api/v1/dinosaurs", params={"group": "all"})
+    assert everything.status_code == 200
+    assert {item["name"] for item in everything.json()["items"]} == {
+        "Tyrannosaurus",
+        "Mammut",
+    }
+
+    unknown = client.get("/api/v1/dinosaurs", params={"group": "plant"})
+    assert unknown.status_code == 400
+
+
 def test_list_dinosaurs_empty(client):
     response = client.get("/api/v1/dinosaurs")
     assert response.status_code == 200
@@ -59,6 +91,7 @@ def test_list_dinosaurs_returns_summary_fields(client, session):
     assert item["id"] == row.id
     assert item["dinosaur_type_id"] == row.id
     assert item["name"] == "Tyrannosaurus"
+    assert item["taxon_group"] == "dinosaur"
     assert item["birth"] == 77.0
     assert item["death"] == 66.0
     assert item["cladogram"]["genus"] == "Tyrannosaurus"
@@ -402,6 +435,7 @@ def test_get_dinosaur_article(client, session):
     assert body["id"] == row.id
     assert body["name"] == "Tyrannosaurus"
     assert body["wikipedia_title"] == "Tyrannosaurus"
+    assert body["taxon_group"] == "dinosaur"
     assert body["article"] == "<p>html</p>"
     assert body["article_date"] is not None
 

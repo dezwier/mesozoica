@@ -86,6 +86,31 @@ void main() {
     expect(result.root.findChildByName('Ornithischia'), isNotNull);
   });
 
+  test('places a mammal lineage when the root is Mammalia', () {
+    final result = builder.build(
+      [
+        _dino(
+          id: 1,
+          name: 'Mammut',
+          cladogram: {
+            'kingdom': 'Animalia',
+            'phylum': 'Chordata',
+            'class': 'Mammalia',
+            'order': 'Proboscidea',
+            'genus': 'Mammut',
+          },
+        ),
+      ],
+      rootName: 'Mammalia',
+    );
+
+    expect(result.placedCount, 1);
+    expect(result.unplacedCount, 0);
+    // A single-child chain prunes to the genus, which only happens after
+    // Mammalia is accepted as the lineage start.
+    expect(result.root.name, 'Mammut');
+  });
+
   test('skips dinosaurs without Dinosauria in cladogram', () {
     final result = builder.build([
       _dino(

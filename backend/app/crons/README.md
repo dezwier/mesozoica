@@ -11,7 +11,7 @@ Image **generation** writes local PNGs to repo folders; **image sync** (`make sy
 | ID | Schedule (UTC) | Description |
 |----|----------------|-------------|
 | `dinosaur_knowledge` | daily 01:00 UTC (disabled) | Acquire Wikipedia/OpenAlex snapshots and index them into Azure AI Search for all dinosaurs |
-| `dinosaur_wiki_sync` | `0 3 * * 0` (Sun 03:00) | Sync dinosaur types + append Wikipedia content revisions |
+| `dinosaur_wiki_sync` | `0 3 * * 0` (Sun 03:00) | Sync enabled catalog groups from [`catalog_sources.yaml`](../features/ingestion/catalog_sources.yaml) into `dinosaur_type` |
 | `dinosaur_llm_enrich` | `0 4 * * 0` (Sun 04:00) | LLM enrichment (Gemini) for dinosaurs |
 | `fossil_pbdb_sync` | `0 5 * * 0` (Sun 05:00) | Sync fossil occurrences from PBDB |
 | `fossil_llm_enrich` | `0 6 * * 0` (Sun 06:00) | LLM enrichment (Gemini) for fossil occurrences |
@@ -55,7 +55,8 @@ make run-tool-image-generate
 # Pass extra runner flags via CRON_EXTRA
 make run-dinosaur-wiki-sync CRON_EXTRA='--overwrite'
 make run-dinosaur-wiki-sync CRON_EXTRA='--dinos Tyrannosaurus Giganotosaurus'
-make run-dinosaur-wiki-sync CRON_EXTRA='--category "Category:Feathered dinosaurs"'
+make run-dinosaur-wiki-sync CRON_EXTRA='--group mammal'
+make run-dinosaur-wiki-sync CRON_EXTRA='--group dinosaur --category "Category:Feathered dinosaurs"'
 
 make run-dinosaur-llm-enrich CRON_EXTRA='--overwrite'
 make run-dinosaur-llm-enrich CRON_EXTRA='--dinos Tyrannosaurus --overwrite'
@@ -149,7 +150,8 @@ RAILWAY_RUN=1 railway run python -m app.crons.runner --job tool_image_generate -
 | `--dinos NAME …` | Limit to specific Wikipedia titles (space- or comma-separated) |
 | `--sources NAME …` | `dinosaur_knowledge`: `wikipedia`, `openalex`, or both |
 | `--recreate-index` | `dinosaur_knowledge`: explicitly delete/rebuild the configured Azure Search index and mark acquired rows pending |
-| `--category NAME` | `dinosaur_wiki_sync`: limit to one Wikipedia category |
+| `--group ID` | `dinosaur_wiki_sync`: limit to one catalog group (repeatable). Omitted syncs every enabled group in `catalog_sources.yaml` |
+| `--category NAME` | `dinosaur_wiki_sync`: limit to one Wikipedia category. Requires exactly one `--group` |
 | `--stale-days N` | `fossil_pbdb_sync`: only genera with `fossils_insert_time` null or older than N days (ignored with `--overwrite`) |
 | `--since ISO8601` | `fossil_pbdb_sync`: only genera with `fossils_insert_time` null or before this UTC time (ignored with `--overwrite`) |
 | `--max-items N` | Knowledge or image generation jobs: cap selected/successful items per run |
@@ -195,7 +197,11 @@ The Flutter app calls `POST /field/ensure` on app open/resume and when the playe
 
 ### `dinosaur_wiki_sync` content
 
-- `dinosaur_type` is one row per genus: identity, Wikipedia article, parsed fields, and LLM enrichment share that row.
+Categories and groups live in [`catalog_sources.yaml`](../features/ingestion/catalog_sources.yaml). Group order is claim priority: a page already owned by an earlier group stays in that group. `recurse: true` walks subcategories whose titles contain ` genera`, skipping list, monotypic, and living-species categories. `WIKIPEDIA_DINOSAUR_CATEGORY` and `WIKIPEDIA_FEATHERED_DINOSAUR_CATEGORY`, when set, replace only the dinosaur group's first and second category titles.
+
+With no `--group`, the job syncs every enabled group. The dinosaur list API still defaults to `group=dinosaur`.
+
+- `dinosaur_type` is one row per genus: identity, `taxon_group`, `source_category`, Wikipedia article, parsed fields, and LLM enrichment share that row.
 - **New genus** → insert type with wiki fields.
 - **Significant content change** → update wiki/parsed fields in place (LLM fields preserved). Significant means any of: structural field change (`birth`/`death`/`period`/`diet_type`/`cladogram`/`long_description`), article length delta ≥ 15%, token Jaccard &lt; 0.85, or absolute char delta ≥ 2000.
 - **Same hash** → skip (may bump `article_date` only).

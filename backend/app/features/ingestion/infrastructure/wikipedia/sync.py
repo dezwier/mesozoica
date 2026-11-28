@@ -11,9 +11,9 @@ from sqlmodel import Session, select
 
 from app.core.config import settings
 from app.models.dinosaur_type import DinosaurType
+from app.features.ingestion.catalog_sources import group_rank, select_catalog_groups
 from app.features.ingestion.infrastructure.wikipedia.category import (
     CategoryMember,
-    default_wikipedia_dinosaur_categories,
     list_dinosaur_sync_batches,
 )
 from app.features.ingestion.infrastructure.wikipedia.client import WikipediaClient
@@ -118,11 +118,27 @@ def sync_dinosaurs(
     dry_run: bool = False,
     overwrite: bool = False,
     dinos: list[str] | None = None,
+    groups: list[str] | None = None,
     client: WikipediaClient | None = None,
 ) -> SyncSummary:
-    """Sync dinosaur records from Wikipedia categories into the database."""
-    categories = [category] if category else default_wikipedia_dinosaur_categories()
-    cat = " + ".join(categories)
+    """Sync catalog genera from Wikipedia categories into the database.
+
+    ``groups`` limits the registry selection. Omitted means every enabled
+    group. ``--category`` requires exactly one group so new rows are tagged.
+    """
+    if category and (not groups or len(groups) != 1):
+        raise ValueError("dinosaur_wiki_sync --category requires exactly one --group")
+    if dinos and groups and len(groups) > 1:
+        raise ValueError("dinosaur_wiki_sync --dinos accepts at most one --group")
+    selected = select_catalog_groups(groups)
+    if category:
+        cat = category
+    elif dinos:
+        cat = "manual"
+    else:
+        cat = " + ".join(
+            source.title for group in selected for source in group.categories
+        )
     cap = max_pages if max_pages is not None else settings.wikipedia_sync_max_pages
     start = time.monotonic()
     counters = SyncCounters()
@@ -135,14 +151,24 @@ def sync_dinosaurs(
     total = 0
     try:
         if dinos:
+            manual_group = selected[0].id if groups else "dinosaur"
             batches = [
                 (
                     "manual",
-                    [CategoryMember(page_id=0, title=title) for title in dinos],
+                    [
+                        CategoryMember(page_id=0, title=title, taxon_group=manual_group)
+                        for title in dinos
+                    ],
                 )
             ]
         else:
-            batches = list_dinosaur_sync_batches(wiki, category=category, max_pages=cap)
+            batches = list_dinosaur_sync_batches(
+                wiki,
+                category=category,
+                max_pages=cap,
+                groups=None if category else selected,
+                group_id=selected[0].id if category else None,
+            )
 
         total = sum(len(members) for _, members in batches)
         logger.info(
@@ -169,12 +195,17 @@ def sync_dinosaurs(
                         f"[{index}/{batch_total}] {member.title}"
                     )
                     try:
+                        source_category = member.source_category
+                        if not source_category and batch_category != "manual":
+                            source_category = batch_category
                         outcome = _process_member(
                             session,
                             wiki,
                             member,
                             dry_run=dry_run,
                             overwrite=overwrite,
+                            taxon_group=member.taxon_group,
+                            source_category=source_category,
                         )
                         if outcome == "types_added":
                             counters.types_added += 1
@@ -306,6 +337,21 @@ def _log_wiki_decision(
     )
 
 
+def _claim_catalog_identity(
+    row: DinosaurType,
+    *,
+    taxon_group: str,
+    source_category: str | None,
+) -> None:
+    """Keep an earlier catalog group. Refresh the admitting category when seen."""
+    incoming = (taxon_group or "dinosaur").strip().casefold()
+    current = (row.taxon_group or "dinosaur").strip().casefold()
+    if group_rank(incoming) <= group_rank(current):
+        row.taxon_group = incoming
+    if source_category:
+        row.source_category = source_category
+
+
 def _process_member(
     session: Session,
     wiki: WikipediaClient,
@@ -313,6 +359,8 @@ def _process_member(
     *,
     dry_run: bool,
     overwrite: bool,
+    taxon_group: str = "dinosaur",
+    source_category: str | None = None,
 ) -> str:
     metadata = fetch_page_metadata(wiki, member.title)
     if metadata.is_disambiguation:
@@ -377,6 +425,8 @@ def _process_member(
             llm_enriched=False,
             llm_enriched_at=None,
             cladogram={},
+            taxon_group=(taxon_group or "dinosaur").strip().casefold(),
+            source_category=source_category,
         )
         _apply_wiki_fields(
             row, metadata=metadata, parsed=parsed, content_hash=new_hash
@@ -393,11 +443,17 @@ def _process_member(
 
     if existing.content_hash == new_hash:
         _bump_article_date(existing, article_date=metadata.article_date)
+        _claim_catalog_identity(
+            existing, taxon_group=taxon_group, source_category=source_category
+        )
         session.add(existing)
         return "skip_same_hash"
 
     if not _significant_vs_current():
         _bump_article_date(existing, article_date=metadata.article_date)
+        _claim_catalog_identity(
+            existing, taxon_group=taxon_group, source_category=source_category
+        )
         session.add(existing)
         _log_wiki_decision(
             title=metadata.title,
@@ -415,6 +471,9 @@ def _process_member(
     )
     _apply_wiki_fields(
         existing, metadata=metadata, parsed=parsed, content_hash=new_hash
+    )
+    _claim_catalog_identity(
+        existing, taxon_group=taxon_group, source_category=source_category
     )
     session.add(existing)
     return "types_updated"

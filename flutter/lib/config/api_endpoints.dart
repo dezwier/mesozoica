@@ -21,12 +21,14 @@ class ApiEndpoints {
     double? massKgMin,
     double? massKgMax,
     String mode = 'catalog',
+    String group = 'dinosaur',
   }) {
     final parts = <String>[
       'limit=$limit',
       'offset=$offset',
       'sort=${Uri.encodeQueryComponent(sort)}',
       'mode=${Uri.encodeQueryComponent(mode)}',
+      'group=${Uri.encodeQueryComponent(group)}',
     ];
     if (seed != null && seed.isNotEmpty) {
       parts.add('seed=${Uri.encodeQueryComponent(seed)}');

@@ -16,6 +16,8 @@ jobs:
       max_items: null
       sources: [wikipedia, openalex]
 
+  # Enabled groups and Wikipedia categories live in
+  # app/features/ingestion/catalog_sources.yaml. Omit groups to sync all of them.
   - id: dinosaur_wiki_sync
     enabled: false
     schedule: "0 3 * * 0"

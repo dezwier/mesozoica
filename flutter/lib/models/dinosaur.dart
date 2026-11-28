@@ -39,6 +39,7 @@ class DinosaurSummary {
     this.imageRunDate,
     this.llmEnrichedAt,
     this.status,
+    this.taxonGroup = 'dinosaur',
     this.ownedOccurrences = const [],
   });
 
@@ -77,6 +78,9 @@ class DinosaurSummary {
 
   /// Viewer collection status (hidden / modelled / reconstructed).
   final String? status;
+
+  /// Catalog registry group (dinosaur, mammal, bird, ...).
+  final String taxonGroup;
 
   /// Catalog mode: owned occurrence thumbs for the album gallery.
   final List<OwnedOccurrenceThumb> ownedOccurrences;
@@ -142,6 +146,7 @@ class DinosaurSummary {
           (_sameImageVersion(version, thumb.version) ? imageRunDate : null),
       llmEnrichedAt: llmEnrichedAt,
       status: status,
+      taxonGroup: taxonGroup,
     );
   }
 
@@ -169,6 +174,7 @@ class DinosaurSummary {
       imageRunDate: imageRunDate,
       llmEnrichedAt: llmEnrichedAt,
       status: created.status ?? status,
+      taxonGroup: taxonGroup,
       ownedOccurrences: [
         ...ownedOccurrences,
         OwnedOccurrenceThumb(
@@ -214,6 +220,9 @@ class DinosaurSummary {
       imageRunDate: _parseDate(json['image_run_date']),
       llmEnrichedAt: _parseDate(json['llm_enriched_at']),
       status: json['status'] as String?,
+      taxonGroup: (json['taxon_group'] as String?)?.trim().isNotEmpty == true
+          ? (json['taxon_group'] as String).trim()
+          : 'dinosaur',
       ownedOccurrences: owned,
     );
   }
