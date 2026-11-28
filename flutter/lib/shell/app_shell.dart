@@ -43,10 +43,14 @@ import '../widgets/common/app_splash_screen.dart';
 import '../widgets/profile/community_drawer.dart';
 import '../widgets/weather/weather_detail_sheet.dart';
 import '../screens/dino/dino_screen.dart';
+import '../screens/dino/dinosaur_catalog_screen.dart';
+import '../screens/dino/dinosaur_tree_screen.dart';
 import '../screens/fossil/fossil_screen.dart';
 import '../screens/map/map_screen.dart';
 import '../screens/profile/profile_screen.dart';
+import '../screens/site/site_catalog_screen.dart';
 import '../screens/site/site_screen.dart';
+import '../screens/tool/tool_catalog_screen.dart';
 import '../screens/tool/tool_screen.dart';
 import 'map_bottom_chrome.dart';
 import 'map_chrome_insets.dart';
@@ -69,6 +73,10 @@ class _AppShellState extends State<AppShell>
   bool _fossilsOpen = false;
   bool _dinosaursOpen = false;
   bool _toolsOpen = false;
+  bool _dinoCatalogOpen = false;
+  bool _dinoTreeOpen = false;
+  bool _siteCatalogOpen = false;
+  bool _toolCatalogOpen = false;
   final _siteScreenKey = GlobalKey<SiteScreenState>();
   final _fossilScreenKey = GlobalKey<FossilScreenState>();
   final _dinoScreenKey = GlobalKey<DinoScreenState>();
@@ -95,10 +103,19 @@ class _AppShellState extends State<AppShell>
   bool _aerialDrawMode = false;
 
   bool get _anyCatalogOpen => _sitesOpen || _fossilsOpen || _dinosaursOpen;
+  bool get _anySecondaryOverlayOpen =>
+      _dinoCatalogOpen ||
+      _dinoTreeOpen ||
+      _siteCatalogOpen ||
+      _toolCatalogOpen;
   bool get _weatherOpen => WeatherDetailSheet.isOpen;
   bool get _assistantOpen => FieldAssistantOverlay.isOpen;
   bool get _anyOverlayOpen =>
-      _profileOpen || _anyCatalogOpen || _toolsOpen || _weatherOpen;
+      _profileOpen ||
+      _anyCatalogOpen ||
+      _toolsOpen ||
+      _weatherOpen ||
+      _anySecondaryOverlayOpen;
   bool get _cardDetailOpen => CardDetailSheet.isOpen;
 
   /// Bottom / top chrome hide while any overlay / card dialog is open (or aerial draw).
@@ -106,12 +123,20 @@ class _AppShellState extends State<AppShell>
   bool get _hideChrome => _anyOverlayOpen || _aerialDrawMode || _cardDetailOpen;
   bool get _hideBottomChrome => _hideChrome || _assistantOpen;
 
+  void _clearSecondaryOverlayFlags() {
+    _dinoCatalogOpen = false;
+    _dinoTreeOpen = false;
+    _siteCatalogOpen = false;
+    _toolCatalogOpen = false;
+  }
+
   void _clearOverlayFlags() {
     _profileOpen = false;
     _sitesOpen = false;
     _fossilsOpen = false;
     _dinosaursOpen = false;
     _toolsOpen = false;
+    _clearSecondaryOverlayFlags();
   }
 
   @override
@@ -864,9 +889,35 @@ class _AppShellState extends State<AppShell>
     });
   }
 
+  void _openDinoCatalog() {
+    setState(() {
+      _dinoTreeOpen = false;
+      _dinoCatalogOpen = true;
+    });
+  }
+
+  void _openDinoTree() {
+    setState(() {
+      _dinoCatalogOpen = false;
+      _dinoTreeOpen = true;
+    });
+  }
+
+  void _openSiteCatalog() {
+    setState(() => _siteCatalogOpen = true);
+  }
+
+  void _openToolCatalog() {
+    setState(() => _toolCatalogOpen = true);
+  }
+
   void _closeOverlays() {
     if (_assistantOpen) {
       FieldAssistantOverlay.close();
+      return;
+    }
+    if (_anySecondaryOverlayOpen) {
+      setState(_clearSecondaryOverlayFlags);
       return;
     }
     if (!_anyOverlayOpen) return;
@@ -974,7 +1025,8 @@ class _AppShellState extends State<AppShell>
                         onClose: _closeOverlays,
                         child: SiteScreen(
                           key: _siteScreenKey,
-                          isActive: _sitesOpen,
+                          isActive: _sitesOpen && !_siteCatalogOpen,
+                          onOpenCatalog: _openSiteCatalog,
                         ),
                       ),
                     ),
@@ -1004,7 +1056,11 @@ class _AppShellState extends State<AppShell>
                         onClose: _closeOverlays,
                         child: DinoScreen(
                           key: _dinoScreenKey,
-                          isActive: _dinosaursOpen,
+                          isActive: _dinosaursOpen &&
+                              !_dinoCatalogOpen &&
+                              !_dinoTreeOpen,
+                          onOpenCatalog: _openDinoCatalog,
+                          onOpenTree: _openDinoTree,
                         ),
                       ),
                     ),
@@ -1029,8 +1085,51 @@ class _AppShellState extends State<AppShell>
                         onClose: _closeOverlays,
                         child: ToolScreen(
                           key: _toolScreenKey,
-                          isActive: _toolsOpen,
+                          isActive: _toolsOpen && !_toolCatalogOpen,
+                          onOpenCatalog: _openToolCatalog,
                         ),
+                      ),
+                    ),
+                  ),
+                  Offstage(
+                    offstage: !_siteCatalogOpen,
+                    child: TickerMode(
+                      enabled: _siteCatalogOpen,
+                      child: ShellOverlayPanel(
+                        onClose: _closeOverlays,
+                        child: SiteCatalogScreen(isActive: _siteCatalogOpen),
+                      ),
+                    ),
+                  ),
+                  Offstage(
+                    offstage: !_dinoCatalogOpen,
+                    child: TickerMode(
+                      enabled: _dinoCatalogOpen,
+                      child: ShellOverlayPanel(
+                        showDismiss: false,
+                        onClose: _closeOverlays,
+                        child: DinosaurCatalogScreen(isActive: _dinoCatalogOpen),
+                      ),
+                    ),
+                  ),
+                  Offstage(
+                    offstage: !_dinoTreeOpen,
+                    child: TickerMode(
+                      enabled: _dinoTreeOpen,
+                      child: ShellOverlayPanel(
+                        showDismiss: false,
+                        onClose: _closeOverlays,
+                        child: DinosaurTreeScreen(isActive: _dinoTreeOpen),
+                      ),
+                    ),
+                  ),
+                  Offstage(
+                    offstage: !_toolCatalogOpen,
+                    child: TickerMode(
+                      enabled: _toolCatalogOpen,
+                      child: ShellOverlayPanel(
+                        onClose: _closeOverlays,
+                        child: ToolCatalogScreen(isActive: _toolCatalogOpen),
                       ),
                     ),
                   ),

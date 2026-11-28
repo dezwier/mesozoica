@@ -7,12 +7,16 @@ import '../../widgets/cards/tool_turnable_card.dart';
 import '../../widgets/common/catalog_list_screen.dart';
 import '../../widgets/common/overlay_chrome_button.dart';
 import '../../widgets/tools/filters/tool_filter_sheet.dart';
-import '../../widgets/tools/tool_catalog_drawer.dart';
 
 class ToolScreen extends StatefulWidget {
-  const ToolScreen({super.key, this.isActive = true});
+  const ToolScreen({
+    super.key,
+    this.isActive = true,
+    this.onOpenCatalog,
+  });
 
   final bool isActive;
+  final VoidCallback? onOpenCatalog;
 
   @override
   State<ToolScreen> createState() => ToolScreenState();
@@ -64,13 +68,14 @@ class ToolScreenState extends State<ToolScreen> {
       },
       floatingActionsBuilder: (context, catalog) {
         return [
-          OverlayChromeButton(
-            heroTag: 'tool_catalog_fab',
-            tooltip: 'Catalog',
-            icon: Icons.auto_stories_outlined,
-            label: 'Catalog',
-            onPressed: () => ToolCatalogDrawer.show(context),
-          ),
+          if (widget.onOpenCatalog != null)
+            OverlayChromeButton(
+              heroTag: 'tool_catalog_fab',
+              tooltip: 'Catalog',
+              icon: Icons.auto_stories_outlined,
+              label: 'Catalog',
+              onPressed: widget.onOpenCatalog!,
+            ),
           OverlayChromeButton(
             heroTag: 'tool_filter_fab',
             tooltip: 'Filter',

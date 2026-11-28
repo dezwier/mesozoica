@@ -59,6 +59,9 @@ class ShellOverlayPanel extends StatelessWidget {
             SafeArea(bottom: false, child: child),
             if (showDismiss)
               OverlayBottomChrome(
+                // Opaque panels: floating Close only. Scrim panels keep the
+                // fade so inventory actions stay readable over the map.
+                showFade: !opaque,
                 child: OverlayChromeButton(
                   onPressed: onClose,
                   icon: Icons.close_rounded,

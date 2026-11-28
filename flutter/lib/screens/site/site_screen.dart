@@ -9,12 +9,16 @@ import '../../widgets/cards/site_turnable_card.dart';
 import '../../widgets/common/catalog_list_screen.dart';
 import '../../widgets/common/overlay_chrome_button.dart';
 import '../../widgets/map/site_filter_sheet.dart';
-import '../../widgets/site/site_catalog_drawer.dart';
 
 class SiteScreen extends StatefulWidget {
-  const SiteScreen({super.key, this.isActive = true});
+  const SiteScreen({
+    super.key,
+    this.isActive = true,
+    this.onOpenCatalog,
+  });
 
   final bool isActive;
+  final VoidCallback? onOpenCatalog;
 
   @override
   State<SiteScreen> createState() => SiteScreenState();
@@ -71,13 +75,14 @@ class SiteScreenState extends State<SiteScreen> {
       },
       floatingActionsBuilder: (context, catalog) {
         return [
-          OverlayChromeButton(
-            heroTag: 'site_type_catalog_fab',
-            tooltip: 'Catalog',
-            icon: Icons.auto_stories_outlined,
-            label: 'Catalog',
-            onPressed: () => SiteCatalogDrawer.show(context),
-          ),
+          if (widget.onOpenCatalog != null)
+            OverlayChromeButton(
+              heroTag: 'site_type_catalog_fab',
+              tooltip: 'Catalog',
+              icon: Icons.auto_stories_outlined,
+              label: 'Catalog',
+              onPressed: widget.onOpenCatalog!,
+            ),
           OverlayChromeButton(
             heroTag: 'site_catalog_filter_fab',
             tooltip: 'Filter',
