@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import '../../models/tool.dart';
 import '../../models/tool_session.dart';
 import '../../theme/dino_card_theme.dart';
-import '../../utils/relative_time.dart';
 import '../common/chrome_action_button.dart';
 import 'card_attribute_grid.dart';
 import 'card_back_body.dart';
 import 'card_history_drawer.dart';
+import 'card_history_timeline.dart';
 import 'museum_card_frame.dart';
 import 'tool_card_header.dart';
 import 'tool_card_image.dart';
@@ -55,6 +55,7 @@ class ToolCardBack extends StatelessWidget {
       context,
       title: 'History',
       child: ToolCardHistoryList(
+        tool: tool,
         history: history,
         loading: historyLoading,
         onHistoryTap: onHistoryTap,
@@ -218,16 +219,17 @@ class ToolCardHistoryList extends StatelessWidget {
     super.key,
     required this.history,
     required this.loading,
+    this.tool,
     this.onHistoryTap,
   });
 
+  final ToolSummary? tool;
   final List<ToolHistoryEntry> history;
   final bool loading;
   final ValueChanged<ToolSession>? onHistoryTap;
 
   @override
   Widget build(BuildContext context) {
-    final cardTheme = DinoCardTheme.of(context);
     if (loading && history.isEmpty) {
       return const SizedBox(
         height: 40,
@@ -240,134 +242,64 @@ class ToolCardHistoryList extends StatelessWidget {
         ),
       );
     }
-    if (history.isEmpty) {
-      return Text(
-        'No history yet',
-        style: cardTheme
-            .bodyStyle(fontSize: 14)
-            .copyWith(color: cardTheme.cardTextMuted),
-      );
+    return CardHistoryTimeline(events: _events());
+  }
+
+  List<CardHistoryEvent> _events() {
+    final events = <CardHistoryEvent>[];
+    final current = tool;
+    if (current != null) {
+      final image = current.imageRunDate;
+      if (image != null) {
+        final version = current.version?.trim();
+        events.add(
+          CardHistoryEvent(
+            label: 'Image made',
+            when: image,
+            details: [
+              version != null && version.isNotEmpty ? version : 'Original',
+            ],
+          ),
+        );
+      }
     }
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < history.length; i++) ...[
-          if (i > 0)
-            Divider(
-              height: 12,
-              thickness: 0.5,
-              color: cardTheme.cardTextMuted.withValues(alpha: 0.22),
-            ),
-          _HistoryRow(
-            entry: history[i],
-            onTap: onHistoryTap == null || history[i].session == null
-                ? null
-                : () => onHistoryTap!(history[i].session!),
+    var hasObtain = false;
+    for (final entry in history) {
+      if (entry.isRole) {
+        hasObtain = true;
+        events.add(
+          CardHistoryEvent(
+            label: _roleLabel(entry.roleAction),
+            when: entry.at,
+            order: 2,
           ),
-        ],
-      ],
-    );
-  }
-}
-
-class _HistoryRow extends StatelessWidget {
-  const _HistoryRow({required this.entry, this.onTap});
-
-  final ToolHistoryEntry entry;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final cardTheme = DinoCardTheme.of(context);
-    final primary = cardTheme.bodyStyle(fontSize: 13);
-    final muted = primary.copyWith(color: cardTheme.cardTextMuted);
-    final when = formatRelativeWhen(entry.at);
-
-    if (entry.isRole) {
-      final label = _roleLabel(entry.roleAction);
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          children: [
-            Text(when, style: muted, maxLines: 1),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 5),
-              child: Text('·', style: muted),
-            ),
-            Flexible(
-              child: Text(
-                label,
-                style: primary.copyWith(fontWeight: FontWeight.w600),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
+        );
+        continue;
+      }
+      final session = entry.session;
+      if (session == null) continue;
+      final discovered = session.discoveredCount;
+      events.add(
+        CardHistoryEvent(
+          label: 'Used',
+          when: entry.at,
+          order: 3,
+          details: [
+            _formatDuration(session.durationS),
+            if (discovered > 0) '$discovered site${discovered == 1 ? '' : 's'}',
+            _statusLabel(session),
           ],
+          onTap: onHistoryTap == null ? null : () => onHistoryTap!(session),
         ),
       );
     }
 
-    final session = entry.session;
-    if (session == null) return const SizedBox.shrink();
-
-    final dur = _formatDuration(session.durationS);
-    final status = _statusLabel(session);
-    final discovered = session.discoveredCount;
-    final result = discovered > 0
-        ? '$discovered site${discovered == 1 ? '' : 's'}'
-        : null;
-
-    final statusColor = session.isActive
-        ? cardTheme.cardAccent
-        : cardTheme.cardTextMuted;
-
-    final row = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Text(when, style: muted, maxLines: 1),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 5),
-            child: Text('·', style: muted),
-          ),
-          Text(dur, style: primary.copyWith(fontWeight: FontWeight.w600)),
-          if (result != null) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 5),
-              child: Text('·', style: muted),
-            ),
-            Flexible(
-              child: Text(
-                result,
-                style: muted,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ] else
-            const Spacer(),
-          const SizedBox(width: 8),
-          Text(
-            status,
-            style: muted.copyWith(
-              color: statusColor,
-              fontWeight: session.isActive ? FontWeight.w600 : FontWeight.w400,
-              fontSize: 11,
-              letterSpacing: 0.3,
-            ),
-            maxLines: 1,
-          ),
-        ],
-      ),
-    );
-
-    if (onTap == null) return row;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(4),
-      child: row,
-    );
+    final spawned = current?.spawnDate;
+    if (!hasObtain && spawned != null) {
+      events.add(CardHistoryEvent(label: 'Obtained', when: spawned, order: 2));
+    }
+    return events;
   }
 
   static String _roleLabel(String? action) {

@@ -394,6 +394,11 @@ def fossil_row_to_summary(
     payload["status"] = status
     payload["discovered_at"] = discovered_at
     payload["version"] = fossil.version or ORIGINAL_VERSION
+    from app.features.media.public import run_date_for_version
+
+    payload["image_run_date"] = run_date_for_version(
+        "fossils", fossil.version or ORIGINAL_VERSION
+    )
     return FossilSummary.model_validate(payload)
 
 

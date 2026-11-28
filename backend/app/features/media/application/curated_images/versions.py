@@ -295,6 +295,54 @@ def dinosaur_image_version_for_created_at(created_at: datetime) -> str:
     return version_name_for_created_at(created_at, kind="dinosaurs")
 
 
+def image_run_dates(kind: str) -> dict[str, datetime]:
+    """Curated version folder → meta ``run_date`` for one image kind."""
+    from app.core.config import settings
+
+    roots = {
+        "dinosaurs": settings.resolved_dinosaur_images_dir,
+        "fossils": settings.resolved_fossil_images_dir,
+        "tools": settings.resolved_tool_images_dir,
+        "site-types": settings.resolved_site_type_images_dir,
+    }
+    storage_root = roots.get(kind)
+    if storage_root is None:
+        raise ValueError(f"Unknown curated image kind {kind!r}")
+    by_name: dict[str, ImageVersionInfo] = {}
+    for version in load_image_versions_cached(storage_root):
+        by_name[version.name] = version
+    for version in load_image_versions_cached(bundled_version_meta_dir(kind)):
+        existing = by_name.get(version.name)
+        if existing is None:
+            by_name[version.name] = version
+            continue
+        existing_date = existing.run_date
+        new_date = version.run_date
+        if new_date is not None and (
+            existing_date is None or new_date > existing_date
+        ):
+            by_name[version.name] = version
+    return {
+        name: version.run_date
+        for name, version in by_name.items()
+        if version.run_date is not None
+    }
+
+
+def run_date_for_version(kind: str, version_name: str | None) -> datetime | None:
+    """``run_date`` for a version folder, matching names case-insensitively."""
+    dates = image_run_dates(kind)
+    name = (version_name or "").strip() or ORIGINAL_VERSION
+    direct = dates.get(name)
+    if direct is not None:
+        return direct
+    folded = name.casefold()
+    for folder, when in dates.items():
+        if folder.casefold() == folded:
+            return when
+    return None
+
+
 def pick_latest_version(versions: list[ImageVersionInfo]) -> ImageVersionInfo | None:
     """Newest version by ``run_date``, then name; undated versions sort last."""
     if not versions:
@@ -654,6 +702,8 @@ __all__ = [
     "pick_version_for_created_at",
     "version_name_for_created_at",
     "dinosaur_image_version_for_created_at",
+    "image_run_dates",
+    "run_date_for_version",
     "pick_latest_version",
     "latest_version_by_run_date",
     "latest_version_name",

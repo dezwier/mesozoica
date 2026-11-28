@@ -115,6 +115,7 @@ class FossilSummary {
     this.status,
     this.version = 'Original',
     this.discoveredAt,
+    this.imageRunDate,
   });
 
   final int id;
@@ -218,6 +219,9 @@ class FossilSummary {
 
   /// When the viewing user discovered this field fossil (from user_fossil).
   final DateTime? discoveredAt;
+
+  /// When this fossil's curated image version was generated.
+  final DateTime? imageRunDate;
 
   bool get isHidden => (status ?? 'hidden').trim().toLowerCase() == 'hidden';
 
@@ -357,6 +361,7 @@ class FossilSummary {
           ? (json['version'] as String).trim()
           : 'Original',
       discoveredAt: _parseFossilDate(json['discovered_at']),
+      imageRunDate: _parseFossilDate(json['image_run_date']),
     );
   }
 

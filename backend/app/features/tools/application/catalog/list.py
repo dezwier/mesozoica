@@ -438,7 +438,7 @@ def tool_to_summary(
     """Build ToolSummary with optional ownership level (imported lazily to avoid cycles)."""
     from app.models.tool import Tool
     from app.schemas.tool import OwnedOccurrenceThumb, ToolSummary
-    from app.features.media.public import ORIGINAL_VERSION
+    from app.features.media.public import ORIGINAL_VERSION, run_date_for_version
     from app.features.tools.application.actions.tool_session.budget import (
         remaining_duration_s as compute_remaining,
         total_duration_s_for_instance,
@@ -482,6 +482,9 @@ def tool_to_summary(
         base_params=base_params_for_tool_type(row.tool_type),
         spawn_date=row.spawn_date,
         version=row.image_version or ORIGINAL_VERSION,
+        image_run_date=run_date_for_version(
+            "tools", row.image_version or ORIGINAL_VERSION
+        ),
         owned_occurrences=thumbs,
         remaining_duration_s=rem,
         total_duration_s=tot,
@@ -496,7 +499,7 @@ def owned_occurrences_for_tool_types(
 ) -> dict[int, list]:
     """Owned occurrence thumbs keyed by tool type id for the viewer."""
     from app.schemas.tool import OwnedOccurrenceThumb
-    from app.features.media.public import ORIGINAL_VERSION
+    from app.features.media.public import ORIGINAL_VERSION, run_date_for_version
 
     if viewer_user_id is None or not type_ids:
         return {}
@@ -532,6 +535,7 @@ def owned_occurrences_for_tool_types(
                     fallback_url=tool_type.main_image_url,
                 ),
                 spawn_date=occurrence.spawn_date,
+                image_run_date=run_date_for_version("tools", version),
             )
         )
     return result
