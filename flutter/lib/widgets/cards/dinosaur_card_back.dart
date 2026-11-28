@@ -132,7 +132,7 @@ class _DinosaurHistory extends StatelessWidget {
         _HistoryLine(
           'Image',
           image,
-          detail: version != null && version.isNotEmpty ? version : null,
+          detail: version != null && version.isNotEmpty ? version : 'Original',
         ),
       );
     }
