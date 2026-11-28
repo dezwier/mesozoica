@@ -63,8 +63,8 @@ def get_dinosaurs(
     mass_kg_max: float | None = Query(default=None),
     mode: ListMode = Query(default="catalog"),
 ) -> DinosaurListResponse:
-    if sort not in ("name", "random"):
-        raise ValidationError("sort must be one of: name, random")
+    if sort not in ("name", "random", "fossil_count"):
+        raise ValidationError("sort must be one of: name, random, fossil_count")
     if mode not in ("catalog", "inventory"):
         raise ValidationError("mode must be one of: catalog, inventory")
     viewer_user_id = current_user.id if current_user is not None else None
