@@ -32,8 +32,6 @@ class CatalogAlbumDrawer extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      // Custom header already has a close control; Material drag handle
-      // stacks extra whitespace above the title.
       showDragHandle: false,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
@@ -51,72 +49,41 @@ class CatalogAlbumDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    final headerColor = isDark
-        ? MapChromeTheme.cream
-        : MapChromeTheme.brownText;
-    final dividerColor = isDark
-        ? MapChromeTheme.leather.withValues(alpha: 0.85)
-        : MapChromeTheme.parchmentEdge.withValues(alpha: 0.85);
+    final colorScheme = theme.colorScheme;
     return Material(
-      color: theme.colorScheme.surface,
+      color: colorScheme.surface,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: Container(
-              margin: const EdgeInsets.only(top: 8, bottom: 4),
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                color: headerColor.withValues(alpha: 0.28),
-                borderRadius: BorderRadius.circular(999),
-              ),
-            ),
-          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
-            child: SizedBox(
-              height: 36,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Text(
+            padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+            child: Row(
+              children: [
+                if (leading != null) leading!,
+                Expanded(
+                  child: Text(
                     title,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleMedium?.copyWith(
+                    style: theme.textTheme.titleLarge?.copyWith(
                       fontFamily: MapChromeTheme.serifFont,
-                      fontWeight: FontWeight.w600,
-                      color: headerColor,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  if (leading != null)
-                    Align(alignment: Alignment.centerLeft, child: leading!),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: IconButton(
-                      tooltip: 'Close',
-                      visualDensity: VisualDensity.compact,
-                      padding: EdgeInsets.zero,
-                      constraints: const BoxConstraints(
-                        minWidth: 36,
-                        minHeight: 36,
-                      ),
-                      onPressed: () => Navigator.of(context).maybePop(),
-                      icon: Icon(
-                        Icons.close,
-                        size: 20,
-                        color: headerColor.withValues(alpha: 0.75),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+                IconButton(
+                  tooltip: 'Close',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
             ),
           ),
-          Divider(height: 1, thickness: 1, color: dividerColor),
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: colorScheme.outlineVariant.withValues(alpha: 0.45),
+          ),
           Expanded(child: body),
         ],
       ),
