@@ -67,13 +67,20 @@ def test_output_png_path_refuses_overwrite(tmp_path: Path):
         save_processed_png(b"fake", target)
 
 
-def test_dinosaur_candidates_prioritize_fossil_count(session: Session, tmp_path: Path):
+def test_dinosaur_candidates_prioritize_archive_fossil_count(session: Session, tmp_path: Path):
+    from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
+
     low = _dinosaur(session, name="LowCount", page_id=1)
     high = _dinosaur(session, name="HighCount", page_id=2)
+    field_only = _dinosaur(session, name="FieldOnly", page_id=3)
 
-    session.add(Fossil(id=101, dinosaur_id=high.id, pres_mode="body"))
-    session.add(Fossil(id=102, dinosaur_id=high.id, pres_mode="body"))
-    session.add(Fossil(id=103, dinosaur_id=low.id, pres_mode="body"))
+    session.add(Fossil(id=101, dinosaur_id=high.id, pres_mode="body", data_source=DATA_SOURCE_ARCHIVE))
+    session.add(Fossil(id=102, dinosaur_id=high.id, pres_mode="body", data_source=DATA_SOURCE_ARCHIVE))
+    session.add(Fossil(id=103, dinosaur_id=low.id, pres_mode="body", data_source=DATA_SOURCE_ARCHIVE))
+    # Field fossils must not affect ranking (same as catalog fossil_count sort).
+    session.add(Fossil(id=104, dinosaur_id=field_only.id, pres_mode="body", data_source=DATA_SOURCE_FIELD))
+    session.add(Fossil(id=105, dinosaur_id=field_only.id, pres_mode="body", data_source=DATA_SOURCE_FIELD))
+    session.add(Fossil(id=106, dinosaur_id=field_only.id, pres_mode="body", data_source=DATA_SOURCE_FIELD))
     session.commit()
 
     candidates, skipped_existing = select_dino_candidates(
@@ -82,9 +89,14 @@ def test_dinosaur_candidates_prioritize_fossil_count(session: Session, tmp_path:
         existing_stems=set(),
     )
     assert skipped_existing == 0
-    assert [item.dinosaur.name for item in candidates[:2]] == ["HighCount", "LowCount"]
+    assert [item.dinosaur.name for item in candidates[:3]] == [
+        "HighCount",
+        "LowCount",
+        "FieldOnly",
+    ]
     assert candidates[0].fossil_count == 2
     assert candidates[1].fossil_count == 1
+    assert candidates[2].fossil_count == 0
 
 
 def test_dinosaur_candidates_skip_existing_image(session: Session, tmp_path: Path):

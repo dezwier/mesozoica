@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/dino_card_theme.dart';
 import '../../theme/map_chrome_theme.dart';
 import 'drawer_sheet_sizes.dart';
 import 'draggable_sheet_wrapper.dart';
+import 'pulse_placeholder.dart';
 
 /// Shared Catalog bottom drawer shell: title + scrollable body.
 class CatalogAlbumDrawer extends StatelessWidget {
@@ -179,6 +181,12 @@ class CatalogAlbumGrid extends StatelessWidget {
       );
     }
 
+    // Initial load: fill ~4 rows. Pagination: one extra row of card-sized pulses.
+    final placeholderCount = isLoading
+        ? (itemCount == 0 ? crossAxisCount * 4 : crossAxisCount)
+        : 0;
+    final totalCount = itemCount + placeholderCount;
+
     return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
         if (notification.metrics.extentAfter < 400 && hasMore && !isLoading) {
@@ -196,27 +204,19 @@ class CatalogAlbumGrid extends StatelessWidget {
                 crossAxisCount: crossAxisCount,
                 mainAxisSpacing: spacing,
                 crossAxisSpacing: spacing,
-                childAspectRatio: 1086 / 1448,
+                childAspectRatio: DinoCardTheme.cardAspectRatio,
               ),
               delegate: SliverChildBuilderDelegate(
-                itemBuilder,
-                childCount: itemCount,
+                (context, index) {
+                  if (index >= itemCount) {
+                    return PulsePlaceholder.catalogCard();
+                  }
+                  return itemBuilder(context, index);
+                },
+                childCount: totalCount,
               ),
             ),
           ),
-          if (isLoading)
-            const SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.only(bottom: 24),
-                child: Center(
-                  child: SizedBox(
-                    width: 28,
-                    height: 28,
-                    child: CircularProgressIndicator(strokeWidth: 2.5),
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );

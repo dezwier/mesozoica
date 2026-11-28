@@ -8,6 +8,7 @@ import '../../theme/map_chrome_theme.dart';
 import '../cards/card_adaptive_title_text.dart';
 import 'catalog_album_network_image.dart';
 import 'catalog_silhouette_image.dart';
+import 'pulse_placeholder.dart';
 
 /// Compact catalog-album cell: silhouette when locked, color gallery when owned.
 class CatalogAlbumTile extends StatefulWidget {
@@ -132,17 +133,7 @@ class CatalogAlbumTileState extends State<CatalogAlbumTile> {
                       placeholderAsset: widget.placeholderAsset,
                       isCuratedUrl: widget.isCuratedUrl,
                     ),
-              if (_collectBusy)
-                const ColoredBox(
-                  color: Color(0x66000000),
-                  child: Center(
-                    child: SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  ),
-                ),
+              if (_collectBusy) PulsePlaceholder.catalogCard(),
             ],
           ),
         ),
