@@ -174,17 +174,18 @@ class _NavItemState extends State<_NavItem> {
         onTap: widget.onTap,
         onHighlightChanged: (v) => setState(() => _pressed = v),
         borderRadius: BorderRadius.circular(12),
-        splashColor: MapChromeTheme.parchment.withValues(alpha: 0.25),
-        highlightColor: MapChromeTheme.parchment.withValues(alpha: 0.15),
+        splashFactory: NoSplash.splashFactory,
+        overlayColor: WidgetStateProperty.resolveWith((states) {
+          if (states.contains(WidgetState.pressed)) {
+            return Colors.black.withValues(alpha: 0.16);
+          }
+          return Colors.transparent;
+        }),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 120),
-            decoration: _pressed
-                ? MapChromeDecorations.parchmentPanel(
-                    borderRadius: BorderRadius.circular(8),
-                  )
-                : null,
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 90),
+            opacity: _pressed ? 0.78 : 1,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -202,10 +203,8 @@ class _NavItemState extends State<_NavItem> {
                   widget.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: _pressed
-                        ? MapChromeTheme.brownText
-                        : MapChromeTheme.mutedGold,
+                  style: const TextStyle(
+                    color: MapChromeTheme.mutedGold,
                     fontSize: 9,
                     fontWeight: FontWeight.w600,
                     fontFamily: MapChromeTheme.serifFont,

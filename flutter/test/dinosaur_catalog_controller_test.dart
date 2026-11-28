@@ -282,4 +282,42 @@ void main() {
 
     controller.dispose();
   });
+
+  test('applyFilters does not reload when the selection is unchanged', () async {
+    var requests = 0;
+    final service = DinosaurService(
+      client: MockClient((request) async {
+        requests += 1;
+        return http.Response(
+          jsonEncode({
+            'items': [
+              {
+                'id': 1,
+                'name': 'Tyrannosaurus',
+                'wikipedia_title': 'Tyrannosaurus',
+                'cladogram': {},
+                'main_image_url': curatedImageUrl,
+              },
+            ],
+            'total': 1,
+            'limit': 20,
+            'offset': 0,
+            'has_next': false,
+          }),
+          200,
+        );
+      }),
+    );
+
+    final controller = DinosaurCatalogController(service: service);
+    await controller.load();
+    final first = controller.catalogItems.single.name;
+
+    await controller.applyFilters(DinosaurCatalogFilters.defaults);
+
+    expect(requests, 1);
+    expect(controller.catalogItems.single.name, first);
+
+    controller.dispose();
+  });
 }

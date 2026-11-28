@@ -91,6 +91,31 @@ class DinosaurCatalogFilters {
   }
 
   static const defaults = DinosaurCatalogFilters();
+
+  @override
+  bool operator ==(Object other) {
+    return other is DinosaurCatalogFilters &&
+        searchQuery == other.searchQuery &&
+        maYounger == other.maYounger &&
+        maOlder == other.maOlder &&
+        lengthMMin == other.lengthMMin &&
+        lengthMMax == other.lengthMMax &&
+        massKgMin == other.massKgMin &&
+        massKgMax == other.massKgMax &&
+        setEquals(diets, other.diets);
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    searchQuery,
+    maYounger,
+    maOlder,
+    lengthMMin,
+    lengthMMax,
+    massKgMin,
+    massKgMax,
+    Object.hashAllUnordered(diets),
+  );
 }
 
 class DinosaurCatalogController extends CatalogController<DinosaurSummary> {
@@ -189,6 +214,10 @@ class DinosaurCatalogController extends CatalogController<DinosaurSummary> {
   Future<void> refresh() => load(force: true);
 
   Future<void> applyFilters(DinosaurCatalogFilters filters) async {
+    // The filter sheet applies on every close. An unchanged selection must
+    // not reload: inventory order is a fresh random seed on each load, so
+    // the cover-flow card in front would change.
+    if (filters == _filters && catalogItems.isNotEmpty) return;
     _filters = filters;
     await load(force: true);
   }

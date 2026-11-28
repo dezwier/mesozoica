@@ -24,14 +24,14 @@ groups:
   - id: pterosaur
     label: Pterosaurs
     phylogeny_root: Pterosauria
-    enabled: true
+    enabled: false
     categories:
       - title: "Category:Pterosaur genera"
 
   - id: mammal
     label: Mammals
     phylogeny_root: Mammalia
-    enabled: true
+    enabled: false
     categories:
       - title: "Category:Prehistoric mammal genera"
         recurse: true
@@ -39,7 +39,7 @@ groups:
   - id: bird
     label: Birds
     phylogeny_root: Aves
-    enabled: true
+    enabled: false
     categories:
       - title: "Category:Prehistoric bird genera"
         recurse: true
@@ -47,7 +47,7 @@ groups:
   - id: reptile
     label: Reptiles
     phylogeny_root: Reptilia
-    enabled: true
+    enabled: false
     categories:
       - title: "Category:Prehistoric reptile genera"
         recurse: true
@@ -55,7 +55,7 @@ groups:
   - id: amphibian
     label: Amphibians
     phylogeny_root: Amphibia
-    enabled: true
+    enabled: false
     categories:
       - title: "Category:Prehistoric amphibian genera"
         recurse: true
@@ -63,7 +63,7 @@ groups:
   - id: fish
     label: Fish
     phylogeny_root: Chordata
-    enabled: true
+    enabled: false
     categories:
       - title: "Category:Prehistoric fish genera"
         recurse: true
