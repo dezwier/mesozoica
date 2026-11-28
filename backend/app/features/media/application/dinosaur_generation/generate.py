@@ -12,6 +12,7 @@ from sqlmodel import Session, col, select
 from app.core.config import settings
 from app.models.dinosaur_type import DinosaurType
 from app.models.fossil import Fossil
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE
 from app.features.media.application.curated_images.versions import (
     ensure_version_meta,
     require_generation_version,
@@ -66,13 +67,18 @@ def _select_candidates(
     existing_stems: set[str],
     dinos: list[str] | None = None,
 ) -> tuple[list[DinosaurCandidate], int]:
+    # Same ranking as catalog fossil_count sort: archive fossils only.
     stmt = (
         select(
             DinosaurType,
             DinosaurType.article,
             func.count(Fossil.id).label("fossil_count"),
         )
-        .outerjoin(Fossil, Fossil.dinosaur_id == DinosaurType.id)
+        .outerjoin(
+            Fossil,
+            (Fossil.dinosaur_id == DinosaurType.id)
+            & (col(Fossil.data_source) == DATA_SOURCE_ARCHIVE),
+        )
         .where(col(DinosaurType.article).is_not(None))
         .where(col(DinosaurType.article) != "")
         .group_by(DinosaurType.id, DinosaurType.article)
