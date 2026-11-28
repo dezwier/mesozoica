@@ -6,14 +6,19 @@ import '../../models/dinosaur.dart';
 import '../../widgets/cards/dinosaur_turnable_card.dart';
 import '../../widgets/common/catalog_list_screen.dart';
 import '../../widgets/common/overlay_chrome_button.dart';
-import '../../widgets/dino/dinosaur_catalog_drawer.dart';
 import '../../widgets/dino/dinosaur_filter_sheet.dart';
-import '../../widgets/dino/dinosaur_tree_sheet.dart';
 
 class DinoScreen extends StatefulWidget {
-  const DinoScreen({super.key, this.isActive = true});
+  const DinoScreen({
+    super.key,
+    this.isActive = true,
+    this.onOpenCatalog,
+    this.onOpenTree,
+  });
 
   final bool isActive;
+  final VoidCallback? onOpenCatalog;
+  final VoidCallback? onOpenTree;
 
   @override
   State<DinoScreen> createState() => DinoScreenState();
@@ -68,20 +73,22 @@ class DinoScreenState extends State<DinoScreen> {
       },
       floatingActionsBuilder: (context, catalog) {
         return [
-          OverlayChromeButton(
-            heroTag: 'dino_catalog_fab',
-            tooltip: 'Catalog',
-            icon: Icons.auto_stories_outlined,
-            label: 'Catalog',
-            onPressed: () => DinosaurCatalogDrawer.show(context),
-          ),
-          OverlayChromeButton(
-            heroTag: 'dino_tree_fab',
-            tooltip: 'Phylogeny',
-            icon: Icons.account_tree,
-            label: 'Tree',
-            onPressed: () => DinosaurTreeSheet.show(context),
-          ),
+          if (widget.onOpenCatalog != null)
+            OverlayChromeButton(
+              heroTag: 'dino_catalog_fab',
+              tooltip: 'Catalog',
+              icon: Icons.auto_stories_outlined,
+              label: 'Catalog',
+              onPressed: widget.onOpenCatalog!,
+            ),
+          if (widget.onOpenTree != null)
+            OverlayChromeButton(
+              heroTag: 'dino_tree_fab',
+              tooltip: 'Phylogeny',
+              icon: Icons.account_tree,
+              label: 'Tree',
+              onPressed: widget.onOpenTree!,
+            ),
           OverlayChromeButton(
             heroTag: 'dino_filter_fab',
             tooltip: 'Filter',
