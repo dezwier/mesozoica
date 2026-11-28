@@ -8,12 +8,13 @@ import '../../models/site.dart';
 import '../../models/site_map_filters.dart';
 import '../../models/site_type.dart';
 import '../../services/site_service.dart';
+import '../../shell/overlay_bottom_chrome.dart';
 import '../../theme/dino_card_theme.dart';
-import '../../theme/map_chrome_theme.dart';
 import '../../utils/curated_image_url.dart';
 import '../../widgets/cards/site_card_dialog.dart';
 import '../../widgets/common/catalog_album_page.dart';
 import '../../widgets/common/catalog_album_tile.dart';
+import '../../widgets/common/overlay_chrome_button.dart';
 import '../../widgets/map/site_filter_sheet.dart';
 
 /// Full-screen site type catalog (profile-style shell overlay).
@@ -194,23 +195,13 @@ class _SiteCatalogScreenState extends State<SiteCatalogScreen> {
     final catalog = context.watch<SiteCatalogController>();
     final hasActive = catalog.filters.hasActiveCatalogFilters;
 
-    return CatalogAlbumPage(
-      scrollController: _scrollController,
-      title: 'Site Catalog',
-      leading: IconButton(
-        tooltip: 'Filter',
-        onPressed: _openFilterSheet,
-        icon: Badge(
-          isLabelVisible: hasActive,
-          smallSize: 8,
-          backgroundColor: MapChromeTheme.goldBright,
-          child: Icon(
-            Icons.filter_list,
-            color: MapChromeTheme.cream.withValues(alpha: 0.75),
-          ),
-        ),
-      ),
-      body: CatalogAlbumGrid(
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        CatalogAlbumPage(
+          scrollController: _scrollController,
+          title: 'Site Catalog',
+          body: CatalogAlbumGrid(
         scrollController: _scrollController,
         itemCount: _items.length,
         hasMore: _hasMore,
@@ -234,6 +225,20 @@ class _SiteCatalogScreenState extends State<SiteCatalogScreen> {
           );
         },
       ),
+        ),
+        OverlayFloatingActions(
+          actions: [
+            OverlayChromeButton(
+              heroTag: 'site_album_filter_fab',
+              tooltip: 'Filter',
+              icon: Icons.filter_list,
+              label: 'Filter',
+              showBadge: hasActive,
+              onPressed: _openFilterSheet,
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -7,9 +7,10 @@ import 'package:provider/provider.dart';
 import '../../controllers/tool_catalog_controller.dart';
 import '../../models/tool.dart';
 import '../../services/tool_service.dart';
+import '../../shell/overlay_bottom_chrome.dart';
 import '../../theme/dino_card_theme.dart';
-import '../../theme/map_chrome_theme.dart';
 import '../../utils/curated_image_url.dart';
+import '../../widgets/common/overlay_chrome_button.dart';
 import '../../widgets/cards/tool_card_dialog.dart';
 import '../../widgets/common/catalog_album_page.dart';
 import '../../widgets/common/catalog_album_tile.dart';
@@ -193,23 +194,13 @@ class _ToolCatalogScreenState extends State<ToolCatalogScreen> {
       ToolScreenMode.catalog,
     );
 
-    return CatalogAlbumPage(
-      scrollController: _scrollController,
-      title: 'Tool Catalog',
-      leading: IconButton(
-        tooltip: 'Filter',
-        onPressed: _openFilterSheet,
-        icon: Badge(
-          isLabelVisible: hasActive,
-          smallSize: 8,
-          backgroundColor: MapChromeTheme.goldBright,
-          child: Icon(
-            Icons.filter_list,
-            color: MapChromeTheme.cream.withValues(alpha: 0.75),
-          ),
-        ),
-      ),
-      body: CatalogAlbumGrid(
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        CatalogAlbumPage(
+          scrollController: _scrollController,
+          title: 'Tool Catalog',
+          body: CatalogAlbumGrid(
         scrollController: _scrollController,
         itemCount: _items.length,
         hasMore: _hasMore,
@@ -234,6 +225,20 @@ class _ToolCatalogScreenState extends State<ToolCatalogScreen> {
           );
         },
       ),
+        ),
+        OverlayFloatingActions(
+          actions: [
+            OverlayChromeButton(
+              heroTag: 'tool_album_filter_fab',
+              tooltip: 'Filter',
+              icon: Icons.filter_list,
+              label: 'Filter',
+              showBadge: hasActive,
+              onPressed: _openFilterSheet,
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

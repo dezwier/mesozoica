@@ -6,7 +6,6 @@ import '../../controllers/dinosaur_catalog_controller.dart';
 import '../../models/dinosaur.dart';
 import '../../services/dinosaur_service.dart';
 import '../../shell/overlay_bottom_chrome.dart';
-import '../../shell/shell_overlay_panel.dart';
 import '../../theme/dino_card_theme.dart';
 import '../../utils/curated_image_url.dart';
 import '../../widgets/cards/dinosaur_card_dialog.dart';
@@ -173,7 +172,6 @@ class _DinosaurCatalogScreenState extends State<DinosaurCatalogScreen> {
   Widget build(BuildContext context) {
     final catalog = context.watch<DinosaurCatalogController>();
     final hasActive = catalog.hasActiveFilters;
-    final onClose = ShellOverlayScope.maybeOf(context)?.onClose;
 
     return Stack(
       fit: StackFit.expand,
@@ -207,29 +205,17 @@ class _DinosaurCatalogScreenState extends State<DinosaurCatalogScreen> {
             },
           ),
         ),
-        OverlayBottomChrome(
-          showFade: false,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              OverlayChromeButton(
-                heroTag: 'dino_album_filter_fab',
-                tooltip: 'Filter',
-                icon: Icons.filter_list,
-                label: 'Filter',
-                showBadge: hasActive,
-                onPressed: _openFilterSheet,
-              ),
-              if (onClose != null) ...[
-                const SizedBox(width: 6),
-                OverlayChromeButton(
-                  onPressed: onClose,
-                  icon: Icons.close_rounded,
-                  label: 'Close',
-                ),
-              ],
-            ],
-          ),
+        OverlayFloatingActions(
+          actions: [
+            OverlayChromeButton(
+              heroTag: 'dino_album_filter_fab',
+              tooltip: 'Filter',
+              icon: Icons.filter_list,
+              label: 'Filter',
+              showBadge: hasActive,
+              onPressed: _openFilterSheet,
+            ),
+          ],
         ),
       ],
     );

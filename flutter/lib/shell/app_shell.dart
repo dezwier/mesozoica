@@ -1096,6 +1096,7 @@ class _AppShellState extends State<AppShell>
                     child: TickerMode(
                       enabled: _siteCatalogOpen,
                       child: ShellOverlayPanel(
+                        showDismiss: false,
                         onClose: _closeOverlays,
                         child: SiteCatalogScreen(isActive: _siteCatalogOpen),
                       ),
@@ -1128,6 +1129,7 @@ class _AppShellState extends State<AppShell>
                     child: TickerMode(
                       enabled: _toolCatalogOpen,
                       child: ShellOverlayPanel(
+                        showDismiss: false,
                         onClose: _closeOverlays,
                         child: ToolCatalogScreen(isActive: _toolCatalogOpen),
                       ),
