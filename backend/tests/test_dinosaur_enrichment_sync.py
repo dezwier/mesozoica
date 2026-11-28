@@ -14,7 +14,9 @@ from app.services.dinosaur_enrichment_service.sync import (
     enrich_exit_code,
     reset_llm_enriched_flags,
 )
-from tests.helpers.dinosaur_fixtures import current_revision, seed_dinosaur_type
+from datetime import datetime, timezone
+
+from tests.helpers.dinosaur_fixtures import seed_dinosaur_type
 
 
 def _llm_response():
@@ -54,7 +56,8 @@ def test_enrich_writes_fields_and_sets_flag(session: Session):
     ):
         summary = enrich_dinosaurs(session, dry_run=False)
 
-    revision = current_revision(session, row)
+    session.refresh(row)
+    revision = row
     assert summary.counters.enriched == 1
     assert revision is not None
     assert revision.llm_enriched is True
@@ -120,7 +123,8 @@ def test_enrich_overwrite_refreshes_enriched(session: Session):
     ):
         summary = enrich_dinosaurs(session, dry_run=False, overwrite=True)
 
-    revision = current_revision(session, row)
+    session.refresh(row)
+    revision = row
     assert summary.counters.enriched == 1
     assert revision is not None
     assert revision.length == "12 m"
@@ -150,8 +154,10 @@ def test_enrich_overwrite_resets_flags_before_processing(session: Session):
     ) as mock_api:
         summary = enrich_dinosaurs(session, dry_run=False, overwrite=True, max_records=1)
 
-    done_rev = current_revision(session, done)
-    pending_rev = current_revision(session, pending)
+    session.refresh(done)
+    session.refresh(pending)
+    done_rev = done
+    pending_rev = pending
     assert summary.counters.enriched == 1
     assert mock_api.call_count == 1
     enriched = [done_rev.llm_enriched, pending_rev.llm_enriched]
@@ -189,8 +195,10 @@ def test_enrich_resume_after_interrupted_overwrite(session: Session):
 
     assert summary.counters.enriched == 1
     mock_api.assert_called_once()
-    assert current_revision(session, done).llm_enriched is True
-    assert current_revision(session, pending).llm_enriched is True
+    session.refresh(done)
+    session.refresh(pending)
+    assert done.llm_enriched is True
+    assert pending.llm_enriched is True
 
 
 def test_reset_llm_enriched_flags_honors_dino_filter(session: Session):
@@ -210,8 +218,10 @@ def test_reset_llm_enriched_flags_honors_dino_filter(session: Session):
     )
 
     assert reset_llm_enriched_flags(session, dinos=["Tyrannosaurus"]) == 1
-    assert current_revision(session, tyranno).llm_enriched is False
-    assert current_revision(session, giga).llm_enriched is True
+    session.refresh(tyranno)
+    session.refresh(giga)
+    assert tyranno.llm_enriched is False
+    assert giga.llm_enriched is True
 
 
 def test_enrich_failure_does_not_set_flag(session: Session):
@@ -228,7 +238,8 @@ def test_enrich_failure_does_not_set_flag(session: Session):
     ):
         summary = enrich_dinosaurs(session, dry_run=False)
 
-    revision = current_revision(session, row)
+    session.refresh(row)
+    revision = row
     assert summary.counters.failed == 1
     assert revision is not None
     assert revision.llm_enriched is False
@@ -250,8 +261,8 @@ def test_enrich_exit_code_threshold():
 
 def test_enrich_requires_api_key(monkeypatch, session: Session):
     monkeypatch.setattr(
-        "app.services.dinosaur_enrichment_service.sync.settings.resolved_openai_api_key",
-        "",
+        "app.features.ingestion.application.dinosaur_enrichment.sync.settings",
+        type("S", (), {"resolved_openai_api_key": ""})(),
     )
     with pytest.raises(RuntimeError, match="OPENAI_API_KEY"):
         enrich_dinosaurs(session)
@@ -316,8 +327,7 @@ def test_enrich_dinos_limits_candidates(session: Session):
     assert mock_api.call_args.kwargs["log_context"].startswith("Velociraptor#")
 
 
-def test_enrich_any_unenriched_revision_not_only_current(session: Session):
-    """Older non-current revisions with article still get enriched."""
+def test_enrich_reenriches_when_wiki_newer_with_missing_field(session: Session):
     row = seed_dinosaur_type(
         session,
         name="Tyrannosaurus",
@@ -325,19 +335,10 @@ def test_enrich_any_unenriched_revision_not_only_current(session: Session):
         article="<p>Current article.</p>",
         llm_enriched=True,
         length="12 m",
+        location="",
+        article_date=datetime(2026, 8, 1, tzinfo=timezone.utc),
+        llm_enriched_at=datetime(2026, 7, 1, tzinfo=timezone.utc),
     )
-    from app.models.dinosaur_type_revision import DinosaurTypeRevision
-    from app.services.wikipedia_service.content_hash import revision_content_hash
-
-    old = DinosaurTypeRevision(
-        dinosaur_type_id=int(row.id),
-        content_hash=revision_content_hash(article="<p>Older article.</p>"),
-        article="<p>Older article.</p>",
-        cladogram={},
-        llm_enriched=False,
-    )
-    session.add(old)
-    session.commit()
 
     with patch(
         "app.services.dinosaur_enrichment_service.sync.call_openai_api",
@@ -345,7 +346,8 @@ def test_enrich_any_unenriched_revision_not_only_current(session: Session):
     ) as mock_api:
         summary = enrich_dinosaurs(session, dry_run=False)
 
-    session.refresh(old)
+    session.refresh(row)
     assert summary.counters.enriched == 1
-    assert old.llm_enriched is True
+    assert row.llm_enriched is True
+    assert row.location == "North America"
     assert mock_api.call_count == 1

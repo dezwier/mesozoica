@@ -1,4 +1,4 @@
-"""Helpers to seed dinosaur_type + dinosaur_type_revision rows in tests."""
+"""Helpers to seed dinosaur_type rows in tests."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ from typing import Any
 from sqlmodel import Session
 
 from app.models.dinosaur_type import DinosaurType
-from app.models.dinosaur_type_revision import DinosaurTypeRevision
 from app.services.wikipedia_service.content_hash import revision_content_hash
 
 
@@ -32,22 +31,13 @@ def seed_dinosaur_type(
     location: str | None = None,
     main_image_url: str | None = None,
     llm_enriched: bool = False,
+    llm_enriched_at: datetime | None = None,
     fossils_insert_time: datetime | None = None,
     content_hash: str | None = None,
     commit: bool = True,
 ) -> DinosaurType:
-    """Insert a thin dinosaur_type plus one current revision with content fields."""
+    """Insert a dinosaur_type with Wikipedia/LLM content fields."""
     title = wikipedia_title or name
-    dino_type = DinosaurType(
-        name=name,
-        wikipedia_page_id=wikipedia_page_id,
-        wikipedia_title=title,
-        main_image_url=main_image_url,
-        fossils_insert_time=fossils_insert_time,
-    )
-    session.add(dino_type)
-    session.flush()
-
     clad = cladogram if cladogram is not None else {}
     hash_value = content_hash or revision_content_hash(
         article=article,
@@ -58,8 +48,15 @@ def seed_dinosaur_type(
         diet_type=diet_type,
         cladogram=clad,
     )
-    revision = DinosaurTypeRevision(
-        dinosaur_type_id=int(dino_type.id),
+    enriched_at = llm_enriched_at
+    if llm_enriched and enriched_at is None:
+        enriched_at = datetime(2026, 7, 8, tzinfo=timezone.utc)
+    dino_type = DinosaurType(
+        name=name,
+        wikipedia_page_id=wikipedia_page_id,
+        wikipedia_title=title,
+        main_image_url=main_image_url,
+        fossils_insert_time=fossils_insert_time,
         article_date=article_date or datetime(2026, 7, 8, tzinfo=timezone.utc),
         content_hash=hash_value,
         birth=birth,
@@ -74,20 +71,12 @@ def seed_dinosaur_type(
         location=location,
         short_description=short_description,
         llm_enriched=llm_enriched,
+        llm_enriched_at=enriched_at if llm_enriched else None,
     )
-    session.add(revision)
-    session.flush()
-    dino_type.current_revision_id = int(revision.id)
     session.add(dino_type)
     if commit:
         session.commit()
         session.refresh(dino_type)
+    else:
+        session.flush()
     return dino_type
-
-
-def current_revision(
-    session: Session, dino_type: DinosaurType
-) -> DinosaurTypeRevision | None:
-    if dino_type.current_revision_id is None:
-        return None
-    return session.get(DinosaurTypeRevision, dino_type.current_revision_id)

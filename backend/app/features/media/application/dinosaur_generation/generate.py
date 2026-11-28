@@ -11,7 +11,6 @@ from sqlmodel import Session, col, select
 
 from app.core.config import settings
 from app.models.dinosaur_type import DinosaurType
-from app.models.dinosaur_type_revision import DinosaurTypeRevision
 from app.models.fossil import Fossil
 from app.features.media.application.curated_images.versions import (
     ensure_version_meta,
@@ -70,17 +69,13 @@ def _select_candidates(
     stmt = (
         select(
             DinosaurType,
-            DinosaurTypeRevision.article,
+            DinosaurType.article,
             func.count(Fossil.id).label("fossil_count"),
         )
-        .join(
-            DinosaurTypeRevision,
-            col(DinosaurTypeRevision.id) == col(DinosaurType.current_revision_id),
-        )
         .outerjoin(Fossil, Fossil.dinosaur_id == DinosaurType.id)
-        .where(col(DinosaurTypeRevision.article).is_not(None))
-        .where(col(DinosaurTypeRevision.article) != "")
-        .group_by(DinosaurType.id, DinosaurTypeRevision.article)
+        .where(col(DinosaurType.article).is_not(None))
+        .where(col(DinosaurType.article) != "")
+        .group_by(DinosaurType.id, DinosaurType.article)
         .order_by(func.count(Fossil.id).desc(), DinosaurType.name)
     )
     if dinos:

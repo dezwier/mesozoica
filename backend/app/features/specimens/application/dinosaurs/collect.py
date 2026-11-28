@@ -9,7 +9,6 @@ from sqlmodel import Session
 from app.core.exceptions import NotFoundError, ValidationError
 from app.models.dinosaur import Dinosaur
 from app.models.dinosaur_type import DinosaurType
-from app.models.dinosaur_type_revision import DinosaurTypeRevision
 from app.models.user_dinosaur import (
     DINOSAUR_STATUS_HIDDEN,
     DINOSAUR_STATUSES,
@@ -17,8 +16,8 @@ from app.models.user_dinosaur import (
     UserDinosaur,
 )
 from app.features.media.public import (
+    dinosaur_image_version_for_created_at,
     is_version_dir_name,
-    latest_dinosaur_image_version,
     load_image_versions,
     normalize_version_name,
 )
@@ -56,11 +55,11 @@ def list_dinosaur_image_versions() -> list[dict[str, str | None]]:
     ]
 
 
-def _resolve_collect_version(version: str | None) -> str:
+def _resolve_collect_version(version: str | None, *, created_at: datetime) -> str:
     from app.core.config import settings
 
     if version is None or not str(version).strip():
-        return latest_dinosaur_image_version()
+        return dinosaur_image_version_for_created_at(created_at)
     name = normalize_version_name(version)
     root = settings.resolved_dinosaur_images_dir
     known = {v.name for v in load_image_versions(root)}
@@ -96,15 +95,11 @@ def collect_dinosaur_for_user(
     if dino_type is None:
         raise NotFoundError(f"DinosaurType {dinosaur_type_id} not found")
 
-    image_version = _resolve_collect_version(version)
-    revision = None
-    if dino_type.current_revision_id is not None:
-        revision = session.get(DinosaurTypeRevision, dino_type.current_revision_id)
-
     now = datetime.now(timezone.utc)
+    image_version = _resolve_collect_version(version, created_at=now)
+
     occurrence = Dinosaur(
         dinosaur_type_id=dinosaur_type_id,
-        dinosaur_type_revision_id=dino_type.current_revision_id,
         version=image_version,
         created_at=now,
     )
@@ -125,7 +120,6 @@ def collect_dinosaur_for_user(
     return dinosaur_to_summary(
         DinosaurListRow(
             dinosaur_type=dino_type,
-            revision=revision,
             occurrence_id=int(occurrence.id),
             created_at=occurrence.created_at,
             image_version=image_version,

@@ -1,4 +1,4 @@
-"""Build RAG documents from a stored dinosaur_type_revision Wikipedia article."""
+"""Build RAG documents from a stored dinosaur_type Wikipedia article."""
 
 from __future__ import annotations
 
@@ -86,7 +86,7 @@ def wikipedia_documents_from_article(
                     "updated_at": published_at,
                     "source_version": source_version,
                     "license": "CC BY-SA 4.0",
-                    "provenance": "dinosaur_type_revision.article",
+                    "provenance": "dinosaur_type.article",
                 },
             )
         )

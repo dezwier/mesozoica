@@ -232,6 +232,69 @@ def latest_version_by_run_date(root: Path) -> ImageVersionInfo | None:
     return pick_latest_version(load_image_versions(root))
 
 
+def pick_version_for_created_at(
+    versions: list[ImageVersionInfo],
+    created_at: datetime,
+) -> ImageVersionInfo | None:
+    """Newest version whose run_date is on or before created_at; else Original or latest undated."""
+    if not versions:
+        return None
+    if created_at.tzinfo is None:
+        when = created_at.replace(tzinfo=timezone.utc)
+    else:
+        when = created_at.astimezone(timezone.utc)
+
+    dated = [
+        v
+        for v in versions
+        if v.run_date is not None and v.run_date <= when
+    ]
+    if dated:
+        return max(
+            dated,
+            key=lambda v: (
+                v.run_date or datetime.min.replace(tzinfo=timezone.utc),
+                v.name,
+            ),
+        )
+
+    by_name = {v.name: v for v in versions}
+    if ORIGINAL_VERSION in by_name:
+        return by_name[ORIGINAL_VERSION]
+
+    undated = [v for v in versions if v.run_date is None]
+    if undated:
+        return sorted(undated, key=lambda v: v.name.lower())[-1]
+    return pick_latest_version(versions)
+
+
+def version_name_for_created_at(
+    created_at: datetime,
+    *,
+    kind: str,
+    default: str = ORIGINAL_VERSION,
+) -> str:
+    """Merge storage + bundled metas, then pick the version name for an occurrence timestamp."""
+    from app.core.config import settings
+
+    roots = {
+        "dinosaurs": settings.resolved_dinosaur_images_dir,
+        "fossils": settings.resolved_fossil_images_dir,
+        "tools": settings.resolved_tool_images_dir,
+        "site-types": settings.resolved_site_type_images_dir,
+    }
+    storage_root = roots.get(kind)
+    if storage_root is None:
+        raise ValueError(f"Unknown curated image kind {kind!r}")
+    versions = merge_image_versions(storage_root, bundled_version_meta_dir(kind))
+    picked = pick_version_for_created_at(versions, created_at)
+    return picked.name if picked is not None else default
+
+
+def dinosaur_image_version_for_created_at(created_at: datetime) -> str:
+    return version_name_for_created_at(created_at, kind="dinosaurs")
+
+
 def pick_latest_version(versions: list[ImageVersionInfo]) -> ImageVersionInfo | None:
     """Newest version by ``run_date``, then name; undated versions sort last."""
     if not versions:
@@ -588,6 +651,9 @@ __all__ = [
     "ensure_version_meta",
     "load_image_versions",
     "merge_image_versions",
+    "pick_version_for_created_at",
+    "version_name_for_created_at",
+    "dinosaur_image_version_for_created_at",
     "pick_latest_version",
     "latest_version_by_run_date",
     "latest_version_name",

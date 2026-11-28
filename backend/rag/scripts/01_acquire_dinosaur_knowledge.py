@@ -3,7 +3,7 @@
 Does not touch Azure Search — use 02_embed_dinosaur_knowledge.py then
 03_ingest_dinosaur_knowledge.py for that.
 
-Wikipedia text comes from the latest ``dinosaur_type_revision`` row (no live
+Wikipedia text comes from ``dinosaur_type.article`` (no live
 Wikipedia fetch). OpenAlex keeps up to OPENALEX_MAX_WORKS (default 10) unique
 papers per dinosaur: already-stored works are skipped and gaps are topped up.
 When OpenAlex is enabled, dinosaurs never tried for OpenAlex are acquired
@@ -235,7 +235,7 @@ def _acquire_wikipedia(
         )
         if article is None:
             raise RuntimeError(
-                f"No dinosaur_type_revision article for dinosaur_type_id={subject.id}"
+                f"No dinosaur_type article for dinosaur_type_id={subject.id}"
             )
         source_version = (
             str(article.wikipedia_revision_id)

@@ -14,7 +14,7 @@ the rest:
 | `evaluate` | offline/live metrics, status | `common`, `index` |
 
 ```text
-dinosaur_type_revision (Wikipedia) / retrieve_openalex
+dinosaur_type (Wikipedia) / retrieve_openalex
   -> store_documents (dinosaur_knowledge_source + dinosaur_knowledge_doc)
   -> prepare_embeddings / embed_knowledge (dinosaur_knowledge_chunk)
   -> sync_embedded_chunks / ingest_knowledge (Azure Search)
