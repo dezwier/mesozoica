@@ -32,15 +32,17 @@ class CatalogAlbumDrawer extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      showDragHandle: false,
+      showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
+      // Fill the safe-area modal. A 0.90 DraggableScrollableSheet leaves a
+      // blank band above the sheet that looks like header whitespace.
       builder: (_) => DraggableSheetWrapper(
-        initialChildSize: DrawerSheetSizes.initialChildSize,
+        initialChildSize: 1.0,
         minChildSize: DrawerSheetSizes.minChildSize,
-        maxChildSize: DrawerSheetSizes.maxChildSize,
+        maxChildSize: 1.0,
         childBuilder: builder,
       ),
     );
@@ -52,13 +54,11 @@ class CatalogAlbumDrawer extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     return Material(
       color: colorScheme.surface,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-      clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 12, 8, 8),
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
             child: Row(
               children: [
                 if (leading != null) leading!,
