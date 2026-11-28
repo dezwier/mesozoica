@@ -69,6 +69,12 @@ def _band_schema(band) -> SiteDimensionBand | None:
     )
 
 
+def _site_image_run_date(version: str | None):
+    from app.features.media.public import ORIGINAL_VERSION, run_date_for_version
+
+    return run_date_for_version("site-types", version or ORIGINAL_VERSION)
+
+
 def _period_age_bounds(
     period: str | None,
 ) -> tuple[float | None, float | None]:
@@ -215,6 +221,7 @@ def site_row_to_summary(
             else (True if viewer_identified else False if viewer_discovered else None)
         ),
         version=site.version or ORIGINAL_VERSION,
+        image_run_date=_site_image_run_date(site.version),
     )
 
 

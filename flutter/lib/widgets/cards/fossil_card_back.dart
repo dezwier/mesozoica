@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../models/fossil.dart';
 import '../../utils/display_text.dart';
-import '../../utils/relative_time.dart';
 import '../fossil/fossil_record_drawer.dart';
 import 'card_attribute_grid.dart';
 import 'card_back_body.dart';
 import 'card_history_drawer.dart';
+import 'card_history_timeline.dart';
 import 'fossil_card_image.dart';
 import 'fossil_related_thumbs.dart';
 import 'geologic_timeline.dart';
@@ -27,15 +27,25 @@ class FossilCardBack extends StatelessWidget {
   final double subtitleFontSize;
 
   void _openHistory(BuildContext context) {
-    final whenLabel = fossil.discoveredAt != null
-        ? formatRelativeWhen(fossil.discoveredAt!)
-        : '—';
+    final version = fossil.version.trim();
     CardHistoryDrawer.show(
       context,
       title: 'History',
-      child: Text(
-        'Discovered · $whenLabel',
-        style: Theme.of(context).textTheme.bodyLarge,
+      child: CardHistoryTimeline(
+        events: [
+          if (fossil.imageRunDate != null)
+            CardHistoryEvent(
+              label: 'Image made',
+              when: fossil.imageRunDate,
+              details: [version.isEmpty ? 'Original' : version],
+            ),
+          if (fossil.discoveredAt != null)
+            CardHistoryEvent(
+              label: 'Discovered',
+              when: fossil.discoveredAt,
+              order: 1,
+            ),
+        ],
       ),
     );
   }

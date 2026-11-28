@@ -153,6 +153,8 @@ class FossilSummary(BaseModel):
     version: str = "Original"
     # Viewer's in_situ UserFossil timestamp (field fossils only).
     discovered_at: datetime | None = None
+    # When this fossil's curated image version was generated.
+    image_run_date: datetime | None = None
 
 
 class SetFossilStatusRequest(BaseModel):

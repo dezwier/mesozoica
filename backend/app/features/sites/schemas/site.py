@@ -102,6 +102,8 @@ class SiteSummary(BaseModel):
     # or always true for archive sites.
     viewer_has_identified: bool | None = None
     version: str = "Original"
+    # When this site's curated image version was generated.
+    image_run_date: datetime | None = None
 
 
 class SiteListResponse(BaseModel):

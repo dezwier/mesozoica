@@ -68,6 +68,7 @@ class SiteSummary {
     this.documentationProgress,
     this.documented,
     this.version = 'Original',
+    this.imageRunDate,
   });
 
   final int siteId;
@@ -131,6 +132,9 @@ class SiteSummary {
 
   /// Curated site-type image version folder for this occurrence.
   final String version;
+
+  /// When this site's curated image version was generated.
+  final DateTime? imageRunDate;
 
   static const howDiscoveredWalk = 'walk';
   static const howDiscoveredAerialRecon = 'aerial_recon';
@@ -365,6 +369,7 @@ class SiteSummary {
       version: (json['version'] as String?)?.trim().isNotEmpty == true
           ? (json['version'] as String).trim()
           : 'Original',
+      imageRunDate: _parseSiteDate(json['image_run_date']),
     );
   }
 
@@ -441,6 +446,7 @@ class SiteSummary {
           documentationProgress ?? this.documentationProgress,
       documented: documented ?? this.documented,
       version: version,
+      imageRunDate: imageRunDate,
     );
   }
 }

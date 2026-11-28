@@ -15,6 +15,7 @@ class OwnedOccurrenceThumb(BaseModel):
     version: str | None = None
     main_image_url: str | None = None
     spawn_date: datetime | None = None
+    image_run_date: datetime | None = None
 
 
 class ToolSummary(BaseModel):
@@ -36,6 +37,8 @@ class ToolSummary(BaseModel):
     base_params: dict[str, Any] = Field(default_factory=dict)
     spawn_date: datetime | None = None
     version: str | None = None
+    # When this tool's curated image version was generated.
+    image_run_date: datetime | None = None
     owned_occurrences: list[OwnedOccurrenceThumb] = Field(default_factory=list)
     remaining_duration_s: int | None = None
     total_duration_s: int | None = None

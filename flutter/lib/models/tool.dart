@@ -18,6 +18,7 @@ class ToolSummary {
     this.baseParams = const {},
     this.spawnDate,
     this.version,
+    this.imageRunDate,
     this.ownedOccurrences = const [],
     this.remainingDurationS,
     this.totalDurationS,
@@ -45,6 +46,9 @@ class ToolSummary {
 
   /// Curated image version folder; set for inventory occurrences.
   final String? version;
+
+  /// When this tool's curated image version was generated.
+  final DateTime? imageRunDate;
 
   /// Catalog mode: owned occurrence thumbs for the album gallery.
   final List<OwnedOccurrenceThumb> ownedOccurrences;
@@ -106,6 +110,7 @@ class ToolSummary {
       baseParams: baseParams,
       spawnDate: thumb.spawnDate,
       version: thumb.version,
+      imageRunDate: thumb.imageRunDate,
     );
   }
 
@@ -120,6 +125,7 @@ class ToolSummary {
           version: created.version,
           mainImageUrl: created.mainImageUrl,
           spawnDate: created.spawnDate,
+          imageRunDate: created.imageRunDate,
         ),
       ],
     );
@@ -140,6 +146,7 @@ class ToolSummary {
     Map<String, dynamic>? baseParams,
     DateTime? spawnDate,
     String? version,
+    DateTime? imageRunDate,
     List<OwnedOccurrenceThumb>? ownedOccurrences,
     int? remainingDurationS,
     int? totalDurationS,
@@ -160,6 +167,7 @@ class ToolSummary {
       baseParams: baseParams ?? this.baseParams,
       spawnDate: spawnDate ?? this.spawnDate,
       version: version ?? this.version,
+      imageRunDate: imageRunDate ?? this.imageRunDate,
       ownedOccurrences: ownedOccurrences ?? this.ownedOccurrences,
       remainingDurationS: remainingDurationS ?? this.remainingDurationS,
       totalDurationS: totalDurationS ?? this.totalDurationS,
@@ -220,6 +228,7 @@ class ToolSummary {
       params: (json['params'] as Map<String, dynamic>?) ?? const {},
       baseParams: (json['base_params'] as Map<String, dynamic>?) ?? const {},
       spawnDate: _parseDate(json['spawn_date']),
+      imageRunDate: _parseDate(json['image_run_date']),
       version: (json['version'] as String?)?.trim().isNotEmpty == true
           ? (json['version'] as String).trim()
           : null,

@@ -3,10 +3,10 @@ import 'package:provider/provider.dart';
 
 import '../../controllers/aerial_session_controller.dart';
 import '../../models/site.dart';
-import '../../theme/dino_card_theme.dart';
 import '../../utils/relative_time.dart';
 import '../common/app_toast.dart';
 import 'card_history_drawer.dart';
+import 'card_history_timeline.dart';
 
 /// A single moment on a site's user-relation timeline.
 class SiteTimelineEntry {
@@ -16,6 +16,7 @@ class SiteTimelineEntry {
     required this.howLabel,
     this.wasFirst = false,
     this.onHowTap,
+    this.at,
   });
 
   final String moment;
@@ -23,6 +24,7 @@ class SiteTimelineEntry {
   final String howLabel;
   final bool wasFirst;
   final VoidCallback? onHowTap;
+  final DateTime? at;
 }
 
 /// Site history body for [CardHistoryDrawer].
@@ -40,7 +42,10 @@ class SiteCardUserTimeline extends StatelessWidget {
   final bool isOpen;
   final double? height;
 
-  static Future<void> showDrawer(BuildContext context, {required SiteSummary site}) {
+  static Future<void> showDrawer(
+    BuildContext context, {
+    required SiteSummary site,
+  }) {
     return CardHistoryDrawer.show(
       context,
       title: 'History',
@@ -71,6 +76,7 @@ class SiteCardUserTimeline extends StatelessWidget {
           howLabel: howDiscoveredLabel(how),
           wasFirst: site.viewerWasFirstDiscovery == true,
           onHowTap: aerial ? onAerialTap : null,
+          at: discoveredAt,
         ),
       );
     }
@@ -90,11 +96,48 @@ class SiteCardUserTimeline extends StatelessWidget {
               : '—',
           howLabel: wasFirst ? 'First' : '—',
           wasFirst: wasFirst,
+          at: documentedAt,
         ),
       );
     }
 
+    final imageAt = site.imageRunDate;
+    if (imageAt != null) {
+      final version = site.version.trim();
+      entries.add(
+        SiteTimelineEntry(
+          moment: 'Image made',
+          whenLabel: formatRelativeWhen(imageAt),
+          howLabel: version.isEmpty ? 'Original' : version,
+          at: imageAt,
+        ),
+      );
+    }
+
+    entries.sort((a, b) {
+      final aw = a.at;
+      final bw = b.at;
+      if (aw == null && bw == null) return _momentOrder(a) - _momentOrder(b);
+      if (aw == null) return -1;
+      if (bw == null) return 1;
+      final byTime = aw.compareTo(bw);
+      if (byTime != 0) return byTime;
+      return _momentOrder(a) - _momentOrder(b);
+    });
     return entries;
+  }
+
+  static int _momentOrder(SiteTimelineEntry entry) {
+    switch (entry.moment) {
+      case 'Image made':
+        return 0;
+      case 'Discovered':
+        return 1;
+      case 'Documented':
+        return 2;
+      default:
+        return 3;
+    }
   }
 
   static String howDiscoveredLabel(String? how) {
@@ -114,30 +157,26 @@ class SiteCardUserTimeline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cardTheme = DinoCardTheme.of(context);
     final entries = entriesFor(
       site,
       onAerialTap: site.discoveringSessionId == null
           ? null
           : () => _focusAerial(context, site.discoveringSessionId!),
     );
-    if (entries.isEmpty) {
-      return Text(
-        'No history yet',
-        style: cardTheme
-            .bodyStyle(fontSize: 14)
-            .copyWith(color: cardTheme.cardTextMuted),
-      );
-    }
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (var i = 0; i < entries.length; i++) ...[
-          if (i > 0) const SizedBox(height: 10),
-          _EntryRow(entry: entries[i]),
-        ],
+    return CardHistoryTimeline(
+      events: [
+        for (final entry in entries)
+          CardHistoryEvent(
+            label: entry.moment,
+            when: entry.at,
+            order: _momentOrder(entry),
+            details: [
+              if (entry.howLabel.isNotEmpty && entry.howLabel != '—')
+                entry.howLabel,
+              if (entry.wasFirst && entry.howLabel != 'First') 'First',
+            ],
+            onTap: entry.onHowTap,
+          ),
       ],
     );
   }
@@ -154,58 +193,5 @@ class SiteCardUserTimeline extends StatelessWidget {
     if (navigator.canPop()) {
       navigator.pop();
     }
-  }
-}
-
-class _EntryRow extends StatelessWidget {
-  const _EntryRow({required this.entry});
-
-  final SiteTimelineEntry entry;
-
-  @override
-  Widget build(BuildContext context) {
-    final cardTheme = DinoCardTheme.of(context);
-    final body = cardTheme.bodyStyle(fontSize: 14);
-    final howStyle = entry.onHowTap != null
-        ? body.copyWith(
-            color: Theme.of(context).colorScheme.primary,
-            fontWeight: FontWeight.w600,
-            decoration: TextDecoration.underline,
-            decorationColor: Theme.of(context).colorScheme.primary,
-          )
-        : body;
-
-    return Text.rich(
-      TextSpan(
-        style: body,
-        children: [
-          TextSpan(
-            text: entry.moment,
-            style: body.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const TextSpan(text: ' · '),
-          TextSpan(text: entry.whenLabel),
-          if (entry.wasFirst && entry.howLabel != 'First') ...[
-            const TextSpan(text: ' · '),
-            const TextSpan(text: 'First'),
-          ],
-          if (entry.howLabel.isNotEmpty) ...[
-            const TextSpan(text: ' · '),
-            if (entry.onHowTap == null)
-              TextSpan(text: entry.howLabel, style: howStyle)
-            else
-              WidgetSpan(
-                alignment: PlaceholderAlignment.baseline,
-                baseline: TextBaseline.alphabetic,
-                child: GestureDetector(
-                  onTap: entry.onHowTap,
-                  behavior: HitTestBehavior.opaque,
-                  child: Text(entry.howLabel, style: howStyle),
-                ),
-              ),
-          ],
-        ],
-      ),
-    );
   }
 }
