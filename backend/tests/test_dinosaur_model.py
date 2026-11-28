@@ -1,18 +1,18 @@
-"""Tests for DinosaurType / DinosaurTypeRevision SQLModel."""
+"""Tests for DinosaurType SQLModel."""
 
 from datetime import datetime, timezone
 
 from sqlmodel import Session, select
 
 from app.models.dinosaur_type import DinosaurType
-from tests.helpers.dinosaur_fixtures import current_revision, seed_dinosaur_type
+from tests.helpers.dinosaur_fixtures import seed_dinosaur_type
 
 
 def test_dinosaur_roundtrip():
     from app.core.database import engine
 
     with Session(engine) as session:
-        row = seed_dinosaur_type(
+        seed_dinosaur_type(
             session,
             name="Tyrannosaurus",
             wikipedia_page_id=30467,
@@ -36,14 +36,12 @@ def test_dinosaur_roundtrip():
         loaded = session.exec(
             select(DinosaurType).where(DinosaurType.wikipedia_page_id == 30467)
         ).first()
-        revision = current_revision(session, loaded)
 
     assert loaded is not None
     assert loaded.name == "Tyrannosaurus"
     assert loaded.insert_date is not None
-    assert revision is not None
-    assert revision.cladogram["genus"] == "Tyrannosaurus"
-    assert revision.length == "12 m"
-    assert revision.mass == "7 t"
-    assert revision.location == "North America"
-    assert revision.llm_enriched is True
+    assert loaded.cladogram["genus"] == "Tyrannosaurus"
+    assert loaded.length == "12 m"
+    assert loaded.mass == "7 t"
+    assert loaded.location == "North America"
+    assert loaded.llm_enriched is True

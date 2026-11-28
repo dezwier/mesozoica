@@ -177,18 +177,11 @@ def enrich_fossils(
         dinosaur = candidate.dinosaur
         prefix = f"fossil_enrich: [{index}/{total}] {fossil.id} ({dinosaur.name})"
         try:
-            from app.models.dinosaur_type_revision import DinosaurTypeRevision
-
-            revision = None
-            if dinosaur.current_revision_id is not None:
-                revision = session.get(
-                    DinosaurTypeRevision, dinosaur.current_revision_id
-                )
             system_instruction, user_prompt = build_enrichment_prompt(
                 fossil,
                 dinosaur=dinosaur,
-                period=revision.period if revision else None,
-                short_description=revision.short_description if revision else None,
+                period=dinosaur.period,
+                short_description=dinosaur.short_description,
             )
             raw, _usage = call_openai_api(
                 user_prompt,

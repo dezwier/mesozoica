@@ -8,10 +8,9 @@ from sqlmodel import Session
 from app.features.ingestion.application.dinosaur_knowledge.wikipedia_documents import (
     wikipedia_documents_from_article,
 )
-from app.features.specimens.models.dinosaur_type import DinosaurType
-from app.features.specimens.models.dinosaur_type_revision import DinosaurTypeRevision
 from app.features.specimens.public import get_latest_dinosaur_wikipedia_article
 from mesozoica_ai.common.errors import SourceFetchError
+from tests.helpers.dinosaur_fixtures import seed_dinosaur_type
 
 
 def test_wikipedia_documents_from_article_splits_sections_and_skips_references():
@@ -55,91 +54,34 @@ def test_wikipedia_documents_from_article_requires_usable_text():
         )
 
 
-def test_get_latest_dinosaur_wikipedia_article_prefers_current_revision(session: Session):
-    dino = DinosaurType(
+def test_get_latest_dinosaur_wikipedia_article_reads_type(session: Session):
+    row = seed_dinosaur_type(
+        session,
         name="Example",
         wikipedia_page_id=99,
         wikipedia_title="Example",
-    )
-    session.add(dino)
-    session.commit()
-    session.refresh(dino)
-
-    older = DinosaurTypeRevision(
-        dinosaur_type_id=int(dino.id),
-        content_hash="a" * 64,
-        article="<p>Older article.</p>",
-        article_date=datetime(2024, 1, 1, tzinfo=timezone.utc),
-    )
-    newer = DinosaurTypeRevision(
-        dinosaur_type_id=int(dino.id),
-        content_hash="b" * 64,
-        article="<p>Current article.</p>",
+        article="<p>Stored article.</p>",
         article_date=datetime(2025, 1, 1, tzinfo=timezone.utc),
-        wikipedia_revision_id=123,
+        content_hash="a" * 64,
     )
-    session.add(older)
-    session.add(newer)
-    session.commit()
-    session.refresh(older)
-    session.refresh(newer)
-
-    dino.current_revision_id = int(older.id)
-    session.add(dino)
-    session.commit()
 
     article = get_latest_dinosaur_wikipedia_article(
-        session, dinosaur_type_id=int(dino.id)
+        session, dinosaur_type_id=int(row.id)
     )
     assert article is not None
-    assert article.revision_db_id == int(older.id)
-    assert "Older article" in article.article
-
-    dino.current_revision_id = int(newer.id)
-    session.add(dino)
-    session.commit()
-
-    article = get_latest_dinosaur_wikipedia_article(
-        session, dinosaur_type_id=int(dino.id)
-    )
-    assert article is not None
-    assert article.revision_db_id == int(newer.id)
-    assert article.wikipedia_revision_id == 123
-    assert "Current article" in article.article
+    assert article.revision_db_id == int(row.id)
+    assert article.dinosaur_type_id == int(row.id)
+    assert "Stored article" in article.article
 
 
-def test_get_latest_dinosaur_wikipedia_article_falls_back_without_current(
-    session: Session,
-):
-    dino = DinosaurType(
-        name="Fallback",
+def test_get_latest_dinosaur_wikipedia_article_missing_article(session: Session):
+    row = seed_dinosaur_type(
+        session,
+        name="Empty",
         wikipedia_page_id=100,
-        wikipedia_title="Fallback",
+        article=None,
+        content_hash="b" * 64,
     )
-    session.add(dino)
-    session.commit()
-    session.refresh(dino)
-
-    session.add(
-        DinosaurTypeRevision(
-            dinosaur_type_id=int(dino.id),
-            content_hash="c" * 64,
-            article="<p>Newest fallback.</p>",
-            article_date=datetime(2026, 2, 1, tzinfo=timezone.utc),
-        )
-    )
-    session.add(
-        DinosaurTypeRevision(
-            dinosaur_type_id=int(dino.id),
-            content_hash="d" * 64,
-            article="<p>Older fallback.</p>",
-            article_date=datetime(2025, 2, 1, tzinfo=timezone.utc),
-        )
-    )
-    session.commit()
-
-    article = get_latest_dinosaur_wikipedia_article(
-        session, dinosaur_type_id=int(dino.id)
-    )
-    assert article is not None
-    assert "Newest fallback" in article.article
+    assert get_latest_dinosaur_wikipedia_article(
+        session, dinosaur_type_id=int(row.id)
+    ) is None

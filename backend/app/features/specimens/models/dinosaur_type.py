@@ -1,11 +1,11 @@
-"""Dinosaur catalog genus identity (Wikipedia-synced master key). Owned by the specimens feature."""
+"""Dinosaur catalog genus identity + latest Wikipedia/LLM content. Owned by specimens."""
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Any, Optional
 
-from sqlalchemy import Column, ForeignKey, Integer
+from sqlalchemy import Column, DateTime, JSON, Text, text
 from sqlmodel import Field, SQLModel
 
 
@@ -14,12 +14,7 @@ def _utc_now() -> datetime:
 
 
 class DinosaurType(SQLModel, table=True):
-    """Wikipedia-sourced dinosaur genus identity (one row per genus).
-
-    Article text, parsed fields, and LLM enrichment live on
-    ``dinosaur_type_revision``; this row points at the live revision via
-    ``current_revision_id``.
-    """
+    """Wikipedia-sourced dinosaur genus (one row per genus, latest wiki only)."""
 
     __tablename__ = "dinosaur_type"
 
@@ -33,17 +28,30 @@ class DinosaurType(SQLModel, table=True):
         description="Last time PBDB fossil occurrences were retrieved for this genus",
     )
     main_image_url: Optional[str] = Field(default=None, max_length=2048)
-    current_revision_id: Optional[int] = Field(
+
+    wikipedia_revision_id: Optional[int] = Field(default=None, index=True)
+    article_date: Optional[datetime] = Field(
         default=None,
-        sa_column=Column(
-            Integer,
-            ForeignKey(
-                "dinosaur_type_revision.id",
-                ondelete="SET NULL",
-                use_alter=True,
-                name="fk_dinosaur_type_current_revision_id",
-            ),
-            nullable=True,
-            index=True,
-        ),
+        sa_column=Column(DateTime(timezone=True), nullable=True),
+    )
+    content_hash: Optional[str] = Field(default=None, max_length=64, index=True)
+
+    birth: Optional[float] = Field(default=None, description="Earliest appearance in Ma")
+    death: Optional[float] = Field(default=None, description="Latest extinction in Ma")
+    period: Optional[str] = Field(default=None, max_length=255)
+    cladogram: dict[str, Any] = Field(
+        default_factory=dict, sa_column=Column(JSON, nullable=False)
+    )
+    diet_type: Optional[str] = Field(default=None, max_length=64)
+    long_description: Optional[str] = Field(default=None, sa_column=Column(Text))
+    article: Optional[str] = Field(default=None, sa_column=Column(Text))
+
+    length: Optional[str] = Field(default=None, max_length=128)
+    mass: Optional[str] = Field(default=None, max_length=128)
+    location: Optional[str] = Field(default=None, max_length=512)
+    short_description: Optional[str] = Field(default=None, sa_column=Column(Text))
+    llm_enriched: bool = Field(default=False, index=True)
+    llm_enriched_at: Optional[datetime] = Field(
+        default=None,
+        sa_column=Column(DateTime(timezone=True), nullable=True),
     )

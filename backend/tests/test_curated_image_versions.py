@@ -8,11 +8,13 @@ from pathlib import Path
 import pytest
 
 from app.services.curated_image_service.versions import (
+    AUGUST_2026_VERSION,
     BACKFILL_RUN_DATE,
+    ImageVersionInfo,
     ORIGINAL_VERSION,
     SUMMER_26_VERSION,
-    AUGUST_2026_VERSION,
     bundled_version_meta_dir,
+    dinosaur_image_version_for_created_at,
     ensure_version_meta,
     latest_site_type_image_version,
     latest_version_by_run_date,
@@ -20,9 +22,11 @@ from app.services.curated_image_service.versions import (
     load_image_versions,
     migrate_flat_images_to_version,
     normalize_version_name,
+    pick_version_for_created_at,
     require_generation_version,
     resolve_versioned_image_path,
     safe_versioned_relative_path,
+    version_name_for_created_at,
 )
 from app.services.image_generation_service.prompting import site_type_image_prompt_template
 
@@ -181,6 +185,72 @@ def test_resolve_versioned_image_path_by_name(tmp_path: Path):
     )
     assert catalog is not None
     assert catalog[0].name == ORIGINAL_VERSION
+
+
+def test_pick_version_for_created_at_prefers_newest_dated_on_or_before():
+    when = datetime(2026, 6, 15, tzinfo=timezone.utc)
+    versions = [
+        ImageVersionInfo(
+            name=ORIGINAL_VERSION,
+            path=Path("/x/Original"),
+            run_date=datetime(2025, 1, 1, tzinfo=timezone.utc),
+            prompt=None,
+        ),
+        ImageVersionInfo(
+            name=SUMMER_26_VERSION,
+            path=Path("/x/Summer 26"),
+            run_date=datetime(2026, 1, 1, tzinfo=timezone.utc),
+            prompt=None,
+        ),
+        ImageVersionInfo(
+            name=AUGUST_2026_VERSION,
+            path=Path("/x/August 2026"),
+            run_date=datetime(2026, 9, 1, tzinfo=timezone.utc),
+            prompt=None,
+        ),
+    ]
+    picked = pick_version_for_created_at(versions, when)
+    assert picked is not None
+    assert picked.name == SUMMER_26_VERSION
+
+
+def test_pick_version_for_created_at_falls_back_to_original(tmp_path: Path):
+    when = datetime(2020, 1, 1, tzinfo=timezone.utc)
+    versions = [
+        ImageVersionInfo(
+            name=ORIGINAL_VERSION,
+            path=tmp_path / ORIGINAL_VERSION,
+            run_date=datetime(2025, 1, 1, tzinfo=timezone.utc),
+            prompt=None,
+        ),
+    ]
+    picked = pick_version_for_created_at(versions, when)
+    assert picked is not None
+    assert picked.name == ORIGINAL_VERSION
+
+
+def test_dinosaur_image_version_for_created_at_uses_bundled(tmp_path: Path, monkeypatch):
+    import app.core.config as config_module
+
+    root = tmp_path / "dinosaurs"
+    original = root / ORIGINAL_VERSION
+    summer = root / SUMMER_26_VERSION
+    original.mkdir(parents=True)
+    summer.mkdir(parents=True)
+    (original / "meta.yaml").write_text(
+        "run_date: '2025-01-01T00:00:00+00:00'\nprompt: p\n", encoding="utf-8"
+    )
+    (summer / "meta.yaml").write_text(
+        "run_date: '2026-08-01T00:00:00+00:00'\nprompt: p\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(config_module.settings, "dinosaur_images_dir", str(root))
+
+    when = datetime(2026, 7, 1, tzinfo=timezone.utc)
+    assert (
+        version_name_for_created_at(when, kind="dinosaurs")
+        == ORIGINAL_VERSION
+    )
+    assert dinosaur_image_version_for_created_at(when) == ORIGINAL_VERSION
 
 
 def test_resolve_dinosaur_card_image_url_uses_version(tmp_path: Path, monkeypatch):

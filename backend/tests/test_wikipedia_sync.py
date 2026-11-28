@@ -9,7 +9,6 @@ import pytest
 from sqlmodel import Session, select
 
 from app.models.dinosaur_type import DinosaurType
-from app.models.dinosaur_type_revision import DinosaurTypeRevision
 from app.services.wikipedia_service.category import CategoryMember
 from app.services.wikipedia_service.metadata import PageMetadata
 from app.services.wikipedia_service.parser import ParsedArticle
@@ -19,7 +18,7 @@ from app.services.wikipedia_service.sync import (
     sync_dinosaurs,
     sync_exit_code,
 )
-from tests.helpers.dinosaur_fixtures import current_revision, seed_dinosaur_type
+from tests.helpers.dinosaur_fixtures import seed_dinosaur_type
 
 
 @pytest.fixture
@@ -93,7 +92,8 @@ def test_sync_inserts_new_record(session: Session, fixture_html, monkeypatch):
         select(DinosaurType).where(DinosaurType.wikipedia_page_id == 30467)
     ).first()
     assert row is not None
-    revision = current_revision(session, row)
+    session.refresh(row)
+    revision = row
     assert revision is not None
     assert revision.short_description is None
     assert revision.llm_enriched is False
@@ -219,7 +219,6 @@ def test_sync_updates_stale_preserves_insert_date(session: Session, fixture_html
     existing.insert_date = insert_date
     session.add(existing)
     session.commit()
-    old_revision_id = existing.current_revision_id
 
     client = MagicMock()
     client.page_with_html.return_value = {"html": fixture_html}
@@ -241,15 +240,14 @@ def test_sync_updates_stale_preserves_insert_date(session: Session, fixture_html
 
     summary = sync_dinosaurs(session, client=client)
     session.refresh(existing)
-    revision = current_revision(session, existing)
+    revision = existing
 
-    assert summary.counters.revisions_appended == 1
+    assert summary.counters.types_updated == 1
     assert existing.insert_date.replace(tzinfo=None) == insert_date.replace(tzinfo=None)
     assert existing.main_image_url == "https://example.com/kept.jpg"
     assert revision is not None
     assert revision.period == "Late Cretaceous"
     assert revision.llm_enriched is False
-    assert existing.current_revision_id != old_revision_id
 
 
 def test_sync_refreshes_incomplete_stub(session: Session, fixture_html, monkeypatch):
@@ -286,9 +284,10 @@ def test_sync_refreshes_incomplete_stub(session: Session, fixture_html, monkeypa
 
     summary = sync_dinosaurs(session, client=client)
     session.refresh(existing)
-    revision = current_revision(session, existing)
+    session.refresh(existing)
+    revision = existing
 
-    assert summary.counters.revisions_appended == 1
+    assert summary.counters.types_updated == 1
     assert revision is not None
     assert revision.period == "Late Cretaceous"
     assert revision.cladogram["genus"] == "Tyrannosaurus"
@@ -332,9 +331,10 @@ def test_sync_updates_stub_matched_by_title_when_page_id_differs(
 
     summary = sync_dinosaurs(session, client=client)
     session.refresh(existing)
-    revision = current_revision(session, existing)
+    session.refresh(existing)
+    revision = existing
 
-    assert summary.counters.revisions_appended == 1
+    assert summary.counters.types_updated == 1
     assert summary.counters.types_added == 0
     assert existing.wikipedia_page_id == 1347
     assert revision is not None
@@ -343,7 +343,7 @@ def test_sync_updates_stub_matched_by_title_when_page_id_differs(
     assert len(session.exec(select(DinosaurType)).all()) == 1
 
 
-def test_sync_stale_update_keeps_old_revision_llm(session: Session, fixture_html, monkeypatch):
+def test_sync_significant_update_preserves_llm_fields(session: Session, fixture_html, monkeypatch):
     existing = seed_dinosaur_type(
         session,
         name="Tyrannosaurus",
@@ -355,7 +355,6 @@ def test_sync_stale_update_keeps_old_revision_llm(session: Session, fixture_html
         short_description="Previously enriched catchy description for museum visitors.",
         length="12 m",
     )
-    old_revision_id = int(existing.current_revision_id)
 
     client = MagicMock()
     client.page_with_html.return_value = {"html": fixture_html}
@@ -377,16 +376,10 @@ def test_sync_stale_update_keeps_old_revision_llm(session: Session, fixture_html
 
     sync_dinosaurs(session, client=client)
     session.refresh(existing)
-    old_revision = session.get(DinosaurTypeRevision, old_revision_id)
-    new_revision = current_revision(session, existing)
 
-    assert old_revision is not None
-    assert old_revision.llm_enriched is True
-    assert old_revision.length == "12 m"
-    assert new_revision is not None
-    assert new_revision.id != old_revision_id
-    assert new_revision.llm_enriched is False
-    assert new_revision.length is None
+    assert existing.llm_enriched is True
+    assert existing.length == "12 m"
+    assert existing.period == "Late Cretaceous"
 
 
 def test_sync_keyboard_interrupt_preserves_committed_records(
@@ -427,7 +420,8 @@ def test_sync_keyboard_interrupt_preserves_committed_records(
     ).first()
 
     assert saved is not None
-    revision = current_revision(session, saved)
+    session.refresh(saved)
+    revision = saved
     assert revision is not None
     assert revision.period == "Late Cretaceous"
     assert missing is None
@@ -464,8 +458,10 @@ def test_sync_overwrite_without_candidates_preserves_revision_llm(
     )
 
     sync_dinosaurs(session, client=MagicMock(), overwrite=True)
-    synced_rev = current_revision(session, synced)
-    unsynced_rev = current_revision(session, unsynced)
+    session.refresh(synced)
+    session.refresh(unsynced)
+    synced_rev = synced
+    unsynced_rev = unsynced
 
     assert synced_rev is not None
     assert synced_rev.length == "12 m"
@@ -475,9 +471,7 @@ def test_sync_overwrite_without_candidates_preserves_revision_llm(
     assert unsynced_rev.llm_enriched is True
 
 
-def test_sync_overwrite_appends_new_revision_when_content_changes(
-    session: Session, fixture_html, monkeypatch
-):
+def test_sync_overwrite_updates_wiki_fields_in_place(session: Session, fixture_html, monkeypatch):
     existing = seed_dinosaur_type(
         session,
         name="Tyrannosaurus",
@@ -491,7 +485,6 @@ def test_sync_overwrite_appends_new_revision_when_content_changes(
         short_description="Old LLM blurb.",
         llm_enriched=True,
     )
-    old_revision_id = int(existing.current_revision_id)
 
     client = MagicMock()
     client.page_with_html.return_value = {"html": fixture_html}
@@ -513,16 +506,11 @@ def test_sync_overwrite_appends_new_revision_when_content_changes(
 
     sync_dinosaurs(session, client=client, overwrite=True)
     session.refresh(existing)
-    old_revision = session.get(DinosaurTypeRevision, old_revision_id)
-    new_revision = current_revision(session, existing)
 
-    assert old_revision is not None
-    assert old_revision.llm_enriched is True
-    assert new_revision is not None
-    assert new_revision.id != old_revision_id
-    assert new_revision.cladogram["genus"] == "Tyrannosaurus"
-    assert new_revision.llm_enriched is False
-    assert new_revision.length is None
+    assert existing.cladogram["genus"] == "Tyrannosaurus"
+    assert existing.llm_enriched is True
+    assert existing.length == "12 m"
+    assert existing.short_description == "Old LLM blurb."
 
 
 def test_sync_overwrite_refetches_up_to_date(session: Session, fixture_html, monkeypatch):
@@ -556,9 +544,10 @@ def test_sync_overwrite_refetches_up_to_date(session: Session, fixture_html, mon
 
     summary = sync_dinosaurs(session, client=client, overwrite=True)
     session.refresh(existing)
-    revision = current_revision(session, existing)
+    session.refresh(existing)
+    revision = existing
 
-    assert summary.counters.revisions_appended == 1
+    assert summary.counters.types_updated == 1
     assert summary.counters.skipped == 0
     assert revision is not None
     assert revision.period == "Late Cretaceous"
@@ -582,7 +571,7 @@ def test_sync_same_hash_skips_new_revision(session: Session, fixture_html, monke
         llm_enriched=True,
         length="12 m",
     )
-    old_revision_id = int(existing.current_revision_id)
+    before_hash = existing.content_hash
 
     client = MagicMock()
     client.page_with_html.return_value = {"html": fixture_html}
@@ -604,20 +593,18 @@ def test_sync_same_hash_skips_new_revision(session: Session, fixture_html, monke
 
     summary = sync_dinosaurs(session, client=client, overwrite=True)
     session.refresh(existing)
-    revision = current_revision(session, existing)
 
     assert summary.counters.skipped == 1
-    assert existing.current_revision_id == old_revision_id
-    assert revision is not None
-    assert revision.llm_enriched is True
-    assert revision.article_date is not None
-    assert revision.article_date.replace(tzinfo=timezone.utc) == datetime(
+    assert existing.content_hash == before_hash
+    assert existing.llm_enriched is True
+    assert existing.article_date is not None
+    assert existing.article_date.replace(tzinfo=timezone.utc) == datetime(
         2026, 7, 8, tzinfo=timezone.utc
     )
 
 
 def test_sync_minor_change_skips_new_revision(session: Session, fixture_html, monkeypatch):
-    """Tiny article edit (hash differs) must not append a revision."""
+    """Tiny article edit (hash differs) must not overwrite stored article."""
     parsed = _parsed(fixture_html)
     existing = seed_dinosaur_type(
         session,
@@ -634,8 +621,6 @@ def test_sync_minor_change_skips_new_revision(session: Session, fixture_html, mo
         llm_enriched=True,
         length="12 m",
     )
-    old_revision_id = int(existing.current_revision_id)
-
     # One-word typo-style change: keeps structural fields + almost all tokens.
     minor_html = parsed.article_html.replace("</p>", " x</p>", 1)
     assert minor_html != parsed.article_html
@@ -668,14 +653,11 @@ def test_sync_minor_change_skips_new_revision(session: Session, fixture_html, mo
 
     summary = sync_dinosaurs(session, client=client, overwrite=True)
     session.refresh(existing)
-    revision = current_revision(session, existing)
 
-    assert summary.counters.revisions_appended == 0
+    assert summary.counters.types_updated == 0
     assert summary.counters.skipped == 1
-    assert existing.current_revision_id == old_revision_id
-    assert revision is not None
-    assert revision.article == parsed.article_html
-    assert revision.llm_enriched is True
+    assert existing.article == parsed.article_html
+    assert existing.llm_enriched is True
 
 
 def test_sync_exit_code_threshold():

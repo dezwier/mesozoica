@@ -209,7 +209,6 @@ def get_dinosaur(
     return dinosaur_to_summary(
         DinosaurListRow(
             dinosaur_type=row,
-            revision=revision,
             image_version=ORIGINAL_VERSION,
         ),
         viewer_status=status,

@@ -800,7 +800,6 @@ def test_list_dinosaurs_filter_diet_and_size_inventory(client, session):
     for dino_type in (carnivore, herbivore):
         occurrence = Dinosaur(
             dinosaur_type_id=int(dino_type.id),
-            dinosaur_type_revision_id=dino_type.current_revision_id,
         )
         session.add(occurrence)
         session.commit()

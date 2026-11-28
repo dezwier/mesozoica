@@ -9,7 +9,7 @@ Three durable stages, one retrieval path:
 
 | Stage | Lives in |
 |---|---|
-| Wikipedia text (from `dinosaur_type_revision`) / OpenAlex | Memory only (`Document` objects) |
+| Wikipedia text (from `dinosaur_type`) / OpenAlex | Memory only (`Document` objects) |
 | Job tracking (acquire/embed/index) | PostgreSQL `dinosaur_knowledge_source` |
 | Durable raw sections | PostgreSQL `dinosaur_knowledge_doc` |
 | Chunked embeddings | PostgreSQL `dinosaur_knowledge_chunk` |
@@ -17,7 +17,7 @@ Three durable stages, one retrieval path:
 | Model answers | Memory only (your Pydantic type) |
 
 ```text
-dinosaur_type_revision / retrieve_openalex
+dinosaur_type / retrieve_openalex
         │
         ▼
    store_documents → Postgres dinosaur_knowledge_source + dinosaur_knowledge_doc
@@ -229,7 +229,7 @@ scores plus provenance (`source`, `source_id`, `title`, `section`, `source_url`,
 ## Sources (`mesozoica_ai.sources`)
 
 OpenAlex remains a live external source. Wikipedia for dinosaur knowledge is
-loaded from `dinosaur_type_revision` by the acquire script (not by this package).
+loaded from `dinosaur_type` by the acquire script (not by this package).
 
 | Function | Role |
 |---|---|
@@ -333,7 +333,7 @@ answer = prompt_rag(MyModel, query=q, evidence=chunks, config=config)
 ### B. Production dinosaur knowledge
 
 ```text
-dinosaur_type_revision / retrieve_openalex + store_documents  → source + doc tables
+dinosaur_type / retrieve_openalex + store_documents  → source + doc tables
 embed_knowledge                                               → chunk table (vectors in SQL)
 ingest_knowledge                                              → Azure Search
 ```

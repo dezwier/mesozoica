@@ -11,7 +11,6 @@ from sqlmodel import Session, select
 
 from app.core.config import settings
 from app.models.dinosaur_type import DinosaurType
-from app.models.dinosaur_type_revision import DinosaurTypeRevision
 from app.features.ingestion.infrastructure.wikipedia.category import (
     CategoryMember,
     default_wikipedia_dinosaur_categories,
@@ -31,7 +30,7 @@ logger = logging.getLogger("wikipedia_sync")
 @dataclass
 class SyncCounters:
     types_added: int = 0
-    revisions_appended: int = 0
+    types_updated: int = 0
     skipped: int = 0
     failed: int = 0
     disambiguation: int = 0
@@ -49,7 +48,7 @@ class SyncSummary:
     def failure_rate(self) -> float:
         attempted = (
             self.counters.types_added
-            + self.counters.revisions_appended
+            + self.counters.types_updated
             + self.counters.failed
         )
         if attempted == 0:
@@ -65,13 +64,13 @@ def _is_stale(db_date: datetime | None, wiki_date: datetime) -> bool:
     return wiki_aware > db_aware
 
 
-def _is_incomplete(revision: DinosaurTypeRevision | None) -> bool:
-    """True when a type has no usable current Wikipedia payload."""
-    if revision is None:
+def _is_incomplete(dino_type: DinosaurType | None) -> bool:
+    """True when a type has no usable Wikipedia payload."""
+    if dino_type is None:
         return True
-    if not (revision.article or "").strip():
+    if not (dino_type.article or "").strip():
         return True
-    if not revision.cladogram:
+    if not dino_type.cladogram:
         return True
     return False
 
@@ -92,42 +91,23 @@ def _find_existing(session: Session, *, page_id: int, title: str) -> DinosaurTyp
     ).first()
 
 
-def _current_revision(
-    session: Session, dino_type: DinosaurType
-) -> DinosaurTypeRevision | None:
-    if dino_type.current_revision_id is None:
-        return None
-    return session.get(DinosaurTypeRevision, dino_type.current_revision_id)
-
-
-def _build_revision(
+def _apply_wiki_fields(
+    row: DinosaurType,
     *,
-    dinosaur_type_id: int,
     metadata,
     parsed,
-) -> DinosaurTypeRevision:
-    content_hash = revision_content_hash(
-        article=parsed.article_html,
-        long_description=parsed.long_description,
-        birth=parsed.birth,
-        death=parsed.death,
-        period=parsed.period,
-        diet_type=parsed.diet_type,
-        cladogram=parsed.cladogram,
-    )
-    return DinosaurTypeRevision(
-        dinosaur_type_id=dinosaur_type_id,
-        article_date=metadata.article_date,
-        content_hash=content_hash,
-        birth=parsed.birth,
-        death=parsed.death,
-        period=parsed.period,
-        cladogram=parsed.cladogram or {},
-        diet_type=parsed.diet_type,
-        long_description=parsed.long_description,
-        article=parsed.article_html,
-        llm_enriched=False,
-    )
+    content_hash: str,
+) -> None:
+    """Overwrite Wikipedia/parsed fields; leave LLM enrichment fields untouched."""
+    row.article_date = metadata.article_date
+    row.content_hash = content_hash
+    row.birth = parsed.birth
+    row.death = parsed.death
+    row.period = parsed.period
+    row.cladogram = parsed.cladogram or {}
+    row.diet_type = parsed.diet_type
+    row.long_description = parsed.long_description
+    row.article = parsed.article_html
 
 
 def sync_dinosaurs(
@@ -199,9 +179,9 @@ def sync_dinosaurs(
                         if outcome == "types_added":
                             counters.types_added += 1
                             logger.info("%s action=types_added", prefix)
-                        elif outcome == "revisions_appended":
-                            counters.revisions_appended += 1
-                            logger.info("%s action=revisions_appended", prefix)
+                        elif outcome == "types_updated":
+                            counters.types_updated += 1
+                            logger.info("%s action=types_updated", prefix)
                         elif outcome == "skip_same_hash":
                             counters.skipped += 1
                             logger.info("%s action=skip reason=same_hash", prefix)
@@ -220,7 +200,7 @@ def sync_dinosaurs(
 
                         if not dry_run and outcome in (
                             "types_added",
-                            "revisions_appended",
+                            "types_updated",
                             "skip_same_hash",
                             "skip_minor_change",
                         ):
@@ -254,10 +234,10 @@ def sync_dinosaurs(
         elapsed_s=elapsed,
     )
     logger.info(
-        "wikipedia_sync: finished types_added=%d revisions_appended=%d skipped=%d "
+        "wikipedia_sync: finished types_added=%d types_updated=%d skipped=%d "
         "failed=%d disambiguation=%d overwrite=%s dry_run=%s interrupted=%s elapsed_s=%.1f",
         counters.types_added,
-        counters.revisions_appended,
+        counters.types_updated,
         counters.skipped,
         counters.failed,
         counters.disambiguation,
@@ -271,7 +251,7 @@ def sync_dinosaurs(
     return summary
 
 
-def _change_metrics(current: DinosaurTypeRevision | None, parsed):
+def _change_metrics(current: DinosaurType | None, parsed):
     if current is None:
         return None
     return article_change_metrics(
@@ -293,39 +273,36 @@ def _change_metrics(current: DinosaurTypeRevision | None, parsed):
 
 
 def _bump_article_date(
-    revision: DinosaurTypeRevision,
+    row: DinosaurType,
     *,
     article_date: datetime | None,
 ) -> None:
-    if article_date is not None and revision.article_date != article_date:
-        revision.article_date = article_date
+    if article_date is not None and row.article_date != article_date:
+        row.article_date = article_date
 
 
-def _log_revision_decision(
+def _log_wiki_decision(
     *,
     title: str,
     action: str,
-    current: DinosaurTypeRevision | None,
+    current: DinosaurType | None,
     parsed,
-    reused_prior: bool = False,
 ) -> None:
-    """Log change metrics for append / minor-skip decisions."""
+    """Log change metrics for update / minor-skip decisions."""
     if current is None:
         logger.info(
-            "wikipedia_sync: %s %s detail=no_prior_revision",
+            "wikipedia_sync: %s %s detail=no_prior_content",
             title,
             action,
         )
         return
     metrics = _change_metrics(current, parsed)
     assert metrics is not None
-    reuse = " reused_prior=true" if reused_prior else ""
     logger.info(
-        "wikipedia_sync: %s %s %s%s",
+        "wikipedia_sync: %s %s %s",
         title,
         action,
         metrics.summary(),
-        reuse,
     )
 
 
@@ -342,9 +319,10 @@ def _process_member(
         return "skip_disambiguation"
 
     existing = _find_existing(session, page_id=metadata.page_id, title=metadata.title)
-    current = _current_revision(session, existing) if existing else None
-    is_stale = _is_stale(current.article_date if current else None, metadata.article_date)
-    incomplete = _is_incomplete(current)
+    is_stale = _is_stale(
+        existing.article_date if existing else None, metadata.article_date
+    )
+    incomplete = _is_incomplete(existing)
     if existing and not overwrite and not is_stale and not incomplete:
         return "skip_current"
 
@@ -361,33 +339,32 @@ def _process_member(
     )
 
     def _significant_vs_current() -> bool:
-        # First revision / incomplete stub with no usable content → always append.
-        if current is None or incomplete:
+        if existing is None or incomplete:
             return True
-        metrics = _change_metrics(current, parsed)
+        metrics = _change_metrics(existing, parsed)
         assert metrics is not None
         return metrics.is_significant
 
     if dry_run:
         if existing is None:
             return "types_added"
-        if current is not None and current.content_hash == new_hash:
+        if existing.content_hash == new_hash:
             return "skip_same_hash"
         if not _significant_vs_current():
-            _log_revision_decision(
+            _log_wiki_decision(
                 title=metadata.title,
                 action="skip_minor_change",
-                current=current,
+                current=existing,
                 parsed=parsed,
             )
             return "skip_minor_change"
-        _log_revision_decision(
+        _log_wiki_decision(
             title=metadata.title,
-            action="revisions_appended",
-            current=current,
+            action="types_updated",
+            current=existing,
             parsed=parsed,
         )
-        return "revisions_appended"
+        return "types_updated"
 
     now = datetime.now(timezone.utc)
     if existing is None:
@@ -397,85 +374,50 @@ def _process_member(
             wikipedia_title=metadata.title,
             insert_date=now,
             main_image_url=metadata.image_url,
+            llm_enriched=False,
+            llm_enriched_at=None,
+            cladogram={},
         )
-        session.add(row)
-        session.flush()
-        revision = _build_revision(
-            dinosaur_type_id=int(row.id),
-            metadata=metadata,
-            parsed=parsed,
+        _apply_wiki_fields(
+            row, metadata=metadata, parsed=parsed, content_hash=new_hash
         )
-        session.add(revision)
-        session.flush()
-        row.current_revision_id = int(revision.id)
         session.add(row)
         return "types_added"
 
-    # Identity / catalog image updates on the thin type row.
+    # Identity / catalog image updates.
     existing.name = metadata.title
     existing.wikipedia_page_id = metadata.page_id
     existing.wikipedia_title = metadata.title
     if existing.main_image_url is None and metadata.image_url:
         existing.main_image_url = metadata.image_url
 
-    if current is not None and current.content_hash == new_hash:
-        # Absorb timestamp-only Wikipedia bumps without a new revision.
-        _bump_article_date(current, article_date=metadata.article_date)
-        session.add(current)
+    if existing.content_hash == new_hash:
+        _bump_article_date(existing, article_date=metadata.article_date)
         session.add(existing)
         return "skip_same_hash"
 
     if not _significant_vs_current():
-        # Tiny wiki edits: keep pinned content; only advance article_date watermark.
-        assert current is not None
-        _bump_article_date(current, article_date=metadata.article_date)
-        session.add(current)
+        _bump_article_date(existing, article_date=metadata.article_date)
         session.add(existing)
-        _log_revision_decision(
+        _log_wiki_decision(
             title=metadata.title,
             action="skip_minor_change",
-            current=current,
+            current=existing,
             parsed=parsed,
         )
         return "skip_minor_change"
 
-    # Content may have reverted to an older revision — reuse that row.
-    prior = session.exec(
-        select(DinosaurTypeRevision).where(
-            DinosaurTypeRevision.dinosaur_type_id == existing.id,
-            DinosaurTypeRevision.content_hash == new_hash,
-        )
-    ).first()
-    if prior is not None:
-        _bump_article_date(prior, article_date=metadata.article_date)
-        session.add(prior)
-        existing.current_revision_id = int(prior.id)
-        session.add(existing)
-        _log_revision_decision(
-            title=metadata.title,
-            action="revisions_appended",
-            current=current,
-            parsed=parsed,
-            reused_prior=True,
-        )
-        return "revisions_appended"
-
-    revision = _build_revision(
-        dinosaur_type_id=int(existing.id),
-        metadata=metadata,
-        parsed=parsed,
-    )
-    session.add(revision)
-    session.flush()
-    existing.current_revision_id = int(revision.id)
-    session.add(existing)
-    _log_revision_decision(
+    _log_wiki_decision(
         title=metadata.title,
-        action="revisions_appended",
-        current=current,
+        action="types_updated",
+        current=existing,
         parsed=parsed,
     )
-    return "revisions_appended"
+    _apply_wiki_fields(
+        existing, metadata=metadata, parsed=parsed, content_hash=new_hash
+    )
+    session.add(existing)
+    return "types_updated"
 
 
 def sync_exit_code(summary: SyncSummary) -> int:

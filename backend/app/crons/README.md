@@ -145,7 +145,7 @@ RAILWAY_RUN=1 railway run python -m app.crons.runner --job tool_image_generate -
 | Flag | Effect |
 |------|--------|
 | `--job ID` | Run one job immediately (ignores schedule) |
-| `--overwrite` | Re-fetch / re-enrich even when already up to date. For `dinosaur_knowledge`, preserves current indexing when content is unchanged and resets it to pending when content changes, then resyncs eligible rows. For `dinosaur_wiki_sync`, forces a Wikipedia fetch and appends a new `dinosaur_type_revision` only when content hash differs (prior revisions + their LLM fields are kept). For `fossil_pbdb_sync`, also clears `fossils_insert_time` first so an interrupted run can resume without `--overwrite`. For `dinosaur_llm_enrich` and `fossil_llm_enrich`, clears `llm_enriched` first so an interrupted overwrite can resume without `--overwrite`. |
+| `--overwrite` | Re-fetch / re-enrich even when already up to date. For `dinosaur_knowledge`, preserves current indexing when content is unchanged and resets it to pending when content changes, then resyncs eligible rows. For `dinosaur_wiki_sync`, forces a Wikipedia fetch and updates `dinosaur_type` in place when content changes significantly (LLM fields on the type are preserved). For `fossil_pbdb_sync`, also clears `fossils_insert_time` first so an interrupted run can resume without `--overwrite`. For `dinosaur_llm_enrich` and `fossil_llm_enrich`, clears `llm_enriched` first so an interrupted overwrite can resume without `--overwrite`. |
 | `--dinos NAME …` | Limit to specific Wikipedia titles (space- or comma-separated) |
 | `--sources NAME …` | `dinosaur_knowledge`: `wikipedia`, `openalex`, or both |
 | `--recreate-index` | `dinosaur_knowledge`: explicitly delete/rebuild the configured Azure Search index and mark acquired rows pending |
@@ -193,21 +193,19 @@ Field sites (`data_source=field`) are **global** `Site` rows (shared density poo
 
 The Flutter app calls `POST /field/ensure` on app open/resume and when the player enters a new density cell while foregrounded. Map polling is map-tab-only. Auto-discovery runs on every GPS fix within 50 m.
 
-### `dinosaur_wiki_sync` content revisions
+### `dinosaur_wiki_sync` content
 
-- `dinosaur_type` stays one row per genus (identity + `current_revision_id`).
-- Wikipedia article, parsed fields, and LLM enrichment live on `dinosaur_type_revision`.
-- **New genus** → insert type + initial revision.
-- **Significant content change** → append a new revision (LLM empty) and advance `current_revision_id`. Significant means any of: structural field change (`birth`/`death`/`period`/`diet_type`/`cladogram`/`long_description`), article length delta ≥ 15%, token Jaccard &lt; 0.85, or absolute char delta ≥ 2000.
+- `dinosaur_type` is one row per genus: identity, Wikipedia article, parsed fields, and LLM enrichment share that row.
+- **New genus** → insert type with wiki fields.
+- **Significant content change** → update wiki/parsed fields in place (LLM fields preserved). Significant means any of: structural field change (`birth`/`death`/`period`/`diet_type`/`cladogram`/`long_description`), article length delta ≥ 15%, token Jaccard &lt; 0.85, or absolute char delta ≥ 2000.
 - **Same hash** → skip (may bump `article_date` only).
-- **Minor hash change** → skip (bump `article_date` only; do not append a revision).
-- Safe to re-run weekly or with `--overwrite`; prior snapshots remain for pinned occurrences.
-- Finish log counters: `types_added`, `revisions_appended`, `skipped`, `failed`.
-- Occurrence `dinosaur.version` is the curated **image** folder and is unrelated to content revisions.
+- **Minor hash change** → skip (bump `article_date` only).
+- Finish log counters: `types_added`, `types_updated`, `skipped`, `failed`.
+- Occurrence `dinosaur.version` is the curated **image** folder (unrelated to wiki content).
 
-### `dinosaur_llm_enrich` targets any unenriched revision
+### `dinosaur_llm_enrich`
 
-Enrichment selects any `dinosaur_type_revision` with an article and `llm_enriched=false` (not only the current revision).
+Enrichment selects `dinosaur_type` rows with an article that are not yet LLM-enriched, or that were enriched before a newer Wikipedia article landed and still have missing LLM output fields.
 
 ### `fossil_pbdb_sync` resume behavior
 

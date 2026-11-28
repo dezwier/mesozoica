@@ -176,8 +176,8 @@ def test_enrich_exit_code_threshold():
 
 def test_enrich_requires_api_key(monkeypatch, session: Session):
     monkeypatch.setattr(
-        "app.services.fossil_enrichment_service.sync.settings.resolved_openai_api_key",
-        "",
+        "app.features.ingestion.application.fossil_enrichment.sync.settings",
+        type("S", (), {"resolved_openai_api_key": ""})(),
     )
     with pytest.raises(RuntimeError, match="OPENAI_API_KEY"):
         enrich_fossils(session)

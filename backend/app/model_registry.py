@@ -20,7 +20,6 @@ from app.features.sites.models.site_type import SiteType
 from app.features.sites.models.user_site import UserSite
 from app.features.specimens.models.dinosaur import Dinosaur
 from app.features.specimens.models.dinosaur_type import DinosaurType
-from app.features.specimens.models.dinosaur_type_revision import DinosaurTypeRevision
 from app.features.specimens.models.fossil import Fossil
 from app.features.specimens.models.user_dinosaur import UserDinosaur
 from app.features.specimens.models.user_fossil import UserFossil
@@ -34,7 +33,6 @@ from app.features.weather.models import Weather
 __all__ = [
     "Dinosaur",
     "DinosaurType",
-    "DinosaurTypeRevision",
     "FieldEnsureJob",
     "FieldSurveyJob",
     "Fossil",
