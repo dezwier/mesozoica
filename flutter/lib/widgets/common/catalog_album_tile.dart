@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 import '../../controllers/auth_controller.dart';
 import '../../models/owned_occurrence_thumb.dart';
 import '../../theme/dino_card_theme.dart';
-import '../../theme/map_chrome_theme.dart';
 import '../cards/card_adaptive_title_text.dart';
+import '../cards/museum_card_frame.dart';
 import 'catalog_album_network_image.dart';
 import 'catalog_silhouette_image.dart';
 import 'pulse_placeholder.dart';
@@ -91,21 +91,15 @@ class CatalogAlbumTileState extends State<CatalogAlbumTile> {
   Widget build(BuildContext context) {
     final showAdminUi = context.watch<AuthController>().showAdminUi;
     final canAdminCollect = showAdminUi && widget.onAdminCollect != null;
-    final radius = BorderRadius.circular(DinoCardTheme.borderRadius * 0.55);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final borderColor = isDark
-        ? MapChromeTheme.leather.withValues(alpha: 0.95)
-        : MapChromeTheme.parchmentEdge.withValues(alpha: 0.9);
+    final cornerRadius = DinoCardTheme.borderRadius * 0.55;
+    final radius = BorderRadius.circular(cornerRadius);
     return AspectRatio(
       aspectRatio: DinoCardTheme.cardAspectRatio,
       child: Material(
         color: CatalogSilhouetteImage.groundFor(context),
         elevation: widget.owned ? 2 : 0,
         shadowColor: Colors.black26,
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(color: borderColor, width: 1),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: radius),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: widget.owned ? _handleTap : null,
@@ -133,6 +127,13 @@ class CatalogAlbumTileState extends State<CatalogAlbumTile> {
                       placeholderAsset: widget.placeholderAsset,
                       isCuratedUrl: widget.isCuratedUrl,
                     ),
+              // Same top-lit gold hairline as inventory cards.
+              Positioned.fill(
+                child: MuseumCardHairline(
+                  radius: cornerRadius,
+                  strokeWidth: 0.8,
+                ),
+              ),
               if (_collectBusy) PulsePlaceholder.catalogCard(),
             ],
           ),

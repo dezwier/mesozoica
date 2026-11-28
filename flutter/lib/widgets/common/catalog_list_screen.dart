@@ -118,7 +118,10 @@ class CatalogListScreenState<C extends CatalogController<T>, T>
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        for (final action in actions) ...[action, const SizedBox(width: 8)],
+        for (final action in actions) ...[
+          action,
+          const SizedBox(width: 6),
+        ],
         if (scope != null)
           OverlayChromeButton(
             onPressed: scope.onClose,

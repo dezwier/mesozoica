@@ -27,10 +27,9 @@ class CatalogSilhouetteImage extends StatelessWidget {
   /// Soft parchment ground behind the art.
   static const Color ground = groundLight;
 
-  /// Theme-aware tile / placeholder ground.
+  /// Card-theme-aware tile / placeholder ground.
   static Color groundFor(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return isDark ? groundDark : groundLight;
+    return DinoCardTheme.of(context).isLight ? groundLight : groundDark;
   }
 
   /// Near-black wash over the mono image (dark theme).
@@ -63,10 +62,11 @@ class CatalogSilhouetteImage extends StatelessWidget {
     0,
   ];
 
-  /// Theme-aware wash: dark brown in dark mode, light grey in light mode.
+  /// Card-theme-aware wash: dark brown / light grey to match museum cards.
   static Color obscureWashFor(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return isDark ? obscureWashDark : obscureWashLight;
+    return DinoCardTheme.of(context).isLight
+        ? obscureWashLight
+        : obscureWashDark;
   }
 
   @override

@@ -38,11 +38,9 @@ class _PulsePlaceholderState extends State<PulsePlaceholder>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final base = isDark ? MapChromeTheme.leather : MapChromeTheme.parchment;
-    final highlight = isDark
-        ? MapChromeTheme.leatherHighlight
-        : MapChromeTheme.parchmentEdge;
+    // Always dark chrome — app UI does not follow the Cards appearance toggle.
+    const base = MapChromeTheme.leather;
+    const highlight = MapChromeTheme.leatherHighlight;
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {

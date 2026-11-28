@@ -8,9 +8,9 @@ import '../../shell/shell_overlay_panel.dart';
 /// floating overlays that appear in front of the map / other tabs.
 ///
 /// Layout matches [ShellOverlayPanel] catalog screens: card centered in the
-/// band above the dismiss chrome. [openCount] lets [AppShell] freeze map chrome
-/// / Mapbox while any card dialog is up (GPS stays map-grade via
-/// [MapScreen.highPrecisionGps]).
+/// band above the dismiss chrome (same vertical slot as Cover Flow focus).
+/// [openCount] lets [AppShell] freeze map chrome / Mapbox while any card
+/// dialog is up (GPS stays map-grade via [MapScreen.highPrecisionGps]).
 class CardDetailSheet {
   CardDetailSheet._();
 
@@ -20,35 +20,29 @@ class CardDetailSheet {
 
   static bool get isOpen => openCount.value > 0;
 
-  /// Top inset so floating XP-award badges clear marker / tool cards.
-  /// Celebrations omit this — XP lives in the plaque, so content is centered
-  /// between the dismiss chrome and the top of the safe area.
-  static const double topBreathingRoom = 68;
-
   /// Cap content like the catalog Cover Flow middle card (~72% of the band
-  /// above the dismiss chrome), with headroom for celebration titles.
+  /// above the dismiss chrome).
   static double maxContentHeight(
     BuildContext context, {
+    // Kept for call-site compatibility; layout always matches catalog.
     bool clearTopForXpBadges = true,
   }) {
     final size = MediaQuery.sizeOf(context);
     final padding = MediaQuery.paddingOf(context);
-    final topClearance = clearTopForXpBadges ? topBreathingRoom : 0.0;
+    // Same band as [CatalogListScreen]: SafeArea top → above dismiss chrome.
     final available =
         size.height -
         padding.top -
-        topClearance -
         ShellOverlayPanel.bottomChromeHeight(context);
-    return available * 0.85;
+    const verticalInset = 8.0 * 2;
+    return (available * 0.72 - verticalInset).clamp(120.0, 2000.0);
   }
 
-  /// Show a card overlay.
-  ///
-  /// Set [clearTopForXpBadges] false for celebrations so the full stack
-  /// (plaque + card) is vertically centered between dismiss and top of screen.
+  /// Show a card overlay centered like the catalog Cover Flow focus card.
   static Future<T?> show<T>(
     BuildContext context, {
     required WidgetBuilder builder,
+    // Kept for call-site compatibility; layout always matches catalog.
     bool clearTopForXpBadges = true,
     CardDetailIdentity? identity,
   }) {
@@ -59,10 +53,7 @@ class CardDetailSheet {
     final navigator = Navigator.of(context, rootNavigator: true);
     final route = RawDialogRoute<T>(
       pageBuilder: (context, animation, secondaryAnimation) {
-        return CardDetailSheetShell(
-          clearTopForXpBadges: clearTopForXpBadges,
-          child: builder(context),
-        );
+        return CardDetailSheetShell(child: builder(context));
       },
       barrierDismissible: false,
       barrierLabel: barrierLabel,
@@ -119,28 +110,23 @@ class CardDetailSheetShell extends StatelessWidget {
   const CardDetailSheetShell({
     super.key,
     required this.child,
+    // Kept for call-site compatibility; layout always matches catalog.
     this.clearTopForXpBadges = true,
     this.onClose,
   });
 
   final Widget child;
-
-  /// When true, reserves [CardDetailSheet.topBreathingRoom] under the status
-  /// bar for floating XP badges. Celebrations leave this false.
   final bool clearTopForXpBadges;
   final VoidCallback? onClose;
 
   @override
   Widget build(BuildContext context) {
-    final topPad = clearTopForXpBadges ? CardDetailSheet.topBreathingRoom : 0.0;
     return ShellOverlayPanel(
       opaque: false,
       onClose: onClose ?? () => Navigator.of(context).maybePop(),
       child: Padding(
-        // Center in the band above the dismiss row. Marker cards keep top
-        // clearance for floating XP badges; celebrations use the full band.
+        // Same band as catalog Cover Flow: no extra top inset.
         padding: EdgeInsets.only(
-          top: topPad,
           bottom: ShellOverlayPanel.bottomChromeHeight(context),
         ),
         child: _PullDownToDismiss(
@@ -217,22 +203,18 @@ class CardDetailSheetContent extends StatelessWidget {
   const CardDetailSheetContent({
     super.key,
     required this.child,
+    // Kept for call-site compatibility; layout always matches catalog.
     this.clearTopForXpBadges = true,
   });
 
   final Widget child;
-
-  /// Match [CardDetailSheet.show] / shell so height math uses the same band.
   final bool clearTopForXpBadges;
 
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
       constraints: BoxConstraints(
-        maxHeight: CardDetailSheet.maxContentHeight(
-          context,
-          clearTopForXpBadges: clearTopForXpBadges,
-        ),
+        maxHeight: CardDetailSheet.maxContentHeight(context),
       ),
       child: child,
     );

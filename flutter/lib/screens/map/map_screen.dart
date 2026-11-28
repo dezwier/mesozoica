@@ -130,8 +130,9 @@ class _MapScreenState extends State<MapScreen>
     final isAdmin = auth.isAdmin;
     final showAdminUi = auth.showAdminUi;
     final adminMode = auth.adminModeEnabled;
-    final basemapTheme = context.watch<ThemeController>().mapBasemapTheme;
-    final mapBrightness = Theme.of(context).brightness;
+    final themeController = context.watch<ThemeController>();
+    final basemapTheme = themeController.mapBasemapTheme;
+    final mapBrightness = themeController.resolveMapBrightness(context);
     final avatarUrl = AuthService.imageUrl(auth.currentUser?.profileImage);
     final aerialRecon = context.watch<AerialSessionController>();
     final aerialDrawMode = aerialRecon.isDrawMode;

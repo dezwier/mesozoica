@@ -1,8 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:provider/provider.dart';
 
 import '../../config/map_config.dart';
+import '../../controllers/theme_controller.dart';
 import '../../services/map_tile_cache.dart';
 
 class MapTileLayer extends StatelessWidget {
@@ -10,12 +12,11 @@ class MapTileLayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final mapBrightness =
+        context.watch<ThemeController>().resolveMapBrightness(context);
 
     return TileLayer(
-      urlTemplate: MapConfig.tileUrlForBrightness(
-        isDark ? Brightness.dark : Brightness.light,
-      ),
+      urlTemplate: MapConfig.tileUrlForBrightness(mapBrightness),
       retinaMode: RetinaMode.isHighDensity(context),
       subdomains: MapConfig.tileSubdomains,
       userAgentPackageName: MapConfig.userAgentPackageName,

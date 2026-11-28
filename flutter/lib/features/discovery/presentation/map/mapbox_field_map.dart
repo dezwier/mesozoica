@@ -104,7 +104,7 @@ class MapboxFieldMap extends StatefulWidget {
   final double initialZoom;
   final MapboxBasemapTheme basemapTheme;
 
-  /// App appearance — drives Mapbox `lightPreset` day vs dusk.
+  /// Map appearance setting — drives Mapbox `lightPreset` day vs dusk.
   final Brightness brightness;
   final MapSiteTapCallback onSiteTap;
   final VoidCallback onFollowCancelled;
