@@ -31,6 +31,17 @@ def test_build_dinosaur_image_prompt_includes_name_and_article():
     assert "3:4" in prompt
     assert "iphone photograph" in prompt.lower()
     assert "Tyrannosaurus was a large theropod dinosaur." in prompt
+    assert "Fit the entire primary subject inside the frame" in prompt
+
+
+def test_build_dinosaur_image_prompt_appends_portrait_framing_even_with_custom_template():
+    prompt = build_dinosaur_image_prompt(
+        "Stegosaurus",
+        "plates and spikes",
+        template="Custom template for {name}: {article}",
+    )
+    assert "Custom template for Stegosaurus" in prompt
+    assert "Do not crop head, snout, neck, tail, feet" in prompt
 
 
 def test_extract_article_text_uses_lead_paragraphs_only():

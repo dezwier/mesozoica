@@ -87,7 +87,7 @@ class Settings(BaseSettings):
     )
     openai_image_quality: str = Field(default="low", validation_alias="OPENAI_IMAGE_QUALITY")
     openai_image_size: str = Field(
-        default="1024x1024",
+        default="1024x1536",
         validation_alias="OPENAI_IMAGE_SIZE",
     )
     openai_image_max_article_chars: int = Field(

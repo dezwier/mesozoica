@@ -105,7 +105,7 @@ def upgrade() -> None:
         sa.Column("llm_enriched_at", sa.DateTime(timezone=True), nullable=True),
     )
 
-    # Prefer current_revision_id; else newest by article_date / id.
+    # 1) Wiki/parsed content from current revision (or newest if current missing).
     op.execute(
         sa.text(
             """
@@ -120,16 +120,7 @@ def upgrade() -> None:
                 cladogram = r.cladogram,
                 diet_type = r.diet_type,
                 long_description = r.long_description,
-                article = r.article,
-                length = r.length,
-                mass = r.mass,
-                location = r.location,
-                short_description = r.short_description,
-                llm_enriched = r.llm_enriched,
-                llm_enriched_at = CASE
-                    WHEN r.llm_enriched THEN r.created_at
-                    ELSE NULL
-                END
+                article = r.article
             FROM dinosaur_type_revision r
             WHERE r.id = dt.current_revision_id
             """
@@ -149,16 +140,7 @@ def upgrade() -> None:
                 cladogram = r.cladogram,
                 diet_type = r.diet_type,
                 long_description = r.long_description,
-                article = r.article,
-                length = r.length,
-                mass = r.mass,
-                location = r.location,
-                short_description = r.short_description,
-                llm_enriched = r.llm_enriched,
-                llm_enriched_at = CASE
-                    WHEN r.llm_enriched THEN r.created_at
-                    ELSE NULL
-                END
+                article = r.article
             FROM (
                 SELECT DISTINCT ON (dinosaur_type_id)
                     *
@@ -170,7 +152,36 @@ def upgrade() -> None:
                     id DESC
             ) r
             WHERE r.dinosaur_type_id = dt.id
-              AND dt.current_revision_id IS NULL
+              AND dt.content_hash IS NULL
+            """
+        )
+    )
+    # 2) LLM enrichment from the newest enriched revision (may be older than current).
+    #    Also copy diet_type from that revision when present (LLM may overwrite wiki diet).
+    op.execute(
+        sa.text(
+            """
+            UPDATE dinosaur_type dt
+            SET
+                length = r.length,
+                mass = r.mass,
+                location = r.location,
+                short_description = r.short_description,
+                diet_type = COALESCE(NULLIF(r.diet_type, ''), dt.diet_type),
+                llm_enriched = true,
+                llm_enriched_at = r.created_at
+            FROM (
+                SELECT DISTINCT ON (dinosaur_type_id)
+                    *
+                FROM dinosaur_type_revision
+                WHERE llm_enriched = true
+                ORDER BY
+                    dinosaur_type_id,
+                    article_date DESC NULLS LAST,
+                    created_at DESC,
+                    id DESC
+            ) r
+            WHERE r.dinosaur_type_id = dt.id
             """
         )
     )

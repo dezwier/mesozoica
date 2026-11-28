@@ -115,7 +115,7 @@ def _generate_image_once(prompt: str, *, model_name: str) -> tuple[bytes, dict[s
     model_name = model_name.strip() or "gpt-image-2.5-flare"
     # Fixed public OpenAI endpoint — do not route images through Azure Foundry.
     url = "https://api.openai.com/v1/images/generations"
-    size = (settings.openai_image_size or "1024x1024").strip()
+    size = (settings.openai_image_size or "1024x1536").strip()
     quality = (settings.openai_image_quality or "low").strip()
 
     headers = {
