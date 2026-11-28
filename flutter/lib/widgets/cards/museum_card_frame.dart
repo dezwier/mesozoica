@@ -22,6 +22,9 @@ class MuseumCardFrame extends StatelessWidget {
     this.timeline,
     this.bottom,
     this.wiki,
+    this.wikiIcon = Icons.info_outline,
+    this.wikiMark,
+    this.wikiTooltip = 'Details',
     this.trailing,
     this.titleFontSize = 28,
     this.subtitleFontSize = 12,
@@ -37,6 +40,9 @@ class MuseumCardFrame extends StatelessWidget {
   final Widget? bottom;
   final Widget? trailing;
   final VoidCallback? wiki;
+  final IconData wikiIcon;
+  final Widget? wikiMark;
+  final String wikiTooltip;
   final VoidCallback onHistory;
   final double titleFontSize;
   final double subtitleFontSize;
@@ -159,7 +165,13 @@ class MuseumCardFrame extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               body,
-              CardBackCornerActions(wiki: wiki, onHistory: onHistory),
+              CardBackCornerActions(
+                wiki: wiki,
+                wikiIcon: wikiIcon,
+                wikiMark: wikiMark,
+                wikiTooltip: wikiTooltip,
+                onHistory: onHistory,
+              ),
               const Positioned.fill(child: MuseumCardHairline()),
             ],
           );
@@ -278,7 +290,9 @@ class _MuseumGoldRimStrokePainter extends CustomPainter {
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
-      ..shader = _museumGoldRimGradient(gold: gold).createShader(Offset.zero & size);
+      ..shader = _museumGoldRimGradient(
+        gold: gold,
+      ).createShader(Offset.zero & size);
     canvas.drawRRect(rrect, paint);
   }
 
@@ -349,6 +363,7 @@ class MuseumSectionTab extends StatelessWidget {
     required this.label,
     this.edge = MuseumSectionTabEdge.left,
     this.fontSize = 8,
+
     /// Softer fill / border — used for front corner badges over imagery.
     this.soft = false,
   });
@@ -496,8 +511,11 @@ class _MuseumSectionTabBorderPainter extends CustomPainter {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color.lerp(gold, const Color(0xFFFFF1D0), 0.5)!
-                  .withValues(alpha: 0.42),
+              Color.lerp(
+                gold,
+                const Color(0xFFFFF1D0),
+                0.5,
+              )!.withValues(alpha: 0.42),
               gold.withValues(alpha: 0.18),
               gold.withValues(alpha: 0.06),
               gold.withValues(alpha: 0.03),

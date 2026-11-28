@@ -562,12 +562,22 @@ def dinosaur_to_summary(
     *,
     viewer_status: str | None = None,
     owned_occurrences: list | None = None,
+    image_run_dates: dict[str, datetime] | None = None,
 ):
     from app.schemas.dinosaur import DinosaurSummary, OwnedOccurrenceThumb
     from app.features.media.public import ORIGINAL_VERSION
+    from app.features.specimens.application.dinosaurs.collect import (
+        dinosaur_image_run_dates,
+    )
 
     dino_type = row.dinosaur_type
     type_id = int(dino_type.id)
+    version_name = row.image_version or ORIGINAL_VERSION
+    run_dates = (
+        image_run_dates
+        if image_run_dates is not None
+        else dinosaur_image_run_dates()
+    )
     thumbs: list[OwnedOccurrenceThumb] = []
     if owned_occurrences:
         thumbs = list(owned_occurrences)
@@ -594,6 +604,8 @@ def dinosaur_to_summary(
         article_date=dino_type.article_date,
         created_at=row.created_at,
         version=row.image_version if row.occurrence_id is not None else None,
+        image_run_date=run_dates.get(version_name),
+        llm_enriched_at=dino_type.llm_enriched_at,
         status=viewer_status,
         owned_occurrences=thumbs,
     )

@@ -45,6 +45,10 @@ class DinosaurSummary(BaseModel):
     created_at: datetime | None = None
     # Curated image version folder; set for inventory occurrences.
     version: str | None = None
+    # When that curated image version was generated (meta run_date).
+    image_run_date: datetime | None = None
+    # When LLM enrichment last wrote this genus.
+    llm_enriched_at: datetime | None = None
     # Viewer collection status (catalog: latest role for type; inventory: occurrence).
     status: str | None = None
     # Catalog mode only: viewer's owned occurrences of this type (gallery thumbs).

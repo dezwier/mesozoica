@@ -16,9 +16,11 @@ from app.models.user_dinosaur import (
     UserDinosaur,
 )
 from app.features.media.public import (
+    bundled_version_meta_dir,
     dinosaur_image_version_for_created_at,
     is_version_dir_name,
     load_image_versions,
+    merge_image_versions,
     normalize_version_name,
 )
 from app.features.specimens.application.dinosaurs.list import DinosaurListRow, dinosaur_to_summary
@@ -30,6 +32,21 @@ _STATUS_TO_ROLE: dict[str, str] = {
 _COLLECT_STATUSES = tuple(
     status for status in DINOSAUR_STATUSES if status != DINOSAUR_STATUS_HIDDEN
 )
+
+
+def dinosaur_image_run_dates() -> dict[str, datetime]:
+    """Curated dinosaur image version name → meta ``run_date``.
+
+    Storage folders win over the bundled metas shipped with the app, matching
+    how occurrence versions are chosen.
+    """
+    from app.core.config import settings
+
+    versions = merge_image_versions(
+        settings.resolved_dinosaur_images_dir,
+        bundled_version_meta_dir("dinosaurs"),
+    )
+    return {v.name: v.run_date for v in versions if v.run_date is not None}
 
 
 def list_dinosaur_image_versions() -> list[dict[str, str | None]]:

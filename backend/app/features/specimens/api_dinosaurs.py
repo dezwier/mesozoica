@@ -87,6 +87,11 @@ def get_dinosaurs(
         mode=mode,
         viewer_user_id=viewer_user_id,
     )
+    from app.features.specimens.application.dinosaurs.collect import (
+        dinosaur_image_run_dates,
+    )
+
+    image_run_dates = dinosaur_image_run_dates()
     if mode == "catalog":
         type_ids = [int(row.dinosaur_type.id) for row in rows]
         statuses = viewer_statuses_for_types(
@@ -104,6 +109,7 @@ def get_dinosaurs(
                 if viewer_user_id is not None
                 else None,
                 owned_occurrences=owned.get(int(row.dinosaur_type.id), []),
+                image_run_dates=image_run_dates,
             )
             for row in rows
         ]
@@ -118,6 +124,7 @@ def get_dinosaurs(
                 )
                 if row.occurrence_id is not None
                 else None,
+                image_run_dates=image_run_dates,
             )
             for row in rows
         ]

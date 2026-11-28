@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mesozoica/controllers/auth_controller.dart';
 import 'package:mesozoica/controllers/catalog_mode_controller.dart';
 import 'package:mesozoica/models/dinosaur.dart';
+import 'package:mesozoica/widgets/cards/card_back_corner_actions.dart';
 import 'package:mesozoica/widgets/cards/dinosaur_card_back.dart';
 import 'package:mesozoica/widgets/cards/dinosaur_card_edge_facts.dart';
 import 'package:mesozoica/widgets/cards/dinosaur_card_fossil_map.dart';
@@ -159,9 +160,9 @@ void main() {
       );
 
       expect(find.text('Tyrannosaurus rex'), findsOneWidget);
-      expect(find.textContaining('Late Cretaceous, 68'), findsOneWidget);
-      expect(find.byIcon(Icons.info_outline), findsOneWidget);
-      expect(find.byTooltip('Details'), findsOneWidget);
+      expect(find.textContaining('LATE CRETACEOUS, 68'), findsOneWidget);
+      expect(find.byType(WikipediaMark), findsOneWidget);
+      expect(find.byTooltip('Wikipedia'), findsOneWidget);
       expect(find.byTooltip('History'), findsOneWidget);
       expect(find.text('LOCATION'), findsNothing);
       expect(find.text('Triassic'), findsOneWidget);
@@ -200,6 +201,9 @@ void main() {
       period: 'Late Cretaceous',
       createdAt: DateTime.now().toUtc().subtract(const Duration(days: 2)),
       version: 'Original',
+      imageRunDate: DateTime.utc(2025, 1, 12),
+      articleDate: DateTime.utc(2026, 2, 8),
+      llmEnrichedAt: DateTime.utc(2026, 3, 1),
     );
 
     await tester.pumpWidget(
@@ -214,6 +218,10 @@ void main() {
 
     expect(find.textContaining('Reconstructed'), findsOneWidget);
     expect(find.textContaining('2d ago'), findsOneWidget);
+    expect(find.textContaining('Image'), findsOneWidget);
+    expect(find.textContaining('Original'), findsOneWidget);
+    expect(find.textContaining('Wikipedia synced'), findsOneWidget);
+    expect(find.textContaining('Enriched'), findsOneWidget);
     expect(find.text('Original - Reconstructed 2d ago'), findsNothing);
     expect(find.text('#99'), findsNothing);
     expect(find.text('#99 · Original'), findsNothing);
