@@ -5,6 +5,7 @@ class OwnedOccurrenceThumb {
     this.mainImageUrl,
     this.createdAt,
     this.spawnDate,
+    this.imageRunDate,
   });
 
   final int id;
@@ -12,6 +13,9 @@ class OwnedOccurrenceThumb {
   final String? mainImageUrl;
   final DateTime? createdAt;
   final DateTime? spawnDate;
+
+  /// When this occurrence's curated image version was generated.
+  final DateTime? imageRunDate;
 
   factory OwnedOccurrenceThumb.fromJson(Map<String, dynamic> json) {
     return OwnedOccurrenceThumb(
@@ -22,6 +26,7 @@ class OwnedOccurrenceThumb {
       mainImageUrl: json['main_image_url'] as String?,
       createdAt: _parseDate(json['created_at']),
       spawnDate: _parseDate(json['spawn_date']),
+      imageRunDate: _parseDate(json['image_run_date']),
     );
   }
 

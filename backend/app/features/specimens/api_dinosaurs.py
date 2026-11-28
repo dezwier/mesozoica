@@ -98,7 +98,10 @@ def get_dinosaurs(
             session, type_ids=type_ids, viewer_user_id=viewer_user_id
         )
         owned = owned_occurrences_for_types(
-            session, type_ids=type_ids, viewer_user_id=viewer_user_id
+            session,
+            type_ids=type_ids,
+            viewer_user_id=viewer_user_id,
+            image_run_dates=image_run_dates,
         )
         items = [
             dinosaur_to_summary(

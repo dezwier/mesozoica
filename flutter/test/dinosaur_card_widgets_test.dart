@@ -218,10 +218,27 @@ void main() {
 
     expect(find.textContaining('Reconstructed'), findsOneWidget);
     expect(find.textContaining('2d ago'), findsOneWidget);
-    expect(find.textContaining('Image'), findsOneWidget);
+    expect(find.textContaining('Image made'), findsOneWidget);
     expect(find.textContaining('Original'), findsOneWidget);
     expect(find.textContaining('Wikipedia synced'), findsOneWidget);
     expect(find.textContaining('Enriched'), findsOneWidget);
+    final labels = tester
+        .widgetList<Text>(find.byType(Text))
+        .map((text) => text.data)
+        .where(
+          (text) =>
+              text == 'Image made' ||
+              text == 'Wikipedia synced' ||
+              text == 'Enriched' ||
+              text == 'Reconstructed',
+        )
+        .toList();
+    expect(labels, [
+      'Image made',
+      'Wikipedia synced',
+      'Enriched',
+      'Reconstructed',
+    ]);
     expect(find.text('Original - Reconstructed 2d ago'), findsNothing);
     expect(find.text('#99'), findsNothing);
     expect(find.text('#99 · Original'), findsNothing);

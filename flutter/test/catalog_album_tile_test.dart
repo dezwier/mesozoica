@@ -41,6 +41,7 @@ void main() {
           'version': 'Summer 26',
           'main_image_url':
               'https://example.com/media/dinosaurs/Tyrannosaurus.webp',
+          'image_run_date': '2026-07-29T16:33:12Z',
         },
       ],
     });
@@ -50,6 +51,7 @@ void main() {
     final occurrence = dino.occurrenceFromThumb(dino.ownedOccurrences[1]);
     expect(occurrence.id, 11);
     expect(occurrence.version, 'Summer 26');
+    expect(occurrence.imageRunDate, DateTime.utc(2026, 7, 29, 16, 33, 12));
     expect(occurrence.dinosaurTypeId, 1);
     expect(occurrence.isInventoryOccurrence, isTrue);
   });

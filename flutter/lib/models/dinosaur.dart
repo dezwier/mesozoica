@@ -137,9 +137,9 @@ class DinosaurSummary {
       articleDate: articleDate,
       createdAt: thumb.createdAt,
       version: thumb.version,
-      imageRunDate: _sameImageVersion(version, thumb.version)
-          ? imageRunDate
-          : null,
+      imageRunDate:
+          thumb.imageRunDate ??
+          (_sameImageVersion(version, thumb.version) ? imageRunDate : null),
       llmEnrichedAt: llmEnrichedAt,
       status: status,
     );
@@ -176,6 +176,7 @@ class DinosaurSummary {
           version: created.version,
           mainImageUrl: created.mainImageUrl,
           createdAt: created.createdAt,
+          imageRunDate: created.imageRunDate,
         ),
       ],
     );

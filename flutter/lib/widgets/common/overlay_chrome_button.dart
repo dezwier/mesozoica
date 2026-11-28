@@ -7,7 +7,7 @@ import '../../theme/map_chrome_theme.dart';
 ///
 /// Always dark leather (independent of Cards appearance). Rim matches the
 /// museum-card top-lit gold hairline, with a soft intensity pulse.
-class OverlayChromeButton extends StatefulWidget {
+class OverlayChromeButton extends StatelessWidget {
   const OverlayChromeButton({
     super.key,
     required this.onPressed,
@@ -33,40 +33,156 @@ class OverlayChromeButton extends StatefulWidget {
   final String? tooltip;
 
   @override
-  State<OverlayChromeButton> createState() => _OverlayChromeButtonState();
+  Widget build(BuildContext context) {
+    Widget dial = OverlayChromeDial(
+      onPressed: onPressed,
+      icon: icon,
+      size: OverlayChromeButton.buttonSize,
+      iconSize: 21,
+    );
+
+    if (showBadge) {
+      dial = Stack(
+        clipBehavior: Clip.none,
+        children: [
+          dial,
+          Positioned(
+            top: 0,
+            right: 0,
+            child: Container(
+              width: 10,
+              height: 10,
+              decoration: BoxDecoration(
+                color: MapChromeTheme.goldBright,
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0xFF161210), width: 1.4),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (heroTag != null) {
+      dial = Hero(tag: heroTag!, child: dial);
+    }
+    if (tooltip != null) {
+      dial = Tooltip(message: tooltip!, child: dial);
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        dial,
+        const SizedBox(height: OverlayChromeButton._labelGap),
+        SizedBox(
+          width: OverlayChromeButton.buttonSize + 12,
+          height: OverlayChromeButton._labelHeight,
+          child: Text(
+            label.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: MapChromeTheme.mutedGold.withValues(alpha: 0.92),
+              fontSize: 9.5,
+              fontWeight: FontWeight.w700,
+              fontFamily: MapChromeTheme.serifFont,
+              letterSpacing: 0.55,
+              height: 1.1,
+              shadows: const [Shadow(blurRadius: 7, color: Color(0xE6000000))],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
-class _OverlayChromeButtonState extends State<OverlayChromeButton>
+/// Icon-only leather dial: same rim and pulse as [OverlayChromeButton], no caption.
+class OverlayChromeDial extends StatefulWidget {
+  const OverlayChromeDial({
+    super.key,
+    required this.onPressed,
+    this.icon,
+    this.child,
+    this.size = OverlayChromeButton.buttonSize,
+    this.iconSize = 21,
+    this.strokeWidth = 0.9,
+    this.animate = true,
+    this.tooltip,
+  }) : assert(icon != null || child != null);
+
+  final VoidCallback? onPressed;
+  final IconData? icon;
+
+  /// Replaces [icon] when set (Wikipedia mark on dinosaur cards).
+  final Widget? child;
+  final double size;
+  final double iconSize;
+  final double strokeWidth;
+
+  /// Bottom chrome breathes. Card corners stay still so a carousel does not
+  /// keep a ticker running on every dial.
+  final bool animate;
+  final String? tooltip;
+
+  @override
+  State<OverlayChromeDial> createState() => _OverlayChromeDialState();
+}
+
+class _OverlayChromeDialState extends State<OverlayChromeDial>
     with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2600),
-  )..repeat(reverse: true);
+  AnimationController? _pulse;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.animate) return;
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2600),
+    )..repeat(reverse: true);
+  }
 
   @override
   void dispose() {
-    _pulse.dispose();
+    _pulse?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    const gold = MapChromeTheme.gold;
     final dialTheme = ThemeData(
       brightness: Brightness.dark,
       splashFactory: InkRipple.splashFactory,
     );
-    const gold = MapChromeTheme.gold;
+    final glyph =
+        widget.child ??
+        Icon(
+          widget.icon,
+          size: widget.iconSize,
+          color: MapChromeTheme.cream.withValues(alpha: 0.92),
+          shadows: const [
+            Shadow(
+              blurRadius: 5,
+              color: Color(0x99000000),
+              offset: Offset(0, 1),
+            ),
+          ],
+        );
 
     Widget dial = AnimatedBuilder(
-      animation: _pulse,
+      animation: _pulse ?? const AlwaysStoppedAnimation(0.55),
       builder: (context, child) {
-        final t = Curves.easeInOut.transform(_pulse.value);
-        // Subtle breathe — same family as card rim, never shouty.
+        final t = Curves.easeInOut.transform(_pulse?.value ?? 0.55);
         final rimStrength = 0.82 + (0.18 * t);
-
+        final scale = widget.size / OverlayChromeButton.buttonSize;
         return SizedBox(
-          width: OverlayChromeButton.buttonSize,
-          height: OverlayChromeButton.buttonSize,
+          width: widget.size,
+          height: widget.size,
           child: DecoratedBox(
             decoration: BoxDecoration(
               shape: BoxShape.circle,
@@ -84,8 +200,8 @@ class _OverlayChromeButtonState extends State<OverlayChromeButton>
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.55),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3),
+                  blurRadius: 8 * scale,
+                  offset: Offset(0, 3 * scale),
                 ),
                 BoxShadow(
                   color: gold.withValues(alpha: 0.06 + 0.05 * t),
@@ -98,7 +214,7 @@ class _OverlayChromeButtonState extends State<OverlayChromeButton>
               foregroundPainter: _GoldRimCirclePainter(
                 gold: gold,
                 strength: rimStrength,
-                strokeWidth: 0.9,
+                strokeWidth: widget.strokeWidth,
               ),
               child: child,
             ),
@@ -116,88 +232,16 @@ class _OverlayChromeButtonState extends State<OverlayChromeButton>
             customBorder: const CircleBorder(),
             splashColor: MapChromeTheme.brassLight.withValues(alpha: 0.2),
             highlightColor: gold.withValues(alpha: 0.08),
-            child: SizedBox(
-              width: OverlayChromeButton.buttonSize,
-              height: OverlayChromeButton.buttonSize,
-              child: Icon(
-                widget.icon,
-                size: 21,
-                color: MapChromeTheme.cream.withValues(alpha: 0.92),
-                shadows: const [
-                  Shadow(
-                    blurRadius: 5,
-                    color: Color(0x99000000),
-                    offset: Offset(0, 1),
-                  ),
-                ],
-              ),
-            ),
+            child: Center(child: glyph),
           ),
         ),
       ),
     );
 
-    if (widget.showBadge) {
-      dial = Stack(
-        clipBehavior: Clip.none,
-        children: [
-          dial,
-          Positioned(
-            top: 0,
-            right: 0,
-            child: Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(
-                color: MapChromeTheme.goldBright,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: const Color(0xFF161210),
-                  width: 1.4,
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
-    if (widget.heroTag != null) {
-      dial = Hero(tag: widget.heroTag!, child: dial);
-    }
     if (widget.tooltip != null) {
       dial = Tooltip(message: widget.tooltip!, child: dial);
     }
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        dial,
-        const SizedBox(height: OverlayChromeButton._labelGap),
-        SizedBox(
-          width: OverlayChromeButton.buttonSize + 12,
-          height: OverlayChromeButton._labelHeight,
-          child: Text(
-            widget.label.toUpperCase(),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: MapChromeTheme.mutedGold.withValues(alpha: 0.92),
-              fontSize: 9.5,
-              fontWeight: FontWeight.w700,
-              fontFamily: MapChromeTheme.serifFont,
-              letterSpacing: 0.55,
-              height: 1.1,
-              shadows: const [
-                Shadow(blurRadius: 7, color: Color(0xE6000000)),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
+    return dial;
   }
 }
 

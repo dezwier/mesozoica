@@ -15,6 +15,8 @@ class OwnedOccurrenceThumb(BaseModel):
     version: str | None = None
     main_image_url: str | None = None
     created_at: datetime | None = None
+    # When this occurrence's curated image version was generated.
+    image_run_date: datetime | None = None
 
 
 class DinosaurSummary(BaseModel):
