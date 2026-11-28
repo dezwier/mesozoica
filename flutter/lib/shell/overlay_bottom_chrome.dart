@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/common/overlay_chrome_button.dart';
+import 'shell_overlay_scope.dart';
+
 /// Bottom action strip for overlay panels — sized for [OverlayChromeButton].
 ///
 /// [showFade] paints the readability gradient used over the map; opaque
@@ -75,6 +78,39 @@ class OverlayBottomChrome extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Right-aligned floating actions plus Close, over a bottom readability fade.
+class OverlayFloatingActions extends StatelessWidget {
+  const OverlayFloatingActions({super.key, this.actions = const []});
+
+  /// Shown to the left of Close.
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final onClose = ShellOverlayScope.maybeOf(context)?.onClose;
+    final buttons = <Widget>[
+      ...actions,
+      if (onClose != null)
+        OverlayChromeButton(
+          onPressed: onClose,
+          icon: Icons.close_rounded,
+          label: 'Close',
+        ),
+    ];
+    return OverlayBottomChrome(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < buttons.length; i++) ...[
+            if (i > 0) const SizedBox(width: 6),
+            buttons[i],
+          ],
         ],
       ),
     );

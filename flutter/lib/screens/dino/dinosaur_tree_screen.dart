@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../shell/overlay_bottom_chrome.dart';
-import '../../shell/shell_overlay_panel.dart';
 import '../../theme/map_chrome_theme.dart';
 import '../../widgets/common/overlay_chrome_button.dart';
 import '../../widgets/tree/phylo_tree_panel.dart';
@@ -22,7 +21,6 @@ class _DinosaurTreeScreenState extends State<DinosaurTreeScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final onClose = ShellOverlayScope.maybeOf(context)?.onClose;
 
     return Stack(
       fit: StackFit.expand,
@@ -48,28 +46,16 @@ class _DinosaurTreeScreenState extends State<DinosaurTreeScreen> {
             Expanded(child: PhyloTreePanel(key: _panelKey)),
           ],
         ),
-        OverlayBottomChrome(
-          showFade: false,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              OverlayChromeButton(
-                heroTag: 'tree_reset_fab',
-                tooltip: 'Reset view',
-                icon: Icons.center_focus_strong,
-                label: 'Reset',
-                onPressed: () => _panelKey.currentState?.resetView(),
-              ),
-              if (onClose != null) ...[
-                const SizedBox(width: 6),
-                OverlayChromeButton(
-                  onPressed: onClose,
-                  icon: Icons.close_rounded,
-                  label: 'Close',
-                ),
-              ],
-            ],
-          ),
+        OverlayFloatingActions(
+          actions: [
+            OverlayChromeButton(
+              heroTag: 'tree_reset_fab',
+              tooltip: 'Reset view',
+              icon: Icons.center_focus_strong,
+              label: 'Reset',
+              onPressed: () => _panelKey.currentState?.resetView(),
+            ),
+          ],
         ),
       ],
     );
