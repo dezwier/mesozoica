@@ -43,7 +43,7 @@ def test_generate_image_retries_transient_503(mock_once, mock_sleep):
 def test_generate_image_falls_back_to_fast_model(mock_settings, mock_with_retries):
     mock_settings.openai_api_key = "test-key"
     mock_settings.openai_image_model = "gpt-image-2.5-flare"
-    mock_settings.openai_image_size = "1024x1024"
+    mock_settings.openai_image_size = "1024x1536"
     mock_settings.openai_image_quality = "low"
     mock_with_retries.side_effect = [
         ImageGenerationError("Fail to execute model for flow_id: flow-vertex-juno"),
@@ -63,7 +63,7 @@ def test_generate_image_falls_back_to_fast_model(mock_settings, mock_with_retrie
 def test_generate_image_does_not_fallback_for_deprecated_model_error(mock_settings, mock_with_retries):
     mock_settings.openai_api_key = "test-key"
     mock_settings.openai_image_model = "gpt-image-2.5-flare"
-    mock_settings.openai_image_size = "1024x1024"
+    mock_settings.openai_image_size = "1024x1536"
     mock_settings.openai_image_quality = "low"
     mock_with_retries.side_effect = ImageGenerationError(
         "This model gpt-image-legacy is no longer available to new users."
@@ -80,7 +80,7 @@ def test_generate_image_does_not_fallback_for_deprecated_model_error(mock_settin
 def test_generate_image_does_not_retry_auth_errors(mock_post, mock_settings):
     mock_settings.openai_api_key = "test-key"
     mock_settings.openai_image_model = "gpt-image-2.5-flare"
-    mock_settings.openai_image_size = "1024x1024"
+    mock_settings.openai_image_size = "1024x1536"
     mock_settings.openai_image_quality = "low"
 
     fail_response = MagicMock()

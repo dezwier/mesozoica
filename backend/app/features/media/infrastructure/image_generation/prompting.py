@@ -5,6 +5,23 @@ from __future__ import annotations
 import json
 from typing import Any
 
+# Always appended in code so version meta.yaml prompts need not repeat framing.
+_PORTRAIT_FRAMING = """
+Framing (required — always apply; overrides any conflicting composition notes above):
+- The photo is a 3:4 portrait card; compose for portrait, not landscape
+- Fit the entire primary subject inside the frame with a small margin
+- Do not crop head, snout, neck, tail, feet, or other defining parts at the edges
+- Prefer a three-quarter or angled pose over a long side-on silhouette that would spill past the left/right edges
+""".strip()
+
+
+def _with_portrait_framing(prompt: str) -> str:
+    body = (prompt or "").rstrip()
+    if not body:
+        return _PORTRAIT_FRAMING
+    return f"{body}\n\n{_PORTRAIT_FRAMING}"
+
+
 _DINOSAUR_INSTRUCTIONS = """Generate a 3:4 image of the following dinosaur: {name}
 The image must have these features - according to latest science, be as truthful as possible (considering anatomy, color, surroundings, timing, etc) - within what is scientifically correct, it can show something interesting about the dinosaur itself, or their surrounding. Be correct however, don't make stuff up - look like an iphone photograph, so very realistic (NOT cartoonic) - in terms of color tone, it should slightly have the iphone filter 'dramatic warm' - no other special filtering, no vignette, no special editing otherwise - have no borders, no text, or other elements other than the photo itself
 - consider the following wikipedia article as context
@@ -148,7 +165,9 @@ def build_dinosaur_image_prompt(
 ) -> str:
     """Build Imagen prompt for a dinosaur genus card image."""
     instructions = template if template and template.strip() else _DINOSAUR_INSTRUCTIONS
-    return instructions.format(name=name.strip(), article=article_text.strip())
+    return _with_portrait_framing(
+        instructions.format(name=name.strip(), article=article_text.strip())
+    )
 
 
 def build_fossil_preservation_brief(fossil_data: dict[str, Any]) -> str:
@@ -207,9 +226,11 @@ def build_fossil_image_prompt(
     dinosaur = dinosaur_name.strip() or "dinosaur"
     spec_brief = build_fossil_preservation_brief(fossil_data)
     instructions = template if template and template.strip() else _FOSSIL_INSTRUCTIONS
-    return instructions.format(
-        dinosaur=dinosaur,
-        spec_brief=spec_brief,
+    return _with_portrait_framing(
+        instructions.format(
+            dinosaur=dinosaur,
+            spec_brief=spec_brief,
+        )
     )
 
 
@@ -236,9 +257,11 @@ def build_site_type_image_prompt(
         f"{period.strip().capitalize()} period: Mesozoic geological landscape.",
     )
     instructions = template if template and template.strip() else _SITE_TYPE_INSTRUCTIONS
-    return instructions.format(
-        rock_type=rock_type.strip(),
-        period_context=period_context,
+    return _with_portrait_framing(
+        instructions.format(
+            rock_type=rock_type.strip(),
+            period_context=period_context,
+        )
     )
 
 
@@ -263,12 +286,13 @@ def build_tool_image_prompt(
     scientific_tool = str(tool_data.get("scientific_tool", "")).strip()
     record = json.dumps(tool_to_image_prompt_dict(tool_data), indent=2, ensure_ascii=False)
     instructions = template if template and template.strip() else _TOOL_INSTRUCTIONS
-    return instructions.format(
-        tool_record=record,
-        name=name,
-        scientific_tool=scientific_tool,
+    return _with_portrait_framing(
+        instructions.format(
+            tool_record=record,
+            name=name,
+            scientific_tool=scientific_tool,
+        )
     )
-
 
 def _normalize_key(value: Any) -> str:
     if value is None:
