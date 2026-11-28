@@ -36,6 +36,8 @@ class DinosaurSummary {
     this.articleDate,
     this.createdAt,
     this.version,
+    this.imageRunDate,
+    this.llmEnrichedAt,
     this.status,
     this.ownedOccurrences = const [],
   });
@@ -66,6 +68,12 @@ class DinosaurSummary {
 
   /// Curated image version folder; set for inventory occurrences.
   final String? version;
+
+  /// When the curated image version shown on this card was generated.
+  final DateTime? imageRunDate;
+
+  /// When LLM enrichment last wrote this genus.
+  final DateTime? llmEnrichedAt;
 
   /// Viewer collection status (hidden / modelled / reconstructed).
   final String? status;
@@ -120,6 +128,8 @@ class DinosaurSummary {
       articleDate: articleDate,
       createdAt: thumb.createdAt,
       version: thumb.version,
+      imageRunDate: imageRunDate,
+      llmEnrichedAt: llmEnrichedAt,
       status: status,
     );
   }
@@ -145,6 +155,8 @@ class DinosaurSummary {
       articleDate: articleDate,
       createdAt: createdAt,
       version: version,
+      imageRunDate: imageRunDate,
+      llmEnrichedAt: llmEnrichedAt,
       status: created.status ?? status,
       ownedOccurrences: [
         ...ownedOccurrences,
@@ -187,6 +199,8 @@ class DinosaurSummary {
       version: (json['version'] as String?)?.trim().isNotEmpty == true
           ? (json['version'] as String).trim()
           : null,
+      imageRunDate: _parseDate(json['image_run_date']),
+      llmEnrichedAt: _parseDate(json['llm_enriched_at']),
       status: json['status'] as String?,
       ownedOccurrences: owned,
     );
