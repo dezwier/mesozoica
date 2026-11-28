@@ -632,6 +632,41 @@ def test_list_dinosaurs_catalog_sorts_imaged_first_then_name(client, session):
     ]
 
 
+def test_list_dinosaurs_catalog_sorts_by_archive_fossil_count_desc(client, session):
+    from app.models.fossil import Fossil
+    from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
+
+    few = seed_dinosaur_type(
+        session, name="Fewfossils", wikipedia_page_id=8101
+    )
+    many = seed_dinosaur_type(
+        session, name="Manyfossils", wikipedia_page_id=8102
+    )
+    none = seed_dinosaur_type(
+        session, name="Nofossils", wikipedia_page_id=8103
+    )
+    session.add_all(
+        [
+            Fossil(id=91001, dinosaur_id=many.id, data_source=DATA_SOURCE_ARCHIVE),
+            Fossil(id=91002, dinosaur_id=many.id, data_source=DATA_SOURCE_ARCHIVE),
+            Fossil(id=91003, dinosaur_id=many.id, data_source=DATA_SOURCE_ARCHIVE),
+            Fossil(id=91004, dinosaur_id=few.id, data_source=DATA_SOURCE_ARCHIVE),
+            # Field fossils must not affect archive ranking.
+            Fossil(id=91005, dinosaur_id=none.id, data_source=DATA_SOURCE_FIELD),
+            Fossil(id=91006, dinosaur_id=none.id, data_source=DATA_SOURCE_FIELD),
+        ]
+    )
+    session.commit()
+
+    response = client.get(
+        "/api/v1/dinosaurs",
+        params={"mode": "catalog", "sort": "fossil_count"},
+    )
+    assert response.status_code == 200
+    names = [item["name"] for item in response.json()["items"]]
+    assert names == ["Manyfossils", "Fewfossils", "Nofossils"]
+
+
 def test_list_dinosaurs_filter_llm_enriched(client, session):
     seed_dinosaur_type(
         session,

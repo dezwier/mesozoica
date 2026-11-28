@@ -105,7 +105,7 @@ class _DinosaurCatalogAlbumBodyState extends State<_DinosaurCatalogAlbumBody> {
       final response = await _service.fetchDinosaurs(
         limit: _pageSize,
         offset: reset ? 0 : _items.length,
-        sort: 'name',
+        sort: 'fossil_count',
         mode: 'catalog',
         q: hasSearch ? filters.searchQuery.trim() : null,
         maYounger: !hasSearch && filters.hasTimeFilter

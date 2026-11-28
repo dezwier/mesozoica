@@ -30,7 +30,9 @@ class CatalogAlbumDrawer extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      showDragHandle: true,
+      // Custom header already has a close control; Material drag handle
+      // stacks extra whitespace above the title.
+      showDragHandle: false,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -61,17 +63,28 @@ class CatalogAlbumDrawer extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Center(
+            child: Container(
+              margin: const EdgeInsets.only(top: 8, bottom: 4),
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: headerColor.withValues(alpha: 0.28),
+                borderRadius: BorderRadius.circular(999),
+              ),
+            ),
+          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
             child: SizedBox(
-              height: 44,
+              height: 36,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
                   Text(
                     title,
                     textAlign: TextAlign.center,
-                    style: theme.textTheme.headlineSmall?.copyWith(
+                    style: theme.textTheme.titleMedium?.copyWith(
                       fontFamily: MapChromeTheme.serifFont,
                       fontWeight: FontWeight.w600,
                       color: headerColor,
@@ -83,9 +96,16 @@ class CatalogAlbumDrawer extends StatelessWidget {
                     alignment: Alignment.centerRight,
                     child: IconButton(
                       tooltip: 'Close',
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 36,
+                        minHeight: 36,
+                      ),
                       onPressed: () => Navigator.of(context).maybePop(),
                       icon: Icon(
                         Icons.close,
+                        size: 20,
                         color: headerColor.withValues(alpha: 0.75),
                       ),
                     ),

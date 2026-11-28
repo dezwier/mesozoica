@@ -13,6 +13,7 @@ from sqlmodel import Session, col, func as sqlmodel_func, select
 from app.core.exceptions import NotFoundError, ValidationError
 from app.models.dinosaur import Dinosaur
 from app.models.dinosaur_type import DinosaurType
+from app.models.fossil import Fossil
 from app.models.user_dinosaur import UserDinosaur, role_to_status
 from app.features.media.public import resolve_dinosaur_card_image_url
 from app.features.media.public import DINOSAUR_CURATED_MEDIA_PATH as CURATED_MEDIA_PATH
@@ -21,8 +22,9 @@ from app.features.specimens.application.dinosaurs.size_parse import (
     parse_mass_kg,
     ranges_overlap,
 )
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE
 
-SortOption = Literal["name", "random"]
+SortOption = Literal["name", "random", "fossil_count"]
 ListMode = Literal["catalog", "inventory"]
 _MAX_SEED_LEN = 64
 MESOZOIC_YOUNGER_MA = 66.0
@@ -37,6 +39,27 @@ _CATALOG_IMAGE_PRIORITY = case(
     ),
     else_=1,
 )
+
+
+def _archive_fossil_count_subquery():
+    return (
+        select(
+            col(Fossil.dinosaur_id).label("dinosaur_id"),
+            func.count(Fossil.id).label("archive_fossil_count"),
+        )
+        .where(col(Fossil.data_source) == DATA_SOURCE_ARCHIVE)
+        .group_by(col(Fossil.dinosaur_id))
+        .subquery()
+    )
+
+
+def _archive_fossil_counts_by_type_id(session: Session) -> dict[int, int]:
+    rows = session.exec(
+        select(col(Fossil.dinosaur_id), func.count(Fossil.id))
+        .where(col(Fossil.data_source) == DATA_SOURCE_ARCHIVE)
+        .group_by(col(Fossil.dinosaur_id))
+    ).all()
+    return {int(dino_id): int(count) for dino_id, count in rows if dino_id is not None}
 
 
 @dataclass(frozen=True)
@@ -166,6 +189,14 @@ def _list_catalog_dinosaurs(
                     f"{row.id}{normalized_seed}".encode()
                 ).hexdigest()
             )
+        elif sort == "fossil_count":
+            counts = _archive_fossil_counts_by_type_id(session)
+            all_rows.sort(
+                key=lambda row: (
+                    -counts.get(row.id or 0, 0),
+                    row.name or "",
+                )
+            )
         else:
             all_rows.sort(
                 key=lambda row: (
@@ -196,6 +227,21 @@ def _list_catalog_dinosaurs(
             seed=normalized_seed,
             offset=capped_offset,
             limit=capped_limit,
+        )
+    elif sort == "fossil_count":
+        count_sq = _archive_fossil_count_subquery()
+        rows = list(
+            session.exec(
+                filtered.outerjoin(
+                    count_sq, DinosaurType.id == count_sq.c.dinosaur_id
+                )
+                .order_by(
+                    func.coalesce(count_sq.c.archive_fossil_count, 0).desc(),
+                    DinosaurType.name,
+                )
+                .offset(capped_offset)
+                .limit(capped_limit)
+            ).all()
         )
     else:
         rows = list(
