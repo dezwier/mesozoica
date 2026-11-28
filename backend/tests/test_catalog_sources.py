@@ -24,12 +24,13 @@ def test_registry_starts_with_flat_dinosaur_categories():
     ]
     dinosaur = groups[0]
     assert dinosaur.enabled is True
+    assert [group.id for group in groups if group.enabled] == ["dinosaur"]
     assert dinosaur.phylogeny_root == "Dinosauria"
     assert [(category.title, category.recurse) for category in dinosaur.categories] == [
         ("Category:Dinosaur genera", False),
         ("Category:Feathered dinosaurs", False),
     ]
-    assert all(group.enabled for group in groups)
+    assert all(not group.enabled for group in groups[1:])
 
 
 def test_env_overrides_replace_only_dinosaur_category_titles(monkeypatch):
