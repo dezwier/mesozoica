@@ -604,11 +604,28 @@ def dinosaur_to_summary(
         article_date=dino_type.article_date,
         created_at=row.created_at,
         version=row.image_version if row.occurrence_id is not None else None,
-        image_run_date=run_dates.get(version_name),
+        image_run_date=_image_run_date_for(run_dates, version_name),
         llm_enriched_at=dino_type.llm_enriched_at,
         status=viewer_status,
         owned_occurrences=thumbs,
     )
+
+
+def _image_run_date_for(
+    run_dates: dict[str, datetime], version_name: str | None
+) -> datetime | None:
+    """Match a curated version folder to its meta run_date."""
+    from app.features.media.public import ORIGINAL_VERSION
+
+    name = (version_name or "").strip() or ORIGINAL_VERSION
+    direct = run_dates.get(name)
+    if direct is not None:
+        return direct
+    folded = name.casefold()
+    for folder, when in run_dates.items():
+        if folder.casefold() == folded:
+            return when
+    return None
 
 
 def owned_occurrences_for_types(
@@ -616,6 +633,7 @@ def owned_occurrences_for_types(
     *,
     type_ids: list[int],
     viewer_user_id: int | None,
+    image_run_dates: dict[str, datetime] | None = None,
 ) -> dict[int, list]:
     """Owned occurrence thumbs keyed by dinosaur type id for the viewer."""
     from app.schemas.dinosaur import OwnedOccurrenceThumb
@@ -623,6 +641,16 @@ def owned_occurrences_for_types(
 
     if viewer_user_id is None or not type_ids:
         return {}
+
+    from app.features.specimens.application.dinosaurs.collect import (
+        dinosaur_image_run_dates,
+    )
+
+    run_dates = (
+        image_run_dates
+        if image_run_dates is not None
+        else dinosaur_image_run_dates()
+    )
 
     # Distinct occurrences the viewer has any user_dinosaur link for.
     rows = session.exec(
@@ -655,6 +683,7 @@ def owned_occurrences_for_types(
                     fallback_url=dino_type.main_image_url,
                 ),
                 created_at=occurrence.created_at,
+                image_run_date=_image_run_date_for(run_dates, version),
             )
         )
     return result
