@@ -220,6 +220,7 @@ class DinosaurCatalogController extends CatalogController<DinosaurSummary> {
       massKgMin: _filters.hasMassFilter ? _filters.massKgMin : null,
       massKgMax: _filters.hasMassFilter ? _filters.massKgMax : null,
       mode: _mode == DinoScreenMode.inventory ? 'inventory' : 'catalog',
+      group: 'dinosaur',
     );
   }
 

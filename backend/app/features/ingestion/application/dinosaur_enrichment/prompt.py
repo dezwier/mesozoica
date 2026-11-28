@@ -17,7 +17,7 @@ _SYSTEM_INSTRUCTION = """You are a paleontology data assistant.
 Read the Wikipedia article text and return ONLY valid JSON (no markdown, no explanations).
 Use null for any field the article does not clearly state. Do not invent or estimate data."""
 
-_USER_PREFIX = """Extract dinosaur metadata from the article below.
+_USER_PREFIX = """Extract animal genus metadata from the article below.
 
 Return a JSON object with exactly these keys:
 {
@@ -34,7 +34,7 @@ Formatting rules for length and mass:
 - Ranges are allowed when the article gives a range (e.g. "5-10 t", "8-12 m").
 - Use null when the article does not clearly state a body length or mass. Do not guess.
 
-Dinosaur name: """
+Genus name: """
 
 
 def _article_plain_text(article: str | None, *, max_chars: int = _MAX_ARTICLE_CHARS) -> str:

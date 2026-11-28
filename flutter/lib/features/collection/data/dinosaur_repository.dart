@@ -37,6 +37,7 @@ class DinosaurService {
     double? massKgMin,
     double? massKgMax,
     String mode = 'inventory',
+    String group = 'dinosaur',
   }) async {
     final uri = ApiEndpoints.dinosaursUri(
       limit: limit,
@@ -54,6 +55,7 @@ class DinosaurService {
       massKgMin: massKgMin,
       massKgMax: massKgMax,
       mode: mode,
+      group: group,
     );
     if (kDebugMode) {
       debugPrint('DinosaurService GET $uri');

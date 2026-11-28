@@ -55,6 +55,14 @@ def cron_matches_now(schedule: str, now: datetime) -> bool:
     return bool(croniter.match(schedule, n))
 
 
+def _parse_catalog_groups(raw: Any) -> list[str] | None:
+    if raw is None:
+        return None
+    values = raw if isinstance(raw, list) else str(raw).replace(",", " ").split()
+    normalized = [str(value).strip().casefold() for value in values if str(value).strip()]
+    return normalized or None
+
+
 def _run_dinosaur_wiki_sync(params: dict[str, Any]) -> int:
     max_pages = params.get("max_pages")
     return dinosaur_wiki_sync.run_sync_job(
@@ -63,6 +71,7 @@ def _run_dinosaur_wiki_sync(params: dict[str, Any]) -> int:
         max_pages=int(max_pages) if max_pages is not None else None,
         category=params.get("category"),
         dinos=params.get("dinos"),
+        groups=_parse_catalog_groups(params.get("groups")),
     )
 
 
@@ -349,8 +358,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--category",
         metavar="NAME",
-        help="Limit Wikipedia dinosaur sync to one category "
-        '(e.g. "Category:Feathered dinosaurs").',
+        help="Limit Wikipedia catalog sync to one category. Requires exactly one --group "
+        '(e.g. --group dinosaur --category "Category:Feathered dinosaurs").',
+    )
+    parser.add_argument(
+        "--group",
+        metavar="ID",
+        action="append",
+        dest="groups",
+        help="Limit dinosaur_wiki_sync to a catalog group (repeatable). "
+        "Omitted syncs every enabled group in catalog_sources.yaml. "
+        "With --dinos, pass at most one group (default dinosaur).",
     )
     parser.add_argument(
         "--dinos",
@@ -437,6 +455,8 @@ def main(argv: list[str] | None = None) -> int:
         overrides["overwrite"] = True
     if args.category:
         overrides["category"] = args.category.strip()
+    if args.groups:
+        overrides["groups"] = args.groups
     dinos = parse_dino_names(args.dinos)
     if dinos:
         overrides["dinos"] = dinos

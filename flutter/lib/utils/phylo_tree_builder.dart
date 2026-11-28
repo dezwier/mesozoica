@@ -6,15 +6,18 @@ import 'display_text.dart';
 class PhyloTreeBuilder {
   const PhyloTreeBuilder();
 
-  PhyloTreeBuildResult build(List<DinosaurSummary> dinosaurs) {
-    final root = PhyloTreeNode(name: 'Dinosauria', rankKey: 'clade', depth: 0);
+  PhyloTreeBuildResult build(
+    List<DinosaurSummary> dinosaurs, {
+    String rootName = 'Dinosauria',
+  }) {
+    final root = PhyloTreeNode(name: rootName, rankKey: 'clade', depth: 0);
 
     var placedCount = 0;
     var unplacedCount = 0;
     var totalGenera = 0;
 
     for (final dinosaur in dinosaurs) {
-      final nodes = dinosaur.cladogramNodes();
+      final nodes = dinosaur.cladogramNodes(fromRank: rootName);
       if (nodes.isEmpty) {
         unplacedCount++;
         continue;

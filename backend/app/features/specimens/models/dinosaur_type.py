@@ -14,12 +14,16 @@ def _utc_now() -> datetime:
 
 
 class DinosaurType(SQLModel, table=True):
-    """Wikipedia-sourced dinosaur genus (one row per genus, latest wiki only)."""
+    """Wikipedia-sourced catalog genus (one row per genus, latest wiki only)."""
 
     __tablename__ = "dinosaur_type"
 
     id: Optional[int] = Field(default=None, primary_key=True)
     name: str = Field(index=True, max_length=255)
+    # Registry group that owns this genus (dinosaur, mammal, bird, ...).
+    taxon_group: str = Field(default="dinosaur", max_length=64, index=True)
+    # Wikipedia category title that admitted the page.
+    source_category: Optional[str] = Field(default=None, max_length=255)
     wikipedia_page_id: int = Field(unique=True, index=True)
     wikipedia_title: str = Field(unique=True, max_length=255)
     insert_date: datetime = Field(default_factory=_utc_now)

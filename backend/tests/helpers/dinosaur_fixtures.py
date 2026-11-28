@@ -34,6 +34,8 @@ def seed_dinosaur_type(
     llm_enriched_at: datetime | None = None,
     fossils_insert_time: datetime | None = None,
     content_hash: str | None = None,
+    taxon_group: str = "dinosaur",
+    source_category: str | None = None,
     commit: bool = True,
 ) -> DinosaurType:
     """Insert a dinosaur_type with Wikipedia/LLM content fields."""
@@ -72,6 +74,8 @@ def seed_dinosaur_type(
         short_description=short_description,
         llm_enriched=llm_enriched,
         llm_enriched_at=enriched_at if llm_enriched else None,
+        taxon_group=taxon_group,
+        source_category=source_category,
     )
     session.add(dino_type)
     if commit:

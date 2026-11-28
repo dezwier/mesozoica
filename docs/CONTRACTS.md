@@ -20,6 +20,8 @@ FastAPI validation errors use `422` with `{"detail": [...]}`. Application valida
 
 The generated OpenAPI contract is guarded by `backend/tests/test_openapi_contract.py`. Refactors must not update its expected snapshot just to make a failure disappear.
 
+`GET /api/v1/dinosaurs` accepts optional `group`. Omitted means `dinosaur`, so existing clients keep the dinosaur catalog. `all` returns every catalog genus. Any other value must be a group id from [`../backend/app/features/ingestion/catalog_sources.yaml`](../backend/app/features/ingestion/catalog_sources.yaml); unknown values are `400`. Dinosaur summaries and article responses include `taxon_group` (default `dinosaur`).
+
 Site documentation sync uses `PATCH /api/v1/users/me/site-exploration` with
 `documentation_progress` in the unit interval for each site. Progress is
 monotonic, starts after discovery, and freezes after completion.

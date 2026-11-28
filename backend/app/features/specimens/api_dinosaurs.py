@@ -38,7 +38,10 @@ from app.features.specimens.application.dinosaurs.list import (
     viewer_statuses_for_types,
 )
 from app.features.media.public import ORIGINAL_VERSION
-from app.features.ingestion.public import prepare_article_for_display
+from app.features.ingestion.public import (
+    prepare_article_for_display,
+    resolve_catalog_group_query,
+)
 
 router = APIRouter(prefix="/dinosaurs", tags=["dinosaurs"])
 
@@ -62,11 +65,16 @@ def get_dinosaurs(
     mass_kg_min: float | None = Query(default=None),
     mass_kg_max: float | None = Query(default=None),
     mode: ListMode = Query(default="catalog"),
+    group: str | None = Query(default=None),
 ) -> DinosaurListResponse:
     if sort not in ("name", "random", "fossil_count"):
         raise ValidationError("sort must be one of: name, random, fossil_count")
     if mode not in ("catalog", "inventory"):
         raise ValidationError("mode must be one of: catalog, inventory")
+    try:
+        taxon_group = resolve_catalog_group_query(group)
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from exc
     viewer_user_id = current_user.id if current_user is not None else None
     rows, total = list_dinosaurs(
         session,
@@ -86,6 +94,7 @@ def get_dinosaurs(
         mass_kg_max=mass_kg_max,
         mode=mode,
         viewer_user_id=viewer_user_id,
+        taxon_group=taxon_group,
     )
     from app.features.specimens.application.dinosaurs.collect import (
         dinosaur_image_run_dates,
@@ -197,6 +206,7 @@ def get_dinosaur_article(
         id=row.id,
         name=row.name,
         wikipedia_title=row.wikipedia_title,
+        taxon_group=row.taxon_group or "dinosaur",
         article=article,
         article_date=revision.article_date if revision else None,
     )
