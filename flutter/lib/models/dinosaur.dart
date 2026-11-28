@@ -107,6 +107,15 @@ class DinosaurSummary {
     return 'Reconstructed ${formatRelativeWhen(at)}';
   }
 
+  static bool _sameImageVersion(String? a, String? b) {
+    String norm(String? value) {
+      final trimmed = value?.trim() ?? '';
+      return trimmed.isEmpty ? 'Original' : trimmed;
+    }
+
+    return norm(a) == norm(b);
+  }
+
   /// Build an inventory-style summary for a catalog owned occurrence thumb.
   DinosaurSummary occurrenceFromThumb(OwnedOccurrenceThumb thumb) {
     return DinosaurSummary(
@@ -128,7 +137,9 @@ class DinosaurSummary {
       articleDate: articleDate,
       createdAt: thumb.createdAt,
       version: thumb.version,
-      imageRunDate: imageRunDate,
+      imageRunDate: _sameImageVersion(version, thumb.version)
+          ? imageRunDate
+          : null,
       llmEnrichedAt: llmEnrichedAt,
       status: status,
     );
