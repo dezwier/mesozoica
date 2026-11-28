@@ -9,7 +9,7 @@ class MapboxBasemapConfig {
 
   static const String importId = 'basemap';
 
-  /// Day / dusk for Mapbox `lightPreset`, matching the app appearance theme.
+  /// Day / dusk for Mapbox `lightPreset` (settings Map appearance only).
   static String lightPresetForBrightness(Brightness brightness) {
     return brightness == Brightness.dark ? 'dusk' : 'day';
   }

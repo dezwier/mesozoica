@@ -202,7 +202,6 @@ class _TimelineSection extends StatelessWidget {
 }
 
 /// Shared top-lit gold rim: bright lip, soft sides, barely-there bottom.
-/// Always the dark-plaque intensity (museum cards ignore app light theme).
 List<Color> _museumGoldRimColors({required Color gold}) {
   final lip = Color.lerp(gold, const Color(0xFFFFF1D0), 0.42)!;
   return [
@@ -227,7 +226,15 @@ LinearGradient _museumGoldRimGradient({required Color gold}) {
 /// Thin gold edge painted over a card face so the photo cannot cover it.
 /// Same top-lit fade as [MuseumInnerCard] (bottom barely visible).
 class MuseumCardHairline extends StatelessWidget {
-  const MuseumCardHairline({super.key});
+  const MuseumCardHairline({
+    super.key,
+    this.radius = DinoCardTheme.borderRadius,
+    this.strokeWidth = 0.85,
+  });
+
+  /// Corner radius of the stroke (catalog tiles use a smaller scale).
+  final double radius;
+  final double strokeWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -236,8 +243,8 @@ class MuseumCardHairline extends StatelessWidget {
       child: CustomPaint(
         painter: _MuseumGoldRimStrokePainter(
           gold: theme.cardAccent,
-          radius: DinoCardTheme.borderRadius,
-          strokeWidth: 0.85,
+          radius: radius,
+          strokeWidth: strokeWidth,
         ),
       ),
     );
@@ -316,10 +323,10 @@ class MuseumInnerCard extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(15.4),
-            gradient: const LinearGradient(
+            gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xF21E1814), Color(0xF2100C0A)],
+              colors: theme.museumInnerFillColors,
             ),
           ),
           child: padding == null
@@ -357,20 +364,28 @@ class MuseumSectionTab extends StatelessWidget {
     final gold = theme.cardAccent;
     final fill = soft
         ? Color.alphaBlend(
-            gold.withValues(alpha: 0.08),
-            const Color(0x9914100E),
+            gold.withValues(alpha: theme.isLight ? 0.12 : 0.08),
+            theme.museumTabBaseSoft,
           )
         : Color.alphaBlend(
-            gold.withValues(alpha: 0.16),
-            const Color(0xF214100E),
+            gold.withValues(alpha: theme.isLight ? 0.20 : 0.16),
+            theme.museumTabBase,
           );
     final inclineOnRight = edge == MuseumSectionTabEdge.left;
     final padding = inclineOnRight
         ? const EdgeInsets.fromLTRB(10, 5, 18, 5)
         : const EdgeInsets.fromLTRB(18, 5, 10, 5);
-    final labelColor = soft
-        ? Color.lerp(gold, const Color(0xFFF5E6C8), 0.55)!.withValues(alpha: 0.88)
-        : Color.lerp(gold, const Color(0xFFF5E6C8), 0.35);
+    final labelColor = theme.isLight
+        ? (soft
+              ? Color.lerp(gold, const Color(0xFF3E2723), 0.35)!
+              : Color.lerp(gold, const Color(0xFF3E2723), 0.55)!)
+        : (soft
+              ? Color.lerp(
+                  gold,
+                  const Color(0xFFF5E6C8),
+                  0.55,
+                )!.withValues(alpha: 0.88)
+              : Color.lerp(gold, const Color(0xFFF5E6C8), 0.35)!);
 
     return CustomPaint(
       painter: _MuseumSectionTabBorderPainter(

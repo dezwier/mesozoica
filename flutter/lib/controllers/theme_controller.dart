@@ -15,7 +15,20 @@ class ThemeController extends ChangeNotifier {
 
   MapboxBasemapTheme get mapBasemapTheme => _mapBasemapTheme;
 
+  /// Preference for Mapbox day/dusk only. App UI (including cards) stays dark.
   bool get isDark => _themeMode == ThemeMode.dark;
+
+  /// Mapbox `lightPreset` day vs dusk (honors [ThemeMode.system]).
+  Brightness resolveMapBrightness(BuildContext context) {
+    switch (_themeMode) {
+      case ThemeMode.light:
+        return Brightness.light;
+      case ThemeMode.dark:
+        return Brightness.dark;
+      case ThemeMode.system:
+        return MediaQuery.platformBrightnessOf(context);
+    }
+  }
 
   Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();

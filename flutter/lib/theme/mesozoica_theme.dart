@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
 /// Brown/sandstone Material 3 theme ported from mesosoica.
+///
+/// The running app always mounts [dark]. [ThemeController.themeMode] only
+/// drives Mapbox day/dusk.
 class MesozoicaTheme {
   MesozoicaTheme._();
 
-  static const ThemeMode defaultThemeMode = ThemeMode.light;
+  /// Default Mapbox day/dusk preference (app UI is always dark).
+  static const ThemeMode defaultThemeMode = ThemeMode.dark;
 
   static ThemeData get light => ThemeData(
     useMaterial3: true,

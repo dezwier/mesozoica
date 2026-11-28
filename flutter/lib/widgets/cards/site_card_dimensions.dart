@@ -283,7 +283,6 @@ class _HorizontalDimensionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Museum plaques are always dark — use cream/gold ink, not theme body text.
     final labelStyle = TextStyle(
       fontFamily: DinoCardTheme.titleFontFamily,
       color: cardTheme.museumTileLabel,
@@ -292,7 +291,9 @@ class _HorizontalDimensionRow extends StatelessWidget {
       letterSpacing: 0.3,
       height: 1.1,
     );
-    final track = const Color(0xFFF6EFE4);
+    final track = cardTheme.isLight
+        ? cardTheme.cardTextPrimary
+        : const Color(0xFFF6EFE4);
     return Row(
       children: [
         SizedBox(

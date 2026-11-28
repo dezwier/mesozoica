@@ -129,8 +129,11 @@ class CladogramStrip extends StatelessWidget {
 }
 
 TextStyle _nodeStyle(DinoCardTheme cardTheme, bool isLast, double scale) {
-  // Museum cards always use the dark plaque palette.
-  final color = isLast ? const Color(0xFFF0D7A4) : const Color(0xFFE6D3BE);
+  final color = cardTheme.isLight
+      ? (isLast
+            ? cardTheme.cardTextPrimary
+            : cardTheme.cardTextSecondary.withValues(alpha: 0.85))
+      : (isLast ? const Color(0xFFF0D7A4) : const Color(0xFFE6D3BE));
   return TextStyle(
     fontFamily: DinoCardTheme.titleFontFamily,
     color: color,

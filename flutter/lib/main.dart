@@ -114,9 +114,11 @@ class MesozoicaApp extends StatelessWidget {
             title: 'Mesozoica',
             navigatorKey: appNavigatorKey,
             debugShowCheckedModeBanner: AppConfig.isDebugMode,
-            theme: MesozoicaTheme.light,
+            // Entire app UI (including cards) stays dark. Mapbox day/dusk is
+            // driven by [ThemeController.themeMode] separately.
+            theme: MesozoicaTheme.dark,
             darkTheme: MesozoicaTheme.dark,
-            themeMode: themeController.themeMode,
+            themeMode: ThemeMode.dark,
             builder: (context, child) {
               // Above the root Navigator so drawers / sheets / dialogs
               // never cover the XP badge.

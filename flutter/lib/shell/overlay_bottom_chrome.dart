@@ -8,7 +8,7 @@ class OverlayBottomChrome extends StatelessWidget {
   final Widget child;
 
   /// Button row height above the home indicator.
-  static const double rowHeight = 88;
+  static const double rowHeight = 80;
 
   /// Extra fade height above the button row.
   static const double fadeExtra = 82;
@@ -57,7 +57,11 @@ class OverlayBottomChrome extends StatelessWidget {
               height: rowHeight - 2,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Center(child: child),
+                // Right-align so Close stays put when leading actions change.
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: child,
+                ),
               ),
             ),
           ),

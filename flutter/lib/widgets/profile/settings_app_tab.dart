@@ -78,8 +78,9 @@ class SettingsAppTab extends StatelessWidget {
           const SizedBox(height: 24),
           SettingsFormStyles.settingsRow(
             context: context,
-            label: 'Appearance',
-            description: 'Choose light, dark, or match your device.',
+            label: 'Map appearance',
+            description:
+                'Light or dark Mapbox map. The rest of the app stays dark.',
             control: SettingsFormStyles.densePopupField<ThemeMode>(
               context: context,
               outlineBorder: outlineBorder,
@@ -114,7 +115,7 @@ class SettingsAppTab extends StatelessWidget {
           const SizedBox(height: 24),
           SettingsFormStyles.settingsRow(
             context: context,
-            label: 'Map theme',
+            label: 'Map style',
             description: 'Mapbox Standard color theme for the field map.',
             control: SettingsFormStyles.densePopupField<MapboxBasemapTheme>(
               context: context,

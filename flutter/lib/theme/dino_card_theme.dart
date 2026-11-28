@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-/// Museum card palette — dark and light variants aligned with [MesozoicaTheme].
+/// Museum card palette. The running app always uses [dark]; [light] remains
+/// for tests / previews. Mapbox day/dusk is controlled separately via
+/// [ThemeController].
 class DinoCardTheme {
   const DinoCardTheme._({
     required this.isLight,
@@ -67,9 +69,7 @@ class DinoCardTheme {
   final Color shadowColor;
   final Color frontTitleColor;
 
-  static DinoCardTheme of(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark ? dark : light;
-  }
+  static DinoCardTheme of(BuildContext context) => dark;
 
   List<BoxShadow> boxShadow({double flipAngleRadians = 0}) {
     final depth =
@@ -93,37 +93,56 @@ class DinoCardTheme {
     ];
   }
 
-  /// Warm field behind the card-back hero.
-  /// Museum cards always use the dark plaque look in both app themes.
-  Color get museumBodyColor => const Color(0xFF120E0B);
+  /// Field behind the card-back hero (follows Cards appearance).
+  Color get museumBodyColor =>
+      isLight ? const Color(0xFFFAF7F2) : const Color(0xFF120E0B);
 
-  /// Attribute badge fill — deep leather (same in light and dark app theme).
-  Color get museumTileColor => const Color(0xFF1C1612);
+  /// Attribute badge fill.
+  Color get museumTileColor =>
+      isLight ? const Color(0xFFF0E8DC) : const Color(0xFF1C1612);
 
-  Color get museumTileColorEnd => const Color(0xFF120E0B);
+  Color get museumTileColorEnd =>
+      isLight ? const Color(0xFFE8DFD2) : const Color(0xFF120E0B);
 
-  Color get museumTileInk => const Color(0xFFF0E4D4);
+  Color get museumTileInk =>
+      isLight ? const Color(0xFF3E2723) : const Color(0xFFF0E4D4);
 
-  Color get museumTileLabel => const Color(0xFFC9A46E);
+  Color get museumTileLabel =>
+      isLight ? const Color(0xFF8D6E43) : const Color(0xFFC9A46E);
 
-  /// Title sitting on the dark body under the hero.
-  Color get museumTitleColor => const Color(0xFFF6EFE4);
+  /// Title under the hero.
+  Color get museumTitleColor =>
+      isLight ? const Color(0xFF3E2723) : const Color(0xFFF6EFE4);
+
+  /// Inner plaque fill (MuseumInnerCard body).
+  List<Color> get museumInnerFillColors => isLight
+      ? const [Color(0xFFF7F1E8), Color(0xFFF0E8DC)]
+      : const [Color(0xF21E1814), Color(0xF2100C0A)];
+
+  /// Section tab base fill before gold wash.
+  Color get museumTabBase =>
+      isLight ? const Color(0xE6EDE4D6) : const Color(0xF214100E);
+
+  Color get museumTabBaseSoft =>
+      isLight ? const Color(0xB8EDE4D6) : const Color(0x9914100E);
 
   BoxDecoration museumPanelDecoration() {
     return BoxDecoration(
       borderRadius: BorderRadius.circular(16),
-      gradient: const LinearGradient(
+      gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0xF2261C16), Color(0xF2120E0B)],
+        colors: isLight
+            ? const [Color(0xFFF7F1E8), Color(0xFFEFE6DA)]
+            : const [Color(0xF2261C16), Color(0xF2120E0B)],
       ),
       border: Border.all(
-        color: cardAccent.withValues(alpha: 0.28),
+        color: cardAccent.withValues(alpha: isLight ? 0.34 : 0.28),
         width: 0.6,
       ),
       boxShadow: [
         BoxShadow(
-          color: const Color(0xFF000000).withValues(alpha: 0.22),
+          color: shadowColor.withValues(alpha: isLight ? 0.10 : 0.22),
           blurRadius: 8,
           offset: const Offset(0, 2),
         ),
@@ -294,9 +313,10 @@ class DinoCardTheme {
   }
 
   /// Small timeline annotations (e.g. "252 Ma").
-  /// Museum plaques are always dark, so keep light-on-dark contrast.
   Color timelineAnnotationColor() {
-    return const Color(0xFFF6EFE4).withValues(alpha: 0.62);
+    return isLight
+        ? cardTextPrimary.withValues(alpha: 0.55)
+        : const Color(0xFFF6EFE4).withValues(alpha: 0.62);
   }
 
   /// Period names on the geologic timeline.
@@ -304,15 +324,15 @@ class DinoCardTheme {
     return cardAccent.withValues(alpha: 0.95);
   }
 
-  /// Stat / section panels — matches profile cards (radius 10, elevation 1,
-  /// surfaceContainerHighest wash on [ColorScheme.surface]).
+  /// Stat / section panels on the card face (not app chrome ColorScheme).
   BoxDecoration factPanelDecoration(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return BoxDecoration(
-      color: Color.alphaBlend(
-        scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-        scheme.surface,
-      ),
+      color: isLight
+          ? const Color(0xFFF0E8DC)
+          : Color.alphaBlend(
+              const Color(0xFF2D2A2E).withValues(alpha: 0.5),
+              const Color(0xFF1C1B1F),
+            ),
       borderRadius: BorderRadius.circular(factPanelBorderRadius),
       boxShadow: kElevationToShadow[1],
     );
