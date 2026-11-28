@@ -1,0 +1,69 @@
+# Wikipedia categories that fill the catalog genus table (dinosaur_type).
+#
+# Group order is priority: the same Wikipedia page keeps the earliest group.
+# Add a clade by appending a group. Set enabled: false to keep it out of the
+# default wiki sync. Player-facing dinosaur screens request group=dinosaur.
+#
+# categories:
+#   title:  English Wikipedia category, including the "Category:" prefix.
+#   recurse: false (default) lists main-namespace pages only.
+#            true also walks subcategories whose titles contain " genera",
+#            up to max_depth (default 3), skipping list, monotypic, and
+#            "living species" categories.
+#   max_depth: subcategory hops when recurse is true.
+
+groups:
+  - id: dinosaur
+    label: Dinosaurs
+    phylogeny_root: Dinosauria
+    enabled: true
+    categories:
+      - title: "Category:Dinosaur genera"
+      - title: "Category:Feathered dinosaurs"
+
+  - id: pterosaur
+    label: Pterosaurs
+    phylogeny_root: Pterosauria
+    enabled: true
+    categories:
+      - title: "Category:Pterosaur genera"
+
+  - id: mammal
+    label: Mammals
+    phylogeny_root: Mammalia
+    enabled: true
+    categories:
+      - title: "Category:Prehistoric mammal genera"
+        recurse: true
+
+  - id: bird
+    label: Birds
+    phylogeny_root: Aves
+    enabled: true
+    categories:
+      - title: "Category:Prehistoric bird genera"
+        recurse: true
+
+  - id: reptile
+    label: Reptiles
+    phylogeny_root: Reptilia
+    enabled: true
+    categories:
+      - title: "Category:Prehistoric reptile genera"
+        recurse: true
+
+  - id: amphibian
+    label: Amphibians
+    phylogeny_root: Amphibia
+    enabled: true
+    categories:
+      - title: "Category:Prehistoric amphibian genera"
+        recurse: true
+
+  - id: fish
+    label: Fish
+    phylogeny_root: Chordata
+    enabled: true
+    categories:
+      - title: "Category:Prehistoric fish genera"
+        recurse: true

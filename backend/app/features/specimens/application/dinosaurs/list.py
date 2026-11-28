@@ -89,8 +89,12 @@ def list_dinosaurs(
     mass_kg_max: float | None = None,
     mode: ListMode = "catalog",
     viewer_user_id: int | None = None,
+    taxon_group: str | None = "dinosaur",
 ) -> tuple[list[DinosaurListRow], int]:
-    """Return paginated dinosaur rows for catalog or inventory mode."""
+    """Return paginated dinosaur rows for catalog or inventory mode.
+
+    ``taxon_group`` defaults to the dinosaur catalog. ``None`` returns every group.
+    """
     if mode == "inventory":
         return _list_inventory_dinosaurs(
             session,
@@ -109,6 +113,7 @@ def list_dinosaurs(
             mass_kg_min=mass_kg_min,
             mass_kg_max=mass_kg_max,
             viewer_user_id=viewer_user_id,
+            taxon_group=taxon_group,
         )
     return _list_catalog_dinosaurs(
         session,
@@ -126,6 +131,7 @@ def list_dinosaurs(
         length_m_max=length_m_max,
         mass_kg_min=mass_kg_min,
         mass_kg_max=mass_kg_max,
+        taxon_group=taxon_group,
     )
 
 
@@ -146,6 +152,7 @@ def _list_catalog_dinosaurs(
     length_m_max: float | None,
     mass_kg_min: float | None,
     mass_kg_max: float | None,
+    taxon_group: str | None,
 ) -> tuple[list[DinosaurListRow], int]:
     capped_limit = max(1, min(limit, 500))
     capped_offset = max(0, offset)
@@ -168,6 +175,7 @@ def _list_catalog_dinosaurs(
         has_custom_image=has_custom_image,
         llm_enriched=llm_enriched,
         diets=diets,
+        taxon_group=taxon_group,
     )
 
     from app.features.media.public import ORIGINAL_VERSION
@@ -279,6 +287,7 @@ def _list_inventory_dinosaurs(
     mass_kg_min: float | None,
     mass_kg_max: float | None,
     viewer_user_id: int | None,
+    taxon_group: str | None,
 ) -> tuple[list[DinosaurListRow], int]:
     if viewer_user_id is None:
         return [], 0
@@ -306,6 +315,8 @@ def _list_inventory_dinosaurs(
         .join(DinosaurType, col(Dinosaur.dinosaur_type_id) == col(DinosaurType.id))
         .where(col(Dinosaur.id).in_(linked_dinosaurs))
     )
+    if taxon_group is not None:
+        stmt = stmt.where(col(DinosaurType.taxon_group) == taxon_group)
     if has_custom_image:
         stmt = stmt.where(
             col(DinosaurType.main_image_url).is_not(None),
@@ -487,8 +498,11 @@ def _filtered_catalog_select(
     has_custom_image: bool,
     llm_enriched: bool | None,
     diets: list[str] | None,
+    taxon_group: str | None = "dinosaur",
 ):
     stmt = select(DinosaurType)
+    if taxon_group is not None:
+        stmt = stmt.where(col(DinosaurType.taxon_group) == taxon_group)
     if has_custom_image:
         stmt = stmt.where(
             col(DinosaurType.main_image_url).is_not(None),
@@ -586,6 +600,7 @@ def dinosaur_to_summary(
         dinosaur_type_id=type_id,
         name=dino_type.name,
         wikipedia_title=dino_type.wikipedia_title,
+        taxon_group=dino_type.taxon_group or "dinosaur",
         birth=dino_type.birth,
         death=dino_type.death,
         period=dino_type.period,

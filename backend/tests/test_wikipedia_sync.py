@@ -98,6 +98,8 @@ def test_sync_inserts_new_record(session: Session, fixture_html, monkeypatch):
     assert revision.short_description is None
     assert revision.llm_enriched is False
     assert revision.article is not None
+    assert revision.taxon_group == "dinosaur"
+    assert revision.source_category == "Category:Dinosaur_genera"
     assert summary.counters.types_added == 1
 
 
@@ -715,3 +717,128 @@ def test_sync_dinos_skips_category_listing(session: Session, fixture_html, monke
     ).first()
     assert row is not None
     assert row.name == "Giganotosaurus"
+    assert row.taxon_group == "dinosaur"
+    assert row.source_category is None
+
+
+def test_sync_category_requires_one_group(session: Session):
+    with pytest.raises(ValueError, match="--group"):
+        sync_dinosaurs(session, category="Category:Custom")
+
+
+def test_sync_insert_stamps_member_group(session: Session, fixture_html, monkeypatch):
+    client = MagicMock()
+    client.page_with_html.return_value = {"html": fixture_html}
+    monkeypatch.setattr(
+        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        lambda *_args, **_kwargs: _sync_batches(
+            CategoryMember(
+                page_id=99,
+                title="Mammut",
+                taxon_group="mammal",
+                source_category="Category:Prehistoric mammal genera",
+            ),
+            category="Category:Prehistoric mammal genera",
+        ),
+    )
+    monkeypatch.setattr(
+        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        lambda *_args, **_kwargs: _metadata(page_id=99, title="Mammut"),
+    )
+    monkeypatch.setattr(
+        "app.services.wikipedia_service.sync.parse_article_html",
+        lambda html: _parsed(html),
+    )
+
+    sync_dinosaurs(session, client=client, groups=["mammal"])
+    row = session.exec(select(DinosaurType).where(DinosaurType.wikipedia_page_id == 99)).first()
+    assert row is not None
+    assert row.taxon_group == "mammal"
+    assert row.source_category == "Category:Prehistoric mammal genera"
+
+
+def test_sync_keeps_earlier_group_on_later_category(session: Session, fixture_html, monkeypatch):
+    existing = seed_dinosaur_type(
+        session,
+        name="Archaeopteryx",
+        wikipedia_page_id=88,
+        cladogram={"kingdom": "Animalia"},
+        article="<p>old</p>",
+        article_date=datetime(2020, 1, 1, tzinfo=timezone.utc),
+        taxon_group="dinosaur",
+        source_category="Category:Dinosaur genera",
+    )
+    client = MagicMock()
+    client.page_with_html.return_value = {"html": fixture_html}
+    monkeypatch.setattr(
+        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        lambda *_args, **_kwargs: _sync_batches(
+            CategoryMember(
+                page_id=88,
+                title="Archaeopteryx",
+                taxon_group="mammal",
+                source_category="Category:Prehistoric mammal genera",
+            ),
+            category="Category:Prehistoric mammal genera",
+        ),
+    )
+    monkeypatch.setattr(
+        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        lambda *_args, **_kwargs: _metadata(
+            page_id=88,
+            title="Archaeopteryx",
+            ts=datetime(2026, 7, 8, tzinfo=timezone.utc),
+        ),
+    )
+    monkeypatch.setattr(
+        "app.services.wikipedia_service.sync.parse_article_html",
+        lambda html: _parsed(html),
+    )
+
+    sync_dinosaurs(session, client=client, groups=["mammal"])
+    session.refresh(existing)
+    assert existing.taxon_group == "dinosaur"
+    assert existing.source_category == "Category:Prehistoric mammal genera"
+
+
+def test_sync_earlier_group_claims_existing_row(session: Session, fixture_html, monkeypatch):
+    existing = seed_dinosaur_type(
+        session,
+        name="Archaeopteryx",
+        wikipedia_page_id=89,
+        cladogram={"kingdom": "Animalia"},
+        article="<p>old</p>",
+        article_date=datetime(2020, 1, 1, tzinfo=timezone.utc),
+        taxon_group="mammal",
+        source_category="Category:Prehistoric mammal genera",
+    )
+    client = MagicMock()
+    client.page_with_html.return_value = {"html": fixture_html}
+    monkeypatch.setattr(
+        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        lambda *_args, **_kwargs: _sync_batches(
+            CategoryMember(
+                page_id=89,
+                title="Archaeopteryx",
+                taxon_group="dinosaur",
+                source_category="Category:Dinosaur genera",
+            ),
+        ),
+    )
+    monkeypatch.setattr(
+        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        lambda *_args, **_kwargs: _metadata(
+            page_id=89,
+            title="Archaeopteryx",
+            ts=datetime(2026, 7, 8, tzinfo=timezone.utc),
+        ),
+    )
+    monkeypatch.setattr(
+        "app.services.wikipedia_service.sync.parse_article_html",
+        lambda html: _parsed(html),
+    )
+
+    sync_dinosaurs(session, client=client, groups=["dinosaur"])
+    session.refresh(existing)
+    assert existing.taxon_group == "dinosaur"
+    assert existing.source_category == "Category:Dinosaur genera"

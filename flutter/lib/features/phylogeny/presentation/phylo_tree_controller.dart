@@ -72,7 +72,7 @@ class PhyloTreeController extends ChangeNotifier {
 
     try {
       final dinosaurs = await _fetchAllDinosaurs(filters);
-      final result = _builder.build(dinosaurs);
+      final result = _builder.build(dinosaurs, rootName: 'Dinosauria');
 
       final layout = FractalTreeLayout(
         baseLength: dinosaurs.length > 200 ? 70 : 86,
