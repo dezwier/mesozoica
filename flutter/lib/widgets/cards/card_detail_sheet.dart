@@ -57,7 +57,8 @@ class CardDetailSheet {
       },
       barrierDismissible: false,
       barrierLabel: barrierLabel,
-      // Scrim is painted by [ShellOverlayPanel] (same as catalog screens).
+      // Dim is painted by [MapScreen] as soon as the map goes inactive, so the
+      // card can fade in on top of an already dimmed map.
       barrierColor: Colors.transparent,
       transitionDuration: const Duration(milliseconds: 280),
       transitionBuilder: (context, animation, secondaryAnimation, child) {

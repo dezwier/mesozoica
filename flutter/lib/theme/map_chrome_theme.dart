@@ -50,6 +50,9 @@ abstract final class MapChromeTheme {
   /// Soft sandstone wash over the basemap (~15%).
   static const Color mapSandstoneWash = Color.fromARGB(61, 210, 180, 140);
 
+  /// Dim over the live map while cards or catalogs are open (~80% black).
+  static const Color mapScrim = Color(0xCC000000);
+
   /// Muted gold for chrome labels (nav, inactive toggle).
   static const Color mutedGold = Color(0xFFC4B8A4);
   static const Color hudGold = Color(0xFFD4C8B4);

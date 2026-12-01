@@ -34,6 +34,7 @@ import '../../services/auth_service.dart';
 import '../../services/location_service.dart';
 import '../../services/site_service.dart';
 import '../../shell/map_chrome_insets.dart';
+import '../../theme/map_chrome_theme.dart';
 import '../../shell/map_top_chrome.dart';
 import '../../widgets/common/chrome_fab.dart';
 import '../../widgets/dino/dinosaur_filter_fab.dart';
@@ -78,7 +79,8 @@ class MapScreen extends StatefulWidget {
   final bool highPrecisionGps;
 
   /// Pause heading / follow / high-rate GPS without tearing down Mapbox markers
-  /// (field assistant). Unlike [isActive]=false, does not call reduceMemoryUse.
+  /// (field assistant). Unlike [isActive]=false, leaves map overlays up and
+  /// does not dim the map.
   final bool freezeMotion;
 
   @override
@@ -86,10 +88,24 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen>
-    with _MapScreenCameraMixin, _MapScreenFieldOpsMixin {
+    with
+        WidgetsBindingObserver,
+        _MapScreenCameraMixin,
+        _MapScreenFieldOpsMixin {
+  /// Mapbox's native view clears to white when the app is backgrounded, and
+  /// on iOS that view is composited above the Flutter dim and cards until the
+  /// next frame. Drop it as soon as we leave, and keep it dropped until the
+  /// cards close, so resume shows the dim with the cards still on top.
+  bool _suppressPlatformMap = false;
+
+  /// Cover a freshly recreated map until it has painted, so closing the cards
+  /// does not flash the blank style.
+  bool _coverUntilPainted = false;
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _activateIfNeeded();
     if (!MapConfig.hasMapboxAccessToken) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -106,6 +122,10 @@ class _MapScreenState extends State<MapScreen>
   @override
   void didUpdateWidget(covariant MapScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.isActive && _suppressPlatformMap) {
+      _suppressPlatformMap = false;
+      _coverUntilPainted = true;
+    }
     // Parent rebuilds (shell setState, auth, splash) recreate MapScreen; only
     // react when map foreground / GPS preference actually changes — otherwise
     // startTracking would refetch /api/.../sessions/active on every notify.
@@ -117,7 +137,17 @@ class _MapScreenState extends State<MapScreen>
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!mounted || state == AppLifecycleState.resumed) return;
+    // Stay suppressed across resume. Putting Mapbox back while the cards are
+    // up is what paints the bright white map over them.
+    if (widget.isActive || _suppressPlatformMap) return;
+    setState(() => _suppressPlatformMap = true);
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _disposeFieldOpsMixin();
     _disposeCameraMixin();
     super.dispose();
@@ -243,71 +273,89 @@ class _MapScreenState extends State<MapScreen>
               )
             else
               Positioned.fill(
-                child: TickerMode(
-                  enabled: widget.isActive,
-                  child: MapboxFieldMap(
-                    camera: _mapboxCamera,
-                    rotateWithHeading: aerialDrawMode || widget.freezeMotion
-                        ? false
-                        : _rotateMap,
-                    mapActive: widget.isActive,
-                    sites: mapData.filteredGeoSites,
-                    selectedSite: mapData.selectedSite,
-                    markerDatasetKey: mapData.mapMarkerDatasetKey(
-                      isFieldMode: isFieldMode,
-                    ),
-                    currentLocation: locationService.currentLocation,
-                    locationListenable: locationService.locationListenable,
-                    headingDeg: locationService.headingDeg,
-                    headingListenable: locationService.headingListenable,
-                    followUser: aerialDrawMode || widget.freezeMotion
-                        ? false
-                        : (_followUser || _rotateMap),
-                    initialCenter: startCenter,
-                    initialZoom: _zoomLevel,
-                    basemapTheme: basemapTheme,
-                    brightness: mapBrightness,
-                    avatarImageUrl: avatarUrl.isEmpty ? null : avatarUrl,
-                    rotateCardCount: _rotateCardCount,
-                    aerialRecon: aerialRecon,
-                    orbitSurvey: orbitSurvey,
-                    formationMap: formationMap,
-                    disguisedSiteId: disguise.isActive
-                        ? disguise.coveredSiteId
-                        : null,
-                    showAerialReconOverlays: isFieldMode,
-                    showPastAerialRoutes: mapData.filters.showPastAerialRoutes,
-                    onSiteTap: aerialDrawMode ? (_) {} : _onSiteTap,
-                    onFollowCancelled: () {
-                      // Rotate mode is always locked to the user.
-                      if (_rotateMap) return;
-                      if (_followUser || _followAerialScout) {
-                        setState(() {
-                          _followUser = false;
-                          _followAerialScout = false;
-                          _aerialFocusAnimating = false;
-                        });
-                        // Guidance sessions keep running until Stop / expiry.
-                      }
-                    },
-                    onRotatePinchZoomOut: _exitToNorthFixedCentered,
-                    onLocationPuckTap: aerialDrawMode
-                        ? () {}
-                        : _enterRotationMode,
-                    onZoomChanged: _onMapboxZoomChanged,
-                    onReadyChanged: (ready) {
-                      if (!mounted) return;
-                      setState(() => _mapboxReady = ready);
-                      if (ready) {
-                        _consumePendingFocus();
-                        _consumePendingAerialFocus();
-                        _consumePendingDrawCamera();
-                        _setInitialCamera(locationService: locationService);
-                        _dismissSplash();
-                      }
-                    },
-                    onError: _onMapboxError,
-                  ),
+                child: _suppressPlatformMap
+                    ? const ColoredBox(color: Color(0xFF141210))
+                    : TickerMode(
+                        enabled: widget.isActive,
+                        child: MapboxFieldMap(
+                          camera: _mapboxCamera,
+                          rotateWithHeading:
+                              aerialDrawMode || widget.freezeMotion
+                              ? false
+                              : _rotateMap,
+                          mapActive: widget.isActive,
+                          sites: mapData.filteredGeoSites,
+                          selectedSite: mapData.selectedSite,
+                          markerDatasetKey: mapData.mapMarkerDatasetKey(
+                            isFieldMode: isFieldMode,
+                          ),
+                          currentLocation: locationService.currentLocation,
+                          locationListenable:
+                              locationService.locationListenable,
+                          headingDeg: locationService.headingDeg,
+                          headingListenable: locationService.headingListenable,
+                          followUser: aerialDrawMode || widget.freezeMotion
+                              ? false
+                              : (_followUser || _rotateMap),
+                          initialCenter: startCenter,
+                          initialZoom: _zoomLevel,
+                          basemapTheme: basemapTheme,
+                          brightness: mapBrightness,
+                          avatarImageUrl: avatarUrl.isEmpty ? null : avatarUrl,
+                          rotateCardCount: _rotateCardCount,
+                          aerialRecon: aerialRecon,
+                          orbitSurvey: orbitSurvey,
+                          formationMap: formationMap,
+                          disguisedSiteId: disguise.isActive
+                              ? disguise.coveredSiteId
+                              : null,
+                          showAerialReconOverlays: isFieldMode,
+                          showPastAerialRoutes:
+                              mapData.filters.showPastAerialRoutes,
+                          onSiteTap: aerialDrawMode ? (_) {} : _onSiteTap,
+                          onFollowCancelled: () {
+                            // Rotate mode is always locked to the user.
+                            if (_rotateMap) return;
+                            if (_followUser || _followAerialScout) {
+                              setState(() {
+                                _followUser = false;
+                                _followAerialScout = false;
+                                _aerialFocusAnimating = false;
+                              });
+                              // Guidance sessions keep running until Stop / expiry.
+                            }
+                          },
+                          onRotatePinchZoomOut: _exitToNorthFixedCentered,
+                          onLocationPuckTap: aerialDrawMode
+                              ? () {}
+                              : _enterRotationMode,
+                          onZoomChanged: _onMapboxZoomChanged,
+                          onReadyChanged: (ready) {
+                            if (!mounted) return;
+                            setState(() {
+                              _mapboxReady = ready;
+                              if (ready) _coverUntilPainted = false;
+                            });
+                            if (ready) {
+                              _consumePendingFocus();
+                              _consumePendingAerialFocus();
+                              _consumePendingDrawCamera();
+                              _setInitialCamera(
+                                locationService: locationService,
+                              );
+                              _dismissSplash();
+                            }
+                          },
+                          onError: _onMapboxError,
+                        ),
+                      ),
+              ),
+            // Dim while the map is only a backdrop, and while a map that was
+            // removed for an app switch is painting again.
+            if (!widget.isActive || _coverUntilPainted)
+              const Positioned.fill(
+                child: IgnorePointer(
+                  child: ColoredBox(color: MapChromeTheme.mapScrim),
                 ),
               ),
             // Fade under tool HUDs so chips can slide over the scrim.
