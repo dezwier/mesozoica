@@ -855,12 +855,14 @@ class _MapboxFieldMapState extends State<MapboxFieldMap>
     _scheduleAnnotationSync();
   }
 
-  /// Freeze Mapbox rendering work while shell screens are open (scrim backdrop
-  /// keeps the last frame), then restore when the map is active again.
+  /// Freeze Mapbox overlay work while shell screens are open, then restore
+  /// when the map is active again.
   ///
   /// Hides site / aerial / formation / rotate overlays, cancels FollowPuck
-  /// tracking, and disables the location puck — the main GPU drains when the
-  /// map is only a dimmed backdrop.
+  /// tracking, and disables the location puck. The last rendered frame stays
+  /// so the dim scrim still has a map under it. [MapboxMap.reduceMemoryUse]
+  /// is intentionally not called: it drops that frame, and returning from
+  /// another app then shows a blank white map before the cards paint again.
   Future<void> _setMapOverlaysVisible(bool visible) async {
     if (!visible) {
       _followPuckReassertTimer?.cancel();
@@ -885,7 +887,6 @@ class _MapboxFieldMapState extends State<MapboxFieldMap>
           map.location.updateSettings(
             LocationComponentSettings(enabled: false),
           ),
-        if (map != null) map.reduceMemoryUse(),
       ]);
       return;
     }

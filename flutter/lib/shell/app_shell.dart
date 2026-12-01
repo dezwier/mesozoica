@@ -1001,8 +1001,8 @@ class _AppShellState extends State<AppShell>
                 children: [
                   MapScreen(
                     // Keep Mapbox active while the field assistant is open so
-                    // site-marker images stay in cache (full freeze tears them
-                    // down via reduceMemoryUse / overlay clear).
+                    // site-marker images stay in cache (a full freeze clears
+                    // those overlays).
                     isActive: !_anyOverlayOpen && !_cardDetailOpen,
                     // Soft-freeze heading/follow/GPS while assistant is open.
                     freezeMotion: _assistantOpen,

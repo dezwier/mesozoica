@@ -11,8 +11,10 @@ export 'shell_overlay_scope.dart';
 ///
 /// Dismissal sits in the bottom chrome row (optionally after leading actions).
 ///
-/// When [opaque] is false, the map stays visible under a dim scrim (catalog /
-/// Tools). Profile keeps the opaque scaffold fill.
+/// When [opaque] is false, the map stays visible. The map screen paints the
+/// dim veil while it is inactive, so this panel does not add a second one
+/// (that veil would fade in with the cards). Profile keeps the opaque
+/// scaffold fill.
 class ShellOverlayPanel extends StatelessWidget {
   const ShellOverlayPanel({
     super.key,
@@ -26,7 +28,7 @@ class ShellOverlayPanel extends StatelessWidget {
   final Widget child;
 
   /// When true, fills with [ThemeData.scaffoldBackgroundColor]. When false,
-  /// uses a translucent black scrim so the map shows through.
+  /// the panel is transparent and the map's own scrim dims the backdrop.
   final bool opaque;
 
   /// When false, the child owns the bottom dismiss control (catalog screens).
@@ -52,10 +54,6 @@ class ShellOverlayPanel extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (!opaque)
-              const Positioned.fill(
-                child: ColoredBox(color: Color(0xCC000000)), // ~black80
-              ),
             SafeArea(bottom: false, child: child),
             if (showDismiss)
               OverlayBottomChrome(
