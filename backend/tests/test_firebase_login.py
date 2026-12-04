@@ -91,3 +91,17 @@ def test_removed_legacy_routes_are_gone(client: TestClient):
         ("delete", "/api/v1/auth/delete-account"),
     ]:
         assert getattr(client, method)(path).status_code in (404, 405), path
+
+
+def test_make_admin_row_is_claimed_on_first_sign_in(client: TestClient, session: Session, claims):
+    from scripts.make_admin import make_admin
+
+    user, created = make_admin(session, "Boss@Example.com")
+    assert created and user.is_admin and user.firebase_uid is None
+    again, created_again = make_admin(session, "boss@example.com")
+    assert again.id == user.id and not created_again
+
+    _set(claims, "uid-boss", "boss@example.com")
+    body = client.post(URL, json={"id_token": "t"}).json()
+    assert body["user"]["id"] == user.id
+    assert body["user"]["is_admin"] is True
