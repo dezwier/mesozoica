@@ -40,7 +40,7 @@ def run_enrich_job(
 def _require_openai_key_in_production() -> None:
     env = os.getenv("ENVIRONMENT", "production").strip().lower()
     is_production = env not in ("development", "dev", "local")
-    if is_production and not settings.resolved_openai_api_key.strip():
+    if is_production and not settings.openai_api_key.strip():
         raise RuntimeError(
             "OPENAI_API_KEY environment variable is required in production "
             "for fossil LLM enrichment."

@@ -168,6 +168,7 @@ def ask_question(
         application_context=application_context,
         instructions=instructions,
         config=cfg,
+        on_usage=lambda usage: _record_usage(usage, model=cfg.chat_deployment),
     )
     records = [retrieved_chunk_record(chunk) for chunk in chunks]
     return AskResponse(
@@ -177,3 +178,21 @@ def ask_question(
             cited_ids=list(answer.source_chunk_ids),
         ),
     )
+
+
+def _record_usage(usage, *, model: str) -> None:
+    """The assistant's answer in lfd_llm_usage, like every other OpenAI call."""
+    from lfd_llm import Usage, cost_usd
+
+    from app.core.llm import get_llm
+
+    details = usage.get("input_token_details") or {}
+    row = Usage(
+        feature="assistant",
+        model=model,
+        input_tokens=int(usage.get("input_tokens") or 0),
+        cached_tokens=int(details.get("cache_read") or 0),
+        output_tokens=int(usage.get("output_tokens") or 0),
+    )
+    cost_usd(row)
+    get_llm().store.record(row)

@@ -1,4 +1,4 @@
-"""Tool card image generation (Imagen)."""
+"""Tool card image generation (OpenAI)."""
 
 from app.features.media.infrastructure.image_generation.batch_types import (
     GenerateCounters,

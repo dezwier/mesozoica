@@ -72,9 +72,9 @@ Pure structural changes should yield no migration. `app/model_registry.py` is th
 The Railway cron service wakes hourly; `backend/app/crons/crons.yaml` determines which named jobs are due in UTC. Entry points dispatch into feature-owned application/jobs code. Major families include:
 
 - game-config seed/publish support;
-- Wikipedia dinosaur sync and Gemini enrichment;
+- Wikipedia dinosaur sync and OpenAI enrichment;
 - disabled/manual Wikipedia and OpenAlex RAG acquisition, Azure indexing, status, and quiz preview;
-- PBDB fossil sync and Gemini enrichment;
+- PBDB fossil sync and OpenAI enrichment;
 - site, site-type, and tool catalog synchronization;
 - weather synchronization;
 - curated image generation;
@@ -113,11 +113,11 @@ A working static URL does not prove the catalog/version API can authenticate.
 | --- | --- | --- |
 | Wikipedia/MediaWiki | dinosaur source snapshots and revisions | job logs/thresholds; resumable sync |
 | OpenAlex | abstract-bearing paper metadata for RAG snapshots | per-dinosaur/source checkpoint and retry |
-| Azure OpenAI | RAG embeddings and structured quiz generation | changed-only embedding; validated output |
+| OpenAI | RAG embeddings and structured quiz generation | changed-only embedding; validated output |
 | Azure AI Search | generic hybrid/semantic knowledge retrieval | explicit schema validation; no automatic recreation |
 | Microsoft Foundry | optional cloud RAG evaluation | Entra ID/RBAC; evaluation/run IDs retained by caller |
 | PBDB | fossil occurrence data | resumable batches and validation |
-| Gemini | enrichment and image generation | bounded batches, failure thresholds, dry-run where supported |
+| OpenAI | enrichment and image generation | bounded batches, failure thresholds, dry-run where supported |
 | Firebase | identity verification and push delivery | auth failures block protected calls; push is best effort |
 | Weather provider | cell weather/forecast | persisted data and scheduled refresh |
 | Reverse geocoding | site geographic labels | application fallback behavior |

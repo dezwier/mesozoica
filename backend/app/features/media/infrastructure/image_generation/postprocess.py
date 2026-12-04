@@ -1,4 +1,4 @@
-"""Post-process Imagen output to 3:4 portrait PNG."""
+"""Post-process generated image output to 3:4 portrait PNG."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ def resize_portrait_cap(img: PILImage.Image) -> PILImage.Image:
 
 
 def process_image_bytes(image_bytes: bytes) -> bytes:
-    """Normalize Imagen bytes to 3:4 portrait PNG."""
+    """Normalize generated image bytes to 3:4 portrait PNG."""
     img = PILImage.open(io.BytesIO(image_bytes))
     img = ImageOps.exif_transpose(img)
     if img.mode != "RGB":

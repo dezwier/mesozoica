@@ -68,7 +68,7 @@ def test_enrich_writes_fields_and_sets_flag(session: Session):
     assert revision.short_description is not None
 
 
-def test_enrich_disables_gemini_thinking(session: Session):
+def test_enrich_tags_llm_feature(session: Session):
     seed_dinosaur_type(
         session,
         name="Tyrannosaurus",
@@ -84,8 +84,7 @@ def test_enrich_disables_gemini_thinking(session: Session):
         enrich_dinosaurs(session, dry_run=False)
 
     mock_api.assert_called_once()
-    assert mock_api.call_args.kwargs["thinking_budget"] == 0
-    assert mock_api.call_args.kwargs["max_output_tokens"] == 4096
+    assert mock_api.call_args.kwargs["feature"] == "dinosaur_enrichment"
 
 
 def test_enrich_skips_already_enriched(session: Session):
@@ -262,7 +261,7 @@ def test_enrich_exit_code_threshold():
 def test_enrich_requires_api_key(monkeypatch, session: Session):
     monkeypatch.setattr(
         "app.features.ingestion.application.dinosaur_enrichment.sync.settings",
-        type("S", (), {"resolved_openai_api_key": ""})(),
+        type("S", (), {"openai_api_key": ""})(),
     )
     with pytest.raises(RuntimeError, match="OPENAI_API_KEY"):
         enrich_dinosaurs(session)

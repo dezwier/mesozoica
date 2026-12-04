@@ -12,16 +12,16 @@ Image **generation** writes local PNGs to repo folders; **image sync** (`make sy
 |----|----------------|-------------|
 | `dinosaur_knowledge` | daily 01:00 UTC (disabled) | Acquire Wikipedia/OpenAlex snapshots and index them into Azure AI Search for all dinosaurs |
 | `dinosaur_wiki_sync` | `0 3 * * 0` (Sun 03:00) | Sync enabled catalog groups from [`catalog_sources.yaml`](../features/ingestion/catalog_sources.yaml) into `dinosaur_type` |
-| `dinosaur_llm_enrich` | `0 4 * * 0` (Sun 04:00) | LLM enrichment (Gemini) for dinosaurs |
+| `dinosaur_llm_enrich` | `0 4 * * 0` (Sun 04:00) | LLM enrichment (OpenAI) for dinosaurs |
 | `fossil_pbdb_sync` | `0 5 * * 0` (Sun 05:00) | Sync fossil occurrences from PBDB |
-| `fossil_llm_enrich` | `0 6 * * 0` (Sun 06:00) | LLM enrichment (Gemini) for fossil occurrences |
-| `dinosaur_image_generate` | `0 6 * * 0` (Sun 06:00) | Generate dinosaur card images via Gemini Imagen |
-| `fossil_image_generate` | `0 7 * * 0` (Sun 07:00) | Generate fossil card images via Gemini Imagen |
-| `site_type_image_generate` | `0 8 * * 0` (Sun 08:00) | Generate site-type card images via Gemini Imagen |
+| `fossil_llm_enrich` | `0 6 * * 0` (Sun 06:00) | LLM enrichment (OpenAI) for fossil occurrences |
+| `dinosaur_image_generate` | `0 6 * * 0` (Sun 06:00) | Generate dinosaur card images via OpenAI |
+| `fossil_image_generate` | `0 7 * * 0` (Sun 07:00) | Generate fossil card images via OpenAI |
+| `site_type_image_generate` | `0 8 * * 0` (Sun 08:00) | Generate site-type card images via OpenAI |
 | `site_sync` | `0 9 * * 0` (Sun 09:00) | Rebuild `site` derived table and link `fossil.site_id` |
 | `site_type_sync` | `30 9 * * 0` (Sun 09:30) | Upsert `site_type` rows and assign `site.site_type_id` (no deletes) |
 | `tool_sync` | `0 10 * * 0` (Sun 10:00) | Upsert tool catalog from [`backend/data/tools.json`](../../data/tools.json) |
-| `tool_image_generate` | `30 10 * * 0` (Sun 10:30) | Generate tool card images via Gemini Imagen |
+| `tool_image_generate` | `30 10 * * 0` (Sun 10:30) | Generate tool card images via OpenAI |
 | `weather_sync` | `*/15 * * * *` | Upsert Open-Meteo 15-minute past+forecast into `weather` for active cells |
 
 All jobs are `enabled: false` in `crons.yaml` — enable individually in YAML, via `CRON_<JOB_ID>_ENABLED`, or run manually with `--job`.
@@ -159,7 +159,7 @@ RAILWAY_RUN=1 railway run python -m app.crons.runner --job tool_image_generate -
 | `--version NAME` | **Required** for all four image generate jobs: named folder (e.g. `Original`, `Summer 26`) |
 | `--tools NAME …` | `tool_sync` / `tool_image_generate`: limit to specific branded tool names |
 | `--prune` | `tool_sync`: delete DB tool rows whose `name` is no longer in `tools.json` |
-| `--dry-run` | `dinosaur_knowledge`: list selected work without external writes; image generation: list candidates without calling Imagen or writing files; `site_sync` / `site_type_sync` / `tool_sync`: compute without DB writes |
+| `--dry-run` | `dinosaur_knowledge`: list selected work without external writes; image generation: list candidates without calling OpenAI or writing files; `site_sync` / `site_type_sync` / `tool_sync`: compute without DB writes |
 
 ### Dinosaur knowledge workflow
 

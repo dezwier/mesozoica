@@ -1,4 +1,4 @@
-"""Dinosaur card image generation (Imagen)."""
+"""Dinosaur card image generation (OpenAI)."""
 
 from app.features.media.application.dinosaur_generation.generate import (
     generate_dinosaur_images,

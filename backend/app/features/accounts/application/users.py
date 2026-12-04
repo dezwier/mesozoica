@@ -147,6 +147,9 @@ def delete_user_account(session: Session, user: User) -> None:
     from app.features.accounts.application.user_images import delete_user_image_file
 
     delete_firebase_user(user.firebase_uid)
+    from app.core.llm import get_llm
+
+    get_llm().store.forget_user(user.id)  # AI cost rows stay, without the user
     image_url = user.image_url
     delete_user_data(session, user)
     session.exec(delete(UserDeviceToken).where(col(UserDeviceToken.user_id) == user.id))

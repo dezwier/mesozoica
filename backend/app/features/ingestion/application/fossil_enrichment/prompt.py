@@ -1,4 +1,4 @@
-"""Build Gemini prompts for fossil enrichment."""
+"""Build LLM prompts for fossil enrichment."""
 
 from __future__ import annotations
 
@@ -87,7 +87,7 @@ def build_enrichment_prompt(
     period: str | None = None,
     short_description: str | None = None,
 ) -> tuple[str, str]:
-    """Return (system_instruction, user_prompt) for Gemini."""
+    """Return (system_instruction, user_prompt) for the LLM."""
     payload = fossil_to_enrichment_prompt_dict(fossil, dinosaur_name=dinosaur.name)
     payload["dinosaur_period"] = period
     payload["dinosaur_short_description"] = short_description

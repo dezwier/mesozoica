@@ -32,7 +32,7 @@ ensure_index  →  sync_embedded_chunks   (or ad-hoc sync_documents)
 embed_query  →  retrieve_chunks  →  prompt_rag / generate_quiz
 ```
 
-Config comes from the environment via `AiConfig()` (Azure OpenAI, Azure Search,
+Config comes from the environment via `AiConfig()` (OpenAI, Azure Search,
 chunk sizes, etc.).
 
 ---

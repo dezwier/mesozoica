@@ -1,4 +1,4 @@
-"""Site-type card image generation (Imagen)."""
+"""Site-type card image generation (OpenAI)."""
 
 from app.features.media.infrastructure.image_generation.batch_types import (
     GenerateCounters,

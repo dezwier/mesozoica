@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, TypeVar
 
 from langchain_core.prompts import ChatPromptTemplate
@@ -43,12 +43,17 @@ def prompt_rag(
     instructions: str = "Answer using only the supplied evidence.",
     trace_config: RunnableConfig | None = None,
     config: AiConfig,
+    on_usage: Callable[[Mapping[str, Any]], None] | None = None,
 ) -> OutputT:
-    """Prompt Azure OpenAI and return one strictly validated Pydantic value."""
+    """Prompt OpenAI and return one strictly validated Pydantic value.
+
+    `on_usage` gets LangChain's usage_metadata (input_tokens, output_tokens,
+    input_token_details) once the model has answered, even if parsing fails.
+    """
     if not config.chat_deployment.strip():
         from mesozoica_ai.common.errors import ConfigurationError
 
-        raise ConfigurationError("AZURE_OPENAI_CHAT_DEPLOYMENT must not be blank")
+        raise ConfigurationError("OPENAI_MODEL must not be blank")
     if config.max_completion_tokens + config.prompt_safety_margin >= config.max_prompt_tokens:
         from mesozoica_ai.common.errors import ConfigurationError
 
@@ -77,11 +82,13 @@ def prompt_rag(
         application_context=application_json,
         output_schema=output_schema,
     )
+    reasoning = config.chat_deployment.lower().startswith(("gpt-5", "o1", "o3", "o4"))
     llm = ChatOpenAI(
         model=config.chat_deployment,
         base_url=config.openai_v1_base_url,
         api_key=config.openai_api_key.get_secret_value(),
-        temperature=0,
+        # Reasoning models only take the default temperature.
+        **({} if reasoning else {"temperature": 0}),
         max_tokens=config.max_completion_tokens,
     )
     prompt = ChatPromptTemplate.from_messages(
@@ -99,6 +106,10 @@ def prompt_rag(
         },
         config=trace_config,
     )
+    raw = result.get("raw") if isinstance(result, dict) else None
+    usage = getattr(raw, "usage_metadata", None) or {}
+    if on_usage is not None and usage:
+        on_usage(usage)
     parsed = result.get("parsed") if isinstance(result, dict) else result
     parsing_error = result.get("parsing_error") if isinstance(result, dict) else None
     if parsing_error is not None:
@@ -110,8 +121,6 @@ def prompt_rag(
         raise StructuredOutputError("Model output failed Pydantic validation") from exc
     if isinstance(parsed, CitedOutput):
         parsed = _coerce_citations(parsed, diagnostics.included_evidence_ids)
-    raw = result.get("raw") if isinstance(result, dict) else None
-    usage = getattr(raw, "usage_metadata", None) or {}
     logger.info("rag.generate", extra={"rag": {
         "duration_ms": (time.perf_counter() - started) * 1000,
         "evidence_count": len(diagnostics.included_evidence_ids),

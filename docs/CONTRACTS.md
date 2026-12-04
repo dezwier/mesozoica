@@ -101,7 +101,7 @@ complete several events; existing response fields and paths remain stable.
 
 Cron and worker contracts include schedule interpretation, job names/CLI flags, idempotency, resume/overwrite semantics, batching, retry behavior, queue states, transaction boundaries, logs used in operations, and protection against accidental local production runs.
 
-External providers—Wikipedia, PBDB, Gemini, Firebase, geocoding, weather, filesystem/volume, and coordinate masks—must remain behind feature-owned interfaces or infrastructure adapters so tests can use deterministic fakes.
+External providers—Wikipedia, PBDB, OpenAI, Firebase, geocoding, weather, filesystem/volume, and coordinate masks—must remain behind feature-owned interfaces or infrastructure adapters so tests can use deterministic fakes.
 
 ## Media
 

@@ -12,6 +12,7 @@ EXPECTED_TABLES = {
     "dinosaur",
     "dinosaur_type",
     "field_ensure_job",
+    "lfd_llm_usage",
     "field_survey_job",
     "fossil",
     "game_config_release",
@@ -52,4 +53,4 @@ def test_sqlmodel_table_and_column_metadata_fingerprint() -> None:
     fingerprint = hashlib.sha256(
         json.dumps(payload, sort_keys=True).encode()
     ).hexdigest()
-    assert fingerprint == "197c4c34f3a67b9bf274d43b05b5433931d6f61b66495656da1ebd183c172ee1"
+    assert fingerprint == "dadad63d97cca6f8b63ab0f32cb7b2ed3998d0af3b1218fda85850dc7f303b22"

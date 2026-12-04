@@ -26,7 +26,6 @@ logger = logging.getLogger("dinosaur_enrich")
 
 # Small JSON payload; thinking_budget kept for call-site compat (ignored by OpenAI)
 # by internal reasoning (which caused truncated JSON at the old 2048 cap).
-_DINOSAUR_ENRICH_MAX_OUTPUT_TOKENS = 4096
 
 _LLM_FIELDS = (
     DinosaurType.length,
@@ -168,8 +167,8 @@ def enrich_dinosaurs(
     dinos: list[str] | None = None,
 ) -> EnrichSummary:
     """Enrich dinosaur types via OpenAI API."""
-    if not settings.resolved_openai_api_key:
-        raise RuntimeError("OPENAI_API_KEY (or AZURE_OPENAI_API_KEY) is required for dinosaur enrichment")
+    if not settings.openai_api_key.strip():
+        raise RuntimeError("OPENAI_API_KEY is required for dinosaur enrichment")
 
     cap = max_records if max_records is not None else settings.dinosaur_enrich_max_records
     delay_s = settings.dinosaur_enrich_request_delay_ms / 1000.0
@@ -215,10 +214,7 @@ def enrich_dinosaurs(
             raw, _usage = call_openai_api(
                 user_prompt,
                 system_instruction=system_instruction,
-                response_mime_type_json=True,
-                max_output_tokens=_DINOSAUR_ENRICH_MAX_OUTPUT_TOKENS,
-                thinking_budget=0,
-                timeout_seconds=120,
+                feature="dinosaur_enrichment",
                 log_context=f"{dino_type.name}#{dino_type.id}",
             )
 

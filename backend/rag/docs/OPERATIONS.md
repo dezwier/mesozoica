@@ -6,7 +6,7 @@ Core Azure access uses API keys by product decision. Store all keys as Railway s
 
 - `AZURE_SEARCH_ADMIN_KEY` can create indexes and write/delete documents. Restrict it to indexing jobs.
 - `AZURE_SEARCH_QUERY_KEY` is read-only and should be used by retrieval services.
-- `AZURE_OPENAI_API_KEY` calls embedding and chat deployments.
+- `OPENAI_API_KEY` (the studio's one OpenAI key) calls the embedding and chat models on public OpenAI.
 - Foundry cloud evaluation separately uses `DefaultAzureCredential` and RBAC.
 
 Rotate one credential at a time: add/activate the replacement, update the secret, restart consumers, verify, then revoke the old key. Key Vault-backed secret references avoid copying values into deployment configuration.

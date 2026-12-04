@@ -1,4 +1,4 @@
-"""Tests for Imagen prompt builders and text helpers."""
+"""Tests for image prompt builders and text helpers."""
 
 from __future__ import annotations
 

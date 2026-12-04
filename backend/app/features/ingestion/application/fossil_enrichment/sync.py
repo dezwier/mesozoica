@@ -28,7 +28,6 @@ from app.features.ingestion.infrastructure.llm.client import call_openai_api
 
 logger = logging.getLogger("fossil_enrich")
 
-_FOSSIL_ENRICH_MAX_OUTPUT_TOKENS = 4096
 
 # Re-export for callers/tests that import from this module.
 __all__ = [
@@ -140,8 +139,8 @@ def enrich_fossils(
     dinos: list[str] | None = None,
 ) -> EnrichSummary:
     """Enrich fossil occurrence records via OpenAI API."""
-    if not settings.resolved_openai_api_key:
-        raise RuntimeError("OPENAI_API_KEY (or AZURE_OPENAI_API_KEY) is required for fossil enrichment")
+    if not settings.openai_api_key.strip():
+        raise RuntimeError("OPENAI_API_KEY is required for fossil enrichment")
 
     cap = max_records if max_records is not None else settings.fossil_enrich_max_records
     delay_s = settings.fossil_enrich_request_delay_ms / 1000.0
@@ -186,10 +185,7 @@ def enrich_fossils(
             raw, _usage = call_openai_api(
                 user_prompt,
                 system_instruction=system_instruction,
-                response_mime_type_json=True,
-                max_output_tokens=_FOSSIL_ENRICH_MAX_OUTPUT_TOKENS,
-                thinking_budget=0,
-                timeout_seconds=120,
+                feature="fossil_enrichment",
                 log_context=str(fossil.id),
             )
 

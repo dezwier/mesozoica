@@ -1,4 +1,4 @@
-"""Imagen prompt builders for dinosaur and fossil card images."""
+"""image prompt builders for dinosaur and fossil card images."""
 
 from __future__ import annotations
 
@@ -163,7 +163,7 @@ def build_dinosaur_image_prompt(
     *,
     template: str | None = None,
 ) -> str:
-    """Build Imagen prompt for a dinosaur genus card image."""
+    """Build image prompt for a dinosaur genus card image."""
     instructions = template if template and template.strip() else _DINOSAUR_INSTRUCTIONS
     return _with_portrait_framing(
         instructions.format(name=name.strip(), article=article_text.strip())
@@ -222,7 +222,7 @@ def build_fossil_image_prompt(
     dinosaur_name: str,
     template: str | None = None,
 ) -> str:
-    """Build Imagen prompt for a fossil occurrence card image."""
+    """Build image prompt for a fossil occurrence card image."""
     dinosaur = dinosaur_name.strip() or "dinosaur"
     spec_brief = build_fossil_preservation_brief(fossil_data)
     instructions = template if template and template.strip() else _FOSSIL_INSTRUCTIONS
@@ -250,7 +250,7 @@ def build_site_type_image_prompt(
     rock_type: str,
     template: str | None = None,
 ) -> str:
-    """Build Imagen prompt for a site-type card image (field outcrop by lithology + period)."""
+    """Build image prompt for a site-type card image (field outcrop by lithology + period)."""
     period_key = _normalize_key(period)
     period_context = _PERIOD_CONTEXT.get(
         period_key,
@@ -281,7 +281,7 @@ def build_tool_image_prompt(
     *,
     template: str | None = None,
 ) -> str:
-    """Build Imagen prompt for a tool catalog card image."""
+    """Build image prompt for a tool catalog card image."""
     name = str(tool_data.get("name", "")).strip()
     scientific_tool = str(tool_data.get("scientific_tool", "")).strip()
     record = json.dumps(tool_to_image_prompt_dict(tool_data), indent=2, ensure_ascii=False)

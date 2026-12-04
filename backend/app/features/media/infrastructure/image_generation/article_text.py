@@ -11,9 +11,9 @@ from app.core.config import settings
 
 def extract_article_text(html: str, *, max_chars: int | None = None) -> str:
     """
-    Strip Wikipedia HTML to lead paragraphs for Imagen prompts.
+    Strip Wikipedia HTML to lead paragraphs for image prompts.
 
-    Imagen prompts are capped at ~480 tokens; keep the excerpt short.
+    image prompts are capped at ~480 tokens; keep the excerpt short.
     """
     cap = (
         max_chars
