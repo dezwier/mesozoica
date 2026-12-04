@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
+from conftest import register_user
 from sqlmodel import Session, col, select
 
 from app.models.data_source import DATA_SOURCE_FIELD
@@ -31,7 +32,6 @@ def _make_user(session: Session, **kwargs) -> User:
     defaults = dict(
         username="explorer",
         email="explorer@example.com",
-        password=User.hash_password("secret"),
     )
     defaults.update(kwargs)
     user = User(**defaults)
@@ -399,17 +399,7 @@ def test_apply_site_exploration_update_monotonic_resume(session: Session) -> Non
 
 
 def _register_user(client: TestClient, username: str, email: str) -> dict:
-    response = client.post(
-        "/api/v1/auth/register",
-        json={
-            "username": username,
-            "email": email,
-            "password": "secret123",
-            "full_name": "Dr. Explore",
-        },
-    )
-    assert response.status_code == 201
-    return response.json()
+    return register_user(username, email)
 
 
 def test_patch_document_progress_api(

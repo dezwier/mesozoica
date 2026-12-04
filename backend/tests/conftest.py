@@ -78,3 +78,29 @@ def client():
 def session():
     with Session(engine) as db_session:
         yield db_session
+
+
+def register_user(username: str, email: str, full_name: str | None = "Dr. Rex") -> dict:
+    """Create a signed-in user directly (sign-up itself goes through Firebase).
+
+    Returns the same shape as POST /auth/firebase: ``access_token`` and ``user``.
+    """
+    from app.core.security import create_access_token
+    from app.features.accounts.application.users import user_to_response
+    from app.models.user import User
+
+    with Session(engine) as db:
+        user = User(
+            username=username,
+            email=email,
+            firebase_uid=f"uid-{username}",
+            full_name=full_name,
+            display_name=full_name or username,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        return {
+            "access_token": create_access_token({"sub": str(user.id)}),
+            "user": user_to_response(user).model_dump(mode="json"),
+        }

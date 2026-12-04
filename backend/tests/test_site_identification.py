@@ -5,6 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from fastapi.testclient import TestClient
+from conftest import register_user
 from sqlmodel import Session, col, select
 
 from app.models.data_source import DATA_SOURCE_FIELD
@@ -38,7 +39,6 @@ def _make_user(session: Session, **kwargs) -> User:
     defaults = dict(
         username="identifier",
         email="identifier@example.com",
-        password=User.hash_password("secret"),
     )
     defaults.update(kwargs)
     user = User(**defaults)
@@ -233,17 +233,7 @@ def test_identify_wrong_then_right_awards_scaled_xp(session: Session) -> None:
 
 
 def test_identify_api_endpoints(client: TestClient, session: Session) -> None:
-    registered = client.post(
-        "/api/v1/auth/register",
-        json={
-            "username": "id_api",
-            "email": "id_api@example.com",
-            "password": "secret123",
-            "full_name": "Dr. Id",
-        },
-    )
-    assert registered.status_code == 201
-    body = registered.json()
+    body = register_user("id_api", "id_api@example.com", "Dr. Id")
     headers = {"Authorization": f"Bearer {body['access_token']}"}
     user_id = body["user"]["id"]
     site = _seed_field_site(session, site_id=1_000_000_804)

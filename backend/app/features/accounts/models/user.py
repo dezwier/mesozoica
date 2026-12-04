@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 from datetime import date, datetime, timezone
 from typing import Optional
 
@@ -15,16 +14,14 @@ def _utc_now() -> datetime:
 
 
 class User(SQLModel, table=True):
-    """App user with auth credentials and paleontology profile fields."""
+    """App user and paleontology profile. Credentials live in Firebase (firebase_uid)."""
 
     __tablename__ = "user"
 
     id: Optional[int] = Field(default=None, primary_key=True)
     username: str = Field(unique=True, index=True, max_length=50)
     email: str = Field(unique=True, index=True, max_length=255)
-    password: Optional[str] = Field(default=None, max_length=128)
     firebase_uid: Optional[str] = Field(default=None, unique=True, index=True)
-    unlinked_firebase_providers: Optional[str] = Field(default=None, max_length=255)
     created_at: datetime = Field(default_factory=_utc_now)
 
     full_name: Optional[str] = Field(default=None, max_length=200)
@@ -58,12 +55,3 @@ class User(SQLModel, table=True):
     active_weekly_distance_m: float = Field(default=0.0)
     distance_week_start: Optional[date] = Field(default=None)
     distance_synced_at: Optional[datetime] = Field(default=None)
-
-    @staticmethod
-    def hash_password(password: str) -> str:
-        return hashlib.sha256(password.encode("utf-8")).hexdigest()
-
-    def verify_password(self, password: str) -> bool:
-        if self.password is None:
-            return False
-        return self.password == self.hash_password(password)

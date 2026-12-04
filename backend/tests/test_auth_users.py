@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
+from conftest import register_user
 from sqlmodel import Session
 
 from app.core.security import create_access_token
@@ -15,31 +16,7 @@ def _auth_headers(user_id: int) -> dict[str, str]:
 
 
 def _register_user(client: TestClient, username: str, email: str) -> dict:
-    response = client.post(
-        "/api/v1/auth/register",
-        json={
-            "username": username,
-            "email": email,
-            "password": "secret123",
-            "full_name": "Dr. Rex",
-        },
-    )
-    assert response.status_code == 201
-    return response.json()
-
-
-def test_register_and_login(client: TestClient):
-    registered = _register_user(client, "rex", "rex@example.com")
-    assert registered["access_token"]
-    assert registered["user"]["username"] == "rex"
-    assert registered["user"]["display_name"] == "Dr. Rex"
-
-    login = client.post(
-        "/api/v1/auth/login",
-        json={"username": "rex", "password": "secret123"},
-    )
-    assert login.status_code == 200
-    assert login.json()["user"]["email"] == "rex@example.com"
+    return register_user(username, email)
 
 
 def test_get_my_profile(client: TestClient):
@@ -282,25 +259,10 @@ def test_update_profile_username(client: TestClient):
 
 
 def test_delete_data_requires_auth(client: TestClient):
-    response = client.post(
-        "/api/v1/auth/delete-data",
-        json={"sites": True, "fossils": True, "dinosaurs": True},
-    )
-    assert response.status_code == 403
+    assert client.delete("/api/v1/account/data").status_code in (401, 403)
 
 
-def test_delete_data_requires_selection(client: TestClient):
-    registered = _register_user(client, "wipe_empty", "wipe_empty@example.com")
-    response = client.post(
-        "/api/v1/auth/delete-data",
-        headers={"Authorization": f"Bearer {registered['access_token']}"},
-        json={"sites": False, "fossils": False, "dinosaurs": False, "xp": False},
-    )
-    assert response.status_code == 400
-    assert "at least one" in response.json()["detail"].lower()
-
-
-def test_delete_data_selective_and_scoped(client: TestClient, session: Session):
+def _seed_progress(client: TestClient, session: Session):
     from decimal import Decimal
 
     from app.models.dinosaur import Dinosaur
@@ -314,7 +276,6 @@ def test_delete_data_selective_and_scoped(client: TestClient, session: Session):
     )
     from app.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
     from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
-    from sqlmodel import col, select
 
     user_a = _register_user(client, "wipe_a", "wipe_a@example.com")
     user_b = _register_user(client, "wipe_b", "wipe_b@example.com")
@@ -398,131 +359,77 @@ def test_delete_data_selective_and_scoped(client: TestClient, session: Session):
         )
     session.commit()
 
-    # Wipe only sites for A; fossils + dinos remain for A; B untouched.
-    wipe_sites = client.post(
-        "/api/v1/auth/delete-data",
-        headers={"Authorization": f"Bearer {a_token}"},
-        json={"sites": True, "fossils": False, "dinosaurs": False},
-    )
-    assert wipe_sites.status_code == 200
-    sites_body = wipe_sites.json()
-    assert sites_body["deleted_sites"] == 2
-    assert sites_body["deleted_fossils"] == 0
-    assert sites_body["deleted_dinosaurs"] == 0
-    assert sites_body["user"]["actual_sites_count"] == 0
-    assert sites_body["user"]["actual_fossils_count"] == 1
-    assert sites_body["user"]["actual_dinosaurs_count"] == 1
-
-    # Wipe fossils + dinos for A.
-    wipe_rest = client.post(
-        "/api/v1/auth/delete-data",
-        headers={"Authorization": f"Bearer {a_token}"},
-        json={"sites": False, "fossils": True, "dinosaurs": True},
-    )
-    assert wipe_rest.status_code == 200
-    rest_body = wipe_rest.json()
-    assert rest_body["deleted_fossils"] == 1
-    assert rest_body["deleted_dinosaurs"] == 1
-    assert rest_body["user"]["actual_sites_count"] == 0
-    assert rest_body["user"]["actual_fossils_count"] == 0
-    assert rest_body["user"]["actual_dinosaurs_count"] == 0
-
-    me = client.get(
-        "/api/v1/users/me",
-        headers={"Authorization": f"Bearer {a_token}"},
-    )
-    assert me.status_code == 200
-    assert me.json()["actual_sites_count"] == 0
-    assert me.json()["actual_fossils_count"] == 0
-    assert me.json()["actual_dinosaurs_count"] == 0
-
-    # User B's progress intact.
-    assert (
-        len(session.exec(select(UserSite).where(col(UserSite.user_id) == b_id)).all())
-        == 2
-    )
-    assert (
-        len(
-            session.exec(
-                select(UserFossil).where(col(UserFossil.user_id) == b_id)
-            ).all()
-        )
-        == 1
-    )
-    assert (
-        len(
-            session.exec(
-                select(UserDinosaur).where(col(UserDinosaur.user_id) == b_id)
-            ).all()
-        )
-        == 1
-    )
-
-    other_me = client.get(
-        "/api/v1/users/me",
-        headers={"Authorization": f"Bearer {user_b['access_token']}"},
-    )
-    assert other_me.status_code == 200
-    assert other_me.json()["actual_sites_count"] == 2
-    assert other_me.json()["actual_fossils_count"] == 1
-    assert other_me.json()["actual_dinosaurs_count"] == 1
-
-    # Idempotent: wiping again succeeds with zero deletes.
-    again = client.post(
-        "/api/v1/auth/delete-data",
-        headers={"Authorization": f"Bearer {a_token}"},
-        json={"sites": True, "fossils": True, "dinosaurs": True},
-    )
-    assert again.status_code == 200
-    assert again.json()["deleted_sites"] == 0
-    assert again.json()["deleted_fossils"] == 0
-    assert again.json()["deleted_dinosaurs"] == 0
+    return user_a, user_b
 
 
-def test_delete_data_clears_skill_xp(client: TestClient, session: Session):
+def _progress_counts(session: Session, user_id: int) -> tuple[int, int, int]:
+    from sqlmodel import col, select
+
+    from app.models.user_dinosaur import UserDinosaur
+    from app.models.user_fossil import UserFossil
+    from app.models.user_site import UserSite
+
+    return tuple(
+        len(session.exec(select(model).where(col(model.user_id) == user_id)).all())
+        for model in (UserSite, UserFossil, UserDinosaur)
+    )
+
+
+def test_delete_data_wipes_progress_and_is_scoped(client: TestClient, session: Session):
     from app.services.level_service import set_skill_xp, sync_career_from_skills
-    from app.services.level_service.skills import get_skill_xp, total_skill_xp
 
-    registered = _register_user(client, "wipe_xp", "wipe_xp@example.com")
-    user_id = registered["user"]["id"]
-    token = registered["access_token"]
-
-    user = session.get(User, user_id)
-    assert user is not None
+    user_a, user_b = _seed_progress(client, session)
+    a_id, b_id = user_a["user"]["id"], user_b["user"]["id"]
+    user = session.get(User, a_id)
     set_skill_xp(user, "field_survey", 120)
-    set_skill_xp(user, "bone_quarry", 80)
     sync_career_from_skills(user)
+    user.total_distance_m = 5000.0
     session.add(user)
     session.commit()
-    session.refresh(user)
-    before = total_skill_xp(user)
-    assert before == 200
-    assert user.level > 1
 
-    wipe = client.post(
-        "/api/v1/auth/delete-data",
-        headers={"Authorization": f"Bearer {token}"},
-        json={
-            "sites": False,
-            "fossils": False,
-            "dinosaurs": False,
-            "xp": True,
-        },
-    )
-    assert wipe.status_code == 200
-    body = wipe.json()
-    assert body["cleared_xp"] == 200
-    assert body["deleted_sites"] == 0
-    assert body["user"]["xp"] == 0
-    assert body["user"]["level"] == 1
-    for skill in body["user"]["skills"]:
-        assert skill["xp"] == 0
-        assert skill["level"] == 1
+    headers = {"Authorization": f"Bearer {user_a['access_token']}"}
+    assert client.delete("/api/v1/account/data", headers=headers).status_code == 204
 
-    session.refresh(user)
-    assert total_skill_xp(user) == 0
-    assert get_skill_xp(user, "field_survey") == 0
-    assert get_skill_xp(user, "field_survey") == 0
+    session.expire_all()
+    assert _progress_counts(session, a_id) == (0, 0, 0)
+    assert _progress_counts(session, b_id) == (2, 1, 1)
+    user = session.get(User, a_id)
+    assert user is not None and user.xp == 0 and user.level == 1
     assert user.skill_breakdown == {}
-    assert user.xp == 0
-    assert user.level == 1
+    assert user.total_distance_m == 0.0
+
+    me = client.get("/api/v1/users/me", headers=headers).json()
+    assert (me["actual_sites_count"], me["actual_fossils_count"], me["actual_dinosaurs_count"]) == (0, 0, 0)
+
+    # Idempotent.
+    assert client.delete("/api/v1/account/data", headers=headers).status_code == 204
+
+
+def test_delete_account_removes_user_and_rows(client: TestClient, session: Session, monkeypatch):
+    from sqlmodel import select
+
+    from app.models.user_device_token import UserDeviceToken
+    from app.models.user_notification import UserNotification
+
+    deleted_uids: list[str] = []
+    monkeypatch.setattr(
+        "app.features.accounts.infrastructure.firebase_auth.delete_firebase_user",
+        deleted_uids.append,
+    )
+    user_a, user_b = _seed_progress(client, session)
+    a_id, b_id = user_a["user"]["id"], user_b["user"]["id"]
+    session.add(UserDeviceToken(user_id=a_id, token="tok-a", platform="ios"))
+    session.add(UserNotification(user_id=a_id, type="friend_request", actor_user_id=b_id))
+    session.add(UserNotification(user_id=b_id, type="friend_request", actor_user_id=a_id))
+    session.commit()
+
+    headers = {"Authorization": f"Bearer {user_a['access_token']}"}
+    assert client.delete("/api/v1/account", headers=headers).status_code == 204
+
+    session.expire_all()
+    assert session.get(User, a_id) is None
+    assert deleted_uids == ["uid-wipe_a"]
+    assert _progress_counts(session, b_id) == (2, 1, 1)
+    assert session.exec(select(UserDeviceToken)).all() == []
+    remaining = session.exec(select(UserNotification)).all()
+    assert [(n.user_id, n.actor_user_id) for n in remaining] == [(b_id, None)]

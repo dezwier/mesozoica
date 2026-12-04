@@ -3,22 +3,13 @@
 from __future__ import annotations
 
 from fastapi.testclient import TestClient
+from conftest import register_user
 
 from app.features.accounts.infrastructure import push
 
 
 def _register_user(client: TestClient, username: str, email: str) -> dict:
-    response = client.post(
-        "/api/v1/auth/register",
-        json={
-            "username": username,
-            "email": email,
-            "password": "secret123",
-            "full_name": "Dr. Rex",
-        },
-    )
-    assert response.status_code == 201
-    return response.json()
+    return register_user(username, email)
 
 
 def test_get_notifications_requires_auth(client: TestClient):

@@ -26,7 +26,6 @@ EXPECTED_TABLES = {
     "tool_session_event",
     "tool_type",
     "user",
-    "user_auth_identity",
     "user_device_token",
     "user_dinosaur",
     "user_fossil",
@@ -53,4 +52,4 @@ def test_sqlmodel_table_and_column_metadata_fingerprint() -> None:
     fingerprint = hashlib.sha256(
         json.dumps(payload, sort_keys=True).encode()
     ).hexdigest()
-    assert fingerprint == "6408b64443dbcd2c82244947c508227399771574390ea9639ff490d9fc7bc7e5"
+    assert fingerprint == "197c4c34f3a67b9bf274d43b05b5433931d6f61b66495656da1ebd183c172ee1"

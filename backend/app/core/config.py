@@ -17,7 +17,10 @@ try:
     _backend_dir = Path(__file__).parent.parent.parent
     _env_path = _backend_dir / ".env"
     if _env_path.exists():
-        load_dotenv(_env_path, override=True)
+        # Variables already set in the shell win over .env, so
+        # `DATABASE_URL=sqlite:///... alembic upgrade head` never reaches the
+        # database named in .env.
+        load_dotenv(_env_path, override=False)
 except ImportError:
     _logger.warning("python-dotenv not installed")
 except Exception as exc:  # pragma: no cover

@@ -5,23 +5,14 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
+from conftest import register_user
 from sqlmodel import Session
 
 from app.models.user import User
 
 
 def _register_user(client: TestClient, username: str, email: str) -> dict:
-    response = client.post(
-        "/api/v1/auth/register",
-        json={
-            "username": username,
-            "email": email,
-            "password": "secret123",
-            "full_name": "Dr. Walk",
-        },
-    )
-    assert response.status_code == 201
-    return response.json()
+    return register_user(username, email)
 
 
 def test_profile_includes_distance_fields(client: TestClient):

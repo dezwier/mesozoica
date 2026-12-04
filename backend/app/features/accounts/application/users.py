@@ -2,18 +2,17 @@
 
 from __future__ import annotations
 
-from sqlalchemy import delete, func
+from sqlalchemy import delete, func, update
 from sqlalchemy.orm.attributes import flag_modified
 from sqlmodel import Session, col, select
 
-from app.core.exceptions import ValidationError
 from app.models.user import User
 from app.models.user_dinosaur import UserDinosaur
 from app.models.user_fossil import UserFossil
 from app.models.user_site import UserSite
 from app.schemas.auth import UserListEntry, UserProfileResponse, UserResponse
 from app.features.progression.public import sync_career_from_skills
-from app.features.progression.public import empty_skill_xp, total_skill_xp
+from app.features.progression.public import empty_skill_xp
 
 
 def collection_counts(session: Session, user_id: int) -> dict[str, int]:
@@ -37,59 +36,6 @@ def collection_counts(session: Session, user_id: int) -> dict[str, int]:
         "actual_sites_count": int(sites or 0),
         "actual_fossils_count": int(fossils or 0),
         "actual_dinosaurs_count": int(dinosaurs or 0),
-    }
-
-
-def _count_rows(session: Session, model: type, user_id: int) -> int:
-    count = session.exec(
-        select(func.count()).select_from(model).where(col(model.user_id) == user_id)
-    ).one()
-    return int(count or 0)
-
-
-def delete_user_progress(
-    session: Session,
-    user_id: int,
-    *,
-    sites: bool,
-    fossils: bool,
-    dinosaurs: bool,
-    xp: bool = False,
-) -> dict[str, int]:
-    """Bulk-delete selected progress rows for one user. Idempotent."""
-    if not (sites or fossils or dinosaurs or xp):
-        raise ValidationError("Select at least one data category to delete")
-
-    deleted_sites = 0
-    deleted_fossils = 0
-    deleted_dinosaurs = 0
-    cleared_xp = 0
-
-    if sites:
-        deleted_sites = _count_rows(session, UserSite, user_id)
-        session.exec(delete(UserSite).where(col(UserSite.user_id) == user_id))
-    if fossils:
-        deleted_fossils = _count_rows(session, UserFossil, user_id)
-        session.exec(delete(UserFossil).where(col(UserFossil.user_id) == user_id))
-    if dinosaurs:
-        deleted_dinosaurs = _count_rows(session, UserDinosaur, user_id)
-        session.exec(delete(UserDinosaur).where(col(UserDinosaur.user_id) == user_id))
-    if xp:
-        user = session.get(User, user_id)
-        if user is not None:
-            cleared_xp = total_skill_xp(user)
-            user.skill_xp = empty_skill_xp()
-            user.skill_breakdown = {}
-            flag_modified(user, "skill_xp")
-            flag_modified(user, "skill_breakdown")
-            sync_career_from_skills(user)
-
-    session.commit()
-    return {
-        "deleted_sites": deleted_sites,
-        "deleted_fossils": deleted_fossils,
-        "deleted_dinosaurs": deleted_dinosaurs,
-        "cleared_xp": cleared_xp,
     }
 
 
@@ -159,29 +105,59 @@ def user_to_list_entry(session: Session, user: User) -> UserListEntry:
     )
 
 
+def delete_user_data(session: Session, user: User) -> None:
+    """Delete everything the user collected or earned; keep the account, profile and friends."""
+    from app.models.tool_session import ToolSession
+    from app.models.tool_session_event import ToolSessionEvent
+    from app.models.user_tool import UserTool
+
+    session_ids = select(ToolSession.id).where(col(ToolSession.user_id) == user.id)
+    # user_site.tool_session_id is SET NULL; clear the rest explicitly so it works without FK cascades too.
+    session.exec(delete(UserSite).where(col(UserSite.user_id) == user.id))
+    session.exec(delete(ToolSessionEvent).where(col(ToolSessionEvent.session_id).in_(session_ids)))
+    session.exec(delete(ToolSession).where(col(ToolSession.user_id) == user.id))
+    for model in (UserFossil, UserDinosaur, UserTool):
+        session.exec(delete(model).where(col(model.user_id) == user.id))
+
+    user.skill_xp = empty_skill_xp()
+    user.skill_breakdown = {}
+    flag_modified(user, "skill_xp")
+    flag_modified(user, "skill_breakdown")
+    sync_career_from_skills(user)
+    user.total_distance_m = 0.0
+    user.weekly_distance_m = 0.0
+    user.active_distance_m = 0.0
+    user.active_weekly_distance_m = 0.0
+    user.distance_week_start = None
+    user.distance_synced_at = None
+    session.add(user)
+    session.commit()
+
+
 def delete_user_account(session: Session, user: User) -> None:
-    from app.models.user_auth_identity import UserAuthIdentity
+    """Delete the user, all their rows, then the Firebase user."""
+    from app.models.user_device_token import UserDeviceToken
+    from app.models.user_notification import UserNotification
     from app.models.user_user import UserUser
     from app.features.accounts.infrastructure.firebase_auth import delete_firebase_user
 
-    if user.firebase_uid:
-        delete_firebase_user(user.firebase_uid)
-
-    identities = session.exec(
-        select(UserAuthIdentity).where(UserAuthIdentity.user_id == user.id)
-    ).all()
-    for identity in identities:
-        session.delete(identity)
-
-    relationships = session.exec(
-        select(UserUser).where(
-            (UserUser.user_id1 == user.id)
-            | (UserUser.user_id2 == user.id)
-            | (UserUser.action_user_id == user.id)
+    firebase_uid = user.firebase_uid
+    delete_user_data(session, user)
+    session.exec(delete(UserDeviceToken).where(col(UserDeviceToken.user_id) == user.id))
+    session.exec(delete(UserNotification).where(col(UserNotification.user_id) == user.id))
+    session.exec(
+        update(UserNotification)
+        .where(col(UserNotification.actor_user_id) == user.id)
+        .values(actor_user_id=None)
+    )
+    session.exec(
+        delete(UserUser).where(
+            (col(UserUser.user_id1) == user.id)
+            | (col(UserUser.user_id2) == user.id)
+            | (col(UserUser.action_user_id) == user.id)
         )
-    ).all()
-    for relationship in relationships:
-        session.delete(relationship)
-
+    )
     session.delete(user)
     session.commit()
+    if firebase_uid:
+        delete_firebase_user(firebase_uid)
