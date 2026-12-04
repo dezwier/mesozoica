@@ -103,9 +103,10 @@ void main() {
             newPasswordValidator: (_) => null,
             confirmPasswordValidator: (_) => null,
             linkedAccountRows: const [],
-            isLoadingLinked: false,
-            showPasswordFields: false,
+            hasPassword: false,
+            showCredentialFields: false,
             onRequestDeleteAccount: () {},
+            onRequestDeleteAllData: () {},
           ),
         ),
       ),
@@ -113,7 +114,8 @@ void main() {
     await tester.pump();
 
     expect(find.text('Delete account'), findsOneWidget);
-    expect(find.text('Email and password'), findsNothing);
+    expect(find.text('Email'), findsNothing);
+    expect(find.text('New password'), findsNothing);
     expect(find.text('Current password'), findsNothing);
     expect(find.text('Sign-in methods'), findsOneWidget);
     expect(find.text('Delete data'), findsOneWidget);

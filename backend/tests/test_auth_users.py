@@ -421,7 +421,15 @@ def test_delete_account_removes_user_and_rows(client: TestClient, session: Sessi
     session.add(UserDeviceToken(user_id=a_id, token="tok-a", platform="ios"))
     session.add(UserNotification(user_id=a_id, type="friend_request", actor_user_id=b_id))
     session.add(UserNotification(user_id=b_id, type="friend_request", actor_user_id=a_id))
+    user = session.get(User, a_id)
+    user.image_url = "/media/users/wipe_a.jpg"
+    session.add(user)
     session.commit()
+    removed_images: list[str | None] = []
+    monkeypatch.setattr(
+        "app.features.accounts.application.user_images.delete_user_image_file",
+        removed_images.append,
+    )
 
     headers = {"Authorization": f"Bearer {user_a['access_token']}"}
     assert client.delete("/api/v1/account", headers=headers).status_code == 204
@@ -429,6 +437,7 @@ def test_delete_account_removes_user_and_rows(client: TestClient, session: Sessi
     session.expire_all()
     assert session.get(User, a_id) is None
     assert deleted_uids == ["uid-wipe_a"]
+    assert removed_images == ["/media/users/wipe_a.jpg"]
     assert _progress_counts(session, b_id) == (2, 1, 1)
     assert session.exec(select(UserDeviceToken)).all() == []
     remaining = session.exec(select(UserNotification)).all()

@@ -1,25 +1,26 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:lfd_account/lfd_account.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/app_config.dart';
+import '../../core/networking/api_client.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/field_discovery_coordinator.dart';
 import '../../controllers/map_controller.dart';
 import '../../controllers/site_catalog_controller.dart';
 import '../../controllers/tool_catalog_controller.dart';
+import '../../features/profile/domain/account_error_message.dart';
 import '../../models/profile.dart';
 import '../../services/api_response_cache.dart';
-import '../../services/oauth_sign_in_service.dart';
 import '../common/app_toast.dart';
 import '../common/drawer_sheet_sizes.dart';
-import 'delete_data_dialog.dart';
 import 'settings_account_tab.dart';
 import 'settings_app_tab.dart';
 import 'settings_profile_tab.dart';
+import 'typed_confirm_dialog.dart';
 
 part 'account_settings_sheet_logic.dart';
 
@@ -60,65 +61,46 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet>
     super.dispose();
   }
 
-  List<Widget> _buildLinkedAccountsRows(BuildContext context) {
-    final hasPassword = _linkedProviders.contains('password');
-    final hasGoogle = _linkedProviders.contains('google');
-    final hasApple = _linkedProviders.contains('apple');
-    final canUnlink = _linkedProviders.length > 1;
-
+  List<Widget> _buildLinkedAccountsRows(AccountController account) {
+    final methods = [
+      SignInMethod.password,
+      SignInMethod.google,
+      if ((AppConfig.enableAppleSignIn && _appleAvailable) ||
+          account.linked.contains(SignInMethod.apple))
+        SignInMethod.apple,
+    ];
     return [
-      _linkedAccountRow(
-        context,
-        providerKey: 'password',
-        label: 'Password',
-        buttonLabel: hasPassword ? 'Unlink' : 'Link',
-        onAction: hasPassword
-            ? (canUnlink ? () => _unlinkProvider('password') : null)
-            : null,
-        isDestructiveAction: hasPassword,
-        isLoading: _activeLinkedProviderAction == 'password',
-      ),
-      _linkedAccountRow(
-        context,
-        providerKey: 'google',
-        label: 'Google',
-        buttonLabel: hasGoogle ? 'Unlink' : 'Link',
-        onAction: hasGoogle
-            ? (canUnlink ? () => _unlinkProvider('google') : null)
-            : _linkGoogle,
-        isDestructiveAction: hasGoogle,
-        isLoading: _activeLinkedProviderAction == 'google',
-      ),
-      if (AppConfig.enableAppleSignIn || hasApple)
+      for (final method in methods)
         _linkedAccountRow(
           context,
-          providerKey: 'apple',
-          label: 'Apple',
-          buttonLabel: hasApple ? 'Unlink' : 'Link',
-          onAction: hasApple
-              ? (canUnlink ? () => _unlinkProvider('apple') : null)
-              : _linkApple,
-          isDestructiveAction: hasApple,
-          isLoading: _activeLinkedProviderAction == 'apple',
+          method: method,
+          isLinked: account.linked.contains(method),
+          onAction: account.busy != null
+              ? null
+              : account.linked.contains(method)
+              ? (account.canUnlink(method) ? () => _unlink(method) : null)
+              : () => _link(method),
+          isLoading: account.busy == method,
         ),
     ];
   }
 
   Widget _linkedAccountRow(
     BuildContext context, {
-    required String providerKey,
-    required String label,
-    required String buttonLabel,
+    required SignInMethod method,
+    required bool isLinked,
     required VoidCallback? onAction,
-    required bool isDestructiveAction,
     required bool isLoading,
   }) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final isLinked = isDestructiveAction;
-    final icon = providerKey == 'password'
-        ? Icons.lock_outline
-        : (providerKey == 'google' ? Icons.g_mobiledata : Icons.apple);
+    final label = method.label;
+    final buttonLabel = isLinked ? 'Unlink' : 'Link';
+    final icon = switch (method) {
+      SignInMethod.password => Icons.lock_outline,
+      SignInMethod.google => Icons.g_mobiledata,
+      SignInMethod.apple => Icons.apple,
+    };
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -161,6 +143,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final account = context.watch<AccountController>();
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -256,8 +239,11 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet>
                           },
                           newPasswordValidator: (value) {
                             if (_newPasswordController.text.isNotEmpty &&
-                                (value == null || value.length < 6)) {
-                              return 'Password must be at least 6 characters';
+                                (value == null ||
+                                    value.length <
+                                        AccountException.minPasswordLength)) {
+                              return 'Password must be at least '
+                                  '${AccountException.minPasswordLength} characters';
                             }
                             return null;
                           },
@@ -268,11 +254,11 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet>
                             }
                             return null;
                           },
-                          linkedAccountRows: _buildLinkedAccountsRows(context),
-                          isLoadingLinked: _isLoadingLinked,
-                          showPasswordFields:
-                              !_isLoadingLinked &&
-                              _linkedProviders.contains('password'),
+                          linkedAccountRows: _buildLinkedAccountsRows(account),
+                          hasPassword: account.hasPassword,
+                          showCredentialFields:
+                              account.hasPassword || _addingPassword,
+                          newPasswordFocusNode: _newPasswordFocus,
                           onRequestDeleteAllData: _requestDeleteAllData,
                           onRequestDeleteAccount: _confirmDeleteAccount,
                         ),

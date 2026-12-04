@@ -128,7 +128,13 @@ cd flutter && flutter test test/api_client_auth_retry_test.dart
 cd flutter && flutter test test/map_controller_test.dart
 ```
 
+## Account
+
+Sign-in, the Account tab and `DELETE /account*` follow the shared spec in `learnfromdata/shared/account/SPEC.md`. Credential logic (Firebase sign-in, linking, password, email) comes from the `lfd_account` package; `AuthController` is its `AccountBackend` and only holds the app session. Users are identified by `firebase_uid` alone; there are no password hashes or identity rows in the database. Change behaviour in the spec and package first, not here.
+
 ## High-risk areas and common traps
+
+- `backend/.env` may hold the production `DATABASE_URL`. Shell variables win over it (`DATABASE_URL=sqlite:///… alembic upgrade head`), but a command run without one reaches production. Check `settings.database_url` before any migration.
 
 - Authentication: Flutter requests must use the shared transport/token store. Direct `http` calls can omit bearer tokens, config headers, timeout behavior, and typed errors.
 - Startup auth: the cached token is loaded before providers make authenticated requests. Changing initialization order can produce first-request `403` failures.

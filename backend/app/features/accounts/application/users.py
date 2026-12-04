@@ -141,7 +141,10 @@ def delete_user_account(session: Session, user: User) -> None:
     from app.models.user_user import UserUser
     from app.features.accounts.infrastructure.firebase_auth import delete_firebase_user
 
+    from app.features.accounts.application.user_images import delete_user_image_file
+
     firebase_uid = user.firebase_uid
+    image_url = user.image_url
     delete_user_data(session, user)
     session.exec(delete(UserDeviceToken).where(col(UserDeviceToken.user_id) == user.id))
     session.exec(delete(UserNotification).where(col(UserNotification.user_id) == user.id))
@@ -159,5 +162,6 @@ def delete_user_account(session: Session, user: User) -> None:
     )
     session.delete(user)
     session.commit()
+    delete_user_image_file(image_url)
     if firebase_uid:
         delete_firebase_user(firebase_uid)

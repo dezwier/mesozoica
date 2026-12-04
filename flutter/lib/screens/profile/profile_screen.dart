@@ -1,15 +1,14 @@
 import 'dart:async';
 
-import 'package:firebase_auth/firebase_auth.dart' hide User;
-import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:lfd_account/lfd_account.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/app_config.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/walk_distance_controller.dart';
+import '../../features/profile/domain/account_error_message.dart';
 import '../../models/profile.dart';
-import '../../services/oauth_sign_in_service.dart';
 import '../../shell/shell_overlay_panel.dart';
 import '../../widgets/common/app_toast.dart';
 import '../../widgets/common/draggable_sheet_wrapper.dart';
@@ -31,9 +30,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _loginUsernameController = TextEditingController();
   final _loginPasswordController = TextEditingController();
   final _authViewKey = GlobalKey<AuthViewState>();
-  final _oauth = OAuthSignInService();
-  bool _localLoading = false;
+  bool _appleAvailable = false;
   bool _distanceRefreshScheduled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (AppConfig.enableAppleSignIn) {
+      context.read<AccountController>().isAvailable(SignInMethod.apple).then((ok) {
+        if (mounted) setState(() => _appleAvailable = ok);
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -70,6 +78,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     AppToast.error(context, message);
   }
 
+  /// Runs a sign-in action and shows its error, if any. Cancelled Google or
+  /// Apple sheets are not errors.
+  Future<void> _run(Future<Object?> Function(AccountController) action) async {
+    try {
+      await action(context.read<AccountController>());
+    } catch (error) {
+      if (mounted) _showError(accountErrorMessage(error));
+    }
+  }
+
   Future<void> _handleLogin() async {
     final email = _loginUsernameController.text.trim();
     final password = _loginPasswordController.text;
@@ -77,10 +95,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _showError('Please fill in all fields');
       return;
     }
-    final result = await context.read<AuthController>().login(email, password);
-    if (result['success'] != true) {
-      _showError(result['message'] as String? ?? 'Sign in failed');
-    }
+    await _run((account) => account.signInWithEmail(email, password));
   }
 
   Future<void> _handleRegister({
@@ -89,97 +104,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required String password,
     String? fullName,
   }) async {
-    final result = await context.read<AuthController>().register(
-      username: username,
-      email: email,
-      password: password,
-      fullName: fullName,
-    );
-    if (result['success'] != true) {
-      _showError(result['message'] as String? ?? 'Registration failed');
-    }
+    await _run((account) async {
+      await account.createAccount(
+        email,
+        password,
+        displayName: fullName ?? username,
+      );
+      // The new user gets a generated username; set the one they chose.
+      final auth = context.read<AuthController>();
+      final result = await auth.updateProfile(
+        username: username,
+        fullName: fullName,
+      );
+      if (result['success'] == true) {
+        await auth.applyUser(result['user'] as Profile, announceXp: false);
+      } else if (mounted) {
+        _showError(result['message'] as String? ?? 'Could not set username');
+      }
+      return null;
+    });
   }
 
-  Future<void> _handleSignInWithGoogle({bool loginOnly = false}) async {
-    if (Firebase.apps.isEmpty) {
-      _showError('Firebase is not configured. Run flutterfire configure.');
-      return;
-    }
-    setState(() => _localLoading = true);
-    try {
-      final google = await _oauth.signInWithGoogle(forceAccountPicker: true);
-      if (google == null) return;
-      final credential = await _oauth.firebaseSignInWithGoogle(google.idToken);
-      final firebaseToken = await credential.user?.getIdToken();
-      if (firebaseToken == null) {
-        _showError('Google sign-in failed (no token).');
-        return;
-      }
-      final result = await context.read<AuthController>().exchangeFirebaseToken(
-        firebaseToken,
-      );
-      if (result['success'] != true) {
-        final message = result['message'] as String? ?? 'Google sign-in failed';
-        if (loginOnly && message.contains('not registered')) {
-          _authViewKey.currentState?.switchToSignUpTab();
-        }
-        _showError(message);
-      }
-    } catch (error) {
-      _showError(error.toString());
-    } finally {
-      if (mounted) setState(() => _localLoading = false);
-    }
-  }
+  Future<void> _handleSignInWithGoogle({bool loginOnly = false}) =>
+      _run((account) => account.signInWith(SignInMethod.google));
 
-  Future<void> _handleSignInWithApple({bool loginOnly = false}) async {
-    if (Firebase.apps.isEmpty) {
-      _showError('Firebase is not configured. Run flutterfire configure.');
-      return;
-    }
-    setState(() => _localLoading = true);
-    try {
-      final apple = await _oauth.signInWithApple();
-      if (apple?.idToken == null) return;
-      final credential = await _oauth.firebaseSignInWithApple(
-        idToken: apple!.idToken!,
-        rawNonce: apple.rawNonce,
-        authorizationCode: apple.authorizationCode,
-      );
-      final firebaseToken = await credential.user?.getIdToken();
-      if (firebaseToken == null) {
-        _showError('Apple sign-in failed (no token).');
-        return;
-      }
-      final result = await context.read<AuthController>().exchangeFirebaseToken(
-        firebaseToken,
-      );
-      if (result['success'] != true) {
-        final message = result['message'] as String? ?? 'Apple sign-in failed';
-        if (loginOnly && message.contains('not registered')) {
-          _authViewKey.currentState?.switchToSignUpTab();
-        }
-        _showError(message);
-      }
-    } catch (error) {
-      if (error is FirebaseAuthException) {
-        final message = error.message ?? error.code;
-        if (message.toLowerCase().contains('invalid oauth response') &&
-            message.toLowerCase().contains('apple.com')) {
-          _showError(
-            'Apple sign-in needs Firebase OAuth setup. In Firebase Console → '
-            'Authentication → Apple, add your Team ID, Key ID, and .p8 key.',
-          );
-          return;
-        }
-        _showError(message);
-        return;
-      }
-      _showError(error.toString());
-    } finally {
-      if (mounted) setState(() => _localLoading = false);
-    }
-  }
+  Future<void> _handleSignInWithApple({bool loginOnly = false}) =>
+      _run((account) => account.signInWith(SignInMethod.apple));
 
   Future<void> _handleForgotPassword() async {
     final email = _loginUsernameController.text.trim();
@@ -187,19 +137,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _showError('Enter your email first');
       return;
     }
-    final result = await context.read<AuthController>().sendPasswordResetEmail(
-      email,
-    );
-    _showError(
-      result['success'] == true
-          ? (result['message'] as String? ?? 'Reset email sent')
-          : (result['message'] as String? ?? 'Reset failed'),
-    );
+    await _run((account) async {
+      await account.sendPasswordReset(email);
+      if (mounted) AppToast.success(context, 'Check your email for a reset link.');
+      return null;
+    });
   }
 
-  Future<void> _handleLogout() async {
-    await context.read<AuthController>().logout();
-  }
+  Future<void> _handleLogout() =>
+      _run((account) async {
+        await account.signOut();
+        return null;
+      });
 
   void _showSettings(Profile currentUser) {
     showModalBottomSheet<void>(
@@ -284,17 +233,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }
 
         if (!auth.isLoggedIn) {
+          final account = context.watch<AccountController>();
           return AuthView(
             key: _authViewKey,
             usernameController: _loginUsernameController,
             passwordController: _loginPasswordController,
-            isLoading: auth.isLoading || _localLoading,
+            isLoading: auth.isLoading || account.busy != null,
             onLogin: _handleLogin,
             onForgotPassword: _handleForgotPassword,
             onSignInWithGoogle: _handleSignInWithGoogle,
-            onSignInWithApple: AppConfig.enableAppleSignIn
-                ? _handleSignInWithApple
-                : null,
+            onSignInWithApple: _appleAvailable ? _handleSignInWithApple : null,
             onRegister: _handleRegister,
             onShowError: _showError,
           );
