@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:lfd_account/lfd_account.dart';
 
 import '../models/profile.dart';
 import '../services/api_client.dart';
@@ -7,7 +8,12 @@ import '../services/push_notification_service.dart';
 import '../utils/xp_source_labels.dart';
 import 'xp_award_controller.dart';
 
-class AuthController extends ChangeNotifier {
+/// The app session: the Mesozoica user and API token.
+///
+/// Credentials (email, Google, Apple, linking, password, email changes) live in
+/// Firebase and are handled by `AccountController` from lfd_account; this class
+/// is its [AccountBackend].
+class AuthController extends ChangeNotifier implements AccountBackend {
   AuthController({AuthService? authService})
     : _authService = authService ?? AuthService() {
     ApiClient.instance.onUnauthorized = _authService.trySilentRefresh;
@@ -96,54 +102,32 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  Future<Map<String, dynamic>> login(String email, String password) async {
+  @override
+  Future<void> signedIn(String idToken) async {
     _setLoading(true);
-    final result = await _authService.login(email, password);
-    if (result['success'] == true) {
-      _currentUser = result['user'] as Profile;
+    try {
+      _currentUser = await _authService.startSession(idToken);
       notifyListeners();
       await PushNotificationService.registerTokenIfLoggedIn();
       await refreshProfile();
+    } finally {
+      _setLoading(false);
     }
-    _setLoading(false);
-    return result;
   }
 
-  Future<Map<String, dynamic>> register({
-    required String username,
-    required String email,
-    required String password,
-    String? fullName,
-  }) async {
-    _setLoading(true);
-    final result = await _authService.register(
-      username: username,
-      email: email,
-      password: password,
-      fullName: fullName,
-    );
-    if (result['success'] == true) {
-      _currentUser = result['user'] as Profile;
-      notifyListeners();
-      await PushNotificationService.registerTokenIfLoggedIn();
-      await refreshProfile();
-    }
-    _setLoading(false);
-    return result;
+  @override
+  Future<void> signedOut() => logout();
+
+  @override
+  Future<void> deleteData() async {
+    await _authService.deleteAllData();
+    _xpAwards?.clear();
+    final next = await _authService.refreshProfile();
+    await applyUser(next, announceXp: false);
   }
 
-  Future<Map<String, dynamic>> exchangeFirebaseToken(String idToken) async {
-    _setLoading(true);
-    final result = await _authService.exchangeFirebaseToken(idToken);
-    if (result['success'] == true) {
-      _currentUser = result['user'] as Profile;
-      notifyListeners();
-      await PushNotificationService.registerTokenIfLoggedIn();
-      await refreshProfile();
-    }
-    _setLoading(false);
-    return result;
-  }
+  @override
+  Future<void> deleteAccount() => _authService.deleteAccount();
 
   /// Reload profile from the server.
   ///
@@ -268,11 +252,6 @@ class AuthController extends ChangeNotifier {
     return awards;
   }
 
-  Future<Map<String, dynamic>> sendPasswordResetEmail(String email) =>
-      _authService.sendPasswordResetEmail(email);
-
-  Future<List<String>> getLinkedAccounts() => _authService.getLinkedAccounts();
-
   Future<Map<String, dynamic>> checkUsername(String username) =>
       _authService.checkUsername(username);
 
@@ -281,49 +260,8 @@ class AuthController extends ChangeNotifier {
 
   Future<Map<String, dynamic>> updateProfile({
     String? username,
-    String? email,
     String? fullName,
-    String? currentPassword,
-    String? password,
-  }) => _authService.updateProfile(
-    username: username,
-    email: email,
-    fullName: fullName,
-    currentPassword: currentPassword,
-    password: password,
-  );
-
-  Future<Map<String, dynamic>> linkGoogle({
-    required String idToken,
-    String? accessToken,
-  }) => _authService.linkGoogle(idToken: idToken, accessToken: accessToken);
-
-  Future<Map<String, dynamic>> linkApple({
-    required String idToken,
-    required String rawNonce,
-    String? authorizationCode,
-  }) => _authService.linkApple(
-    idToken: idToken,
-    rawNonce: rawNonce,
-    authorizationCode: authorizationCode,
-  );
-
-  Future<Map<String, dynamic>> unlinkProvider(String provider) =>
-      _authService.unlinkProvider(provider);
-
-  Future<Map<String, dynamic>> deleteData({
-    required bool sites,
-    required bool fossils,
-    required bool dinosaurs,
-    required bool xp,
-  }) => _authService.deleteData(
-    sites: sites,
-    fossils: fossils,
-    dinosaurs: dinosaurs,
-    xp: xp,
-  );
-
-  Future<Map<String, dynamic>> deleteAccount() => _authService.deleteAccount();
+  }) => _authService.updateProfile(username: username, fullName: fullName);
 
   void _setLoading(bool value) {
     _isLoading = value;

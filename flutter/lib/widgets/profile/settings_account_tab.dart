@@ -16,10 +16,11 @@ class SettingsAccountTab extends StatelessWidget {
     required this.newPasswordValidator,
     required this.confirmPasswordValidator,
     required this.linkedAccountRows,
-    required this.isLoadingLinked,
-    required this.showPasswordFields,
+    required this.hasPassword,
+    required this.showCredentialFields,
     required this.onRequestDeleteAccount,
-    this.onRequestDeleteAllData,
+    required this.onRequestDeleteAllData,
+    this.newPasswordFocusNode,
   });
 
   final Profile currentUser;
@@ -32,14 +33,64 @@ class SettingsAccountTab extends StatelessWidget {
   final String? Function(String?) newPasswordValidator;
   final String? Function(String?) confirmPasswordValidator;
   final List<Widget> linkedAccountRows;
-  final bool isLoadingLinked;
-  final bool showPasswordFields;
+
+  /// Firebase has a password for this account: changing it (or the email)
+  /// asks for the current one. Without one, the fields below add a password.
+  final bool hasPassword;
+
+  /// False for Google- or Apple-only accounts until they link a password.
+  final bool showCredentialFields;
   final VoidCallback onRequestDeleteAccount;
-  final VoidCallback? onRequestDeleteAllData;
+  final VoidCallback onRequestDeleteAllData;
+  final FocusNode? newPasswordFocusNode;
 
   @override
   Widget build(BuildContext context) {
     const isFree = true;
+    final theme = Theme.of(context);
+    final heading = theme.textTheme.titleMedium?.copyWith(
+      fontWeight: FontWeight.bold,
+    );
+
+    Widget field(
+      TextEditingController controller,
+      String label, {
+      bool obscure = true,
+      String? Function(String?)? validator,
+      FocusNode? focusNode,
+      TextInputType? keyboardType,
+    }) => Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: TextFormField(
+        controller: controller,
+        focusNode: focusNode,
+        decoration: SettingsFormStyles.createStyleDecoration(
+          context,
+          labelText: label,
+        ),
+        obscureText: obscure,
+        keyboardType: keyboardType,
+        validator: validator,
+      ),
+    );
+
+    Widget dangerButton(IconData icon, String label, VoidCallback onPressed) =>
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            onPressed: onPressed,
+            icon: Icon(icon),
+            label: Text(label),
+            style: FilledButton.styleFrom(
+              backgroundColor: theme.colorScheme.error,
+              foregroundColor: theme.colorScheme.onError,
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        );
 
     return SingleChildScrollView(
       controller: scrollController,
@@ -48,37 +99,38 @@ class SettingsAccountTab extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 24),
-          Text(
-            'Delete',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.error,
+          if (showCredentialFields) ...[
+            Text('Email', style: heading),
+            const SizedBox(height: 16),
+            field(
+              emailController,
+              'Email',
+              obscure: false,
+              keyboardType: TextInputType.emailAddress,
+              validator: emailValidator,
             ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: onRequestDeleteAccount,
-              icon: const Icon(Icons.delete_forever),
-              label: const Text('Delete account'),
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.error,
-                foregroundColor: Theme.of(context).colorScheme.onError,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
+            Text(hasPassword ? 'Password' : 'Add a password', style: heading),
+            const SizedBox(height: 16),
+            if (hasPassword)
+              field(currentPasswordController, 'Current password'),
+            field(
+              newPasswordController,
+              'New password',
+              validator: newPasswordValidator,
+              focusNode: newPasswordFocusNode,
             ),
-          ),
+            field(
+              confirmPasswordController,
+              'Confirm new password',
+              validator: confirmPasswordValidator,
+            ),
+            const SizedBox(height: 8),
+          ],
+          Text('Sign-in methods', style: heading),
+          const SizedBox(height: 8),
+          ...linkedAccountRows,
           const SizedBox(height: 22),
-          Text(
-            'Subscription status',
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-          ),
+          Text('Subscription status', style: heading),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -101,85 +153,18 @@ class SettingsAccountTab extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 22),
-          if (showPasswordFields) ...[
-            Text(
-              'Email and password',
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: emailController,
-              decoration: SettingsFormStyles.createStyleDecoration(
-                context,
-                labelText: 'Email',
-              ),
-              keyboardType: TextInputType.emailAddress,
-              validator: emailValidator,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: currentPasswordController,
-              decoration: SettingsFormStyles.createStyleDecoration(
-                context,
-                labelText: 'Current password',
-              ),
-              obscureText: true,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: newPasswordController,
-              decoration: SettingsFormStyles.createStyleDecoration(
-                context,
-                labelText: 'New password',
-              ),
-              obscureText: true,
-              validator: newPasswordValidator,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: confirmPasswordController,
-              decoration: SettingsFormStyles.createStyleDecoration(
-                context,
-                labelText: 'Confirm new password',
-              ),
-              obscureText: true,
-              validator: confirmPasswordValidator,
-            ),
-            const SizedBox(height: 24),
-          ],
+          const SizedBox(height: 28),
           Text(
-            'Sign-in methods',
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+            'Danger zone',
+            style: heading?.copyWith(color: theme.colorScheme.error),
           ),
-          const SizedBox(height: 8),
-          if (isLoadingLinked)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 10),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else
-            ...linkedAccountRows,
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: onRequestDeleteAllData,
-              icon: const Icon(Icons.delete_sweep),
-              label: const Text('Delete data'),
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.error,
-                foregroundColor: Theme.of(context).colorScheme.onError,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
+          const SizedBox(height: 12),
+          dangerButton(Icons.delete_sweep, 'Delete data', onRequestDeleteAllData),
+          const SizedBox(height: 12),
+          dangerButton(
+            Icons.delete_forever,
+            'Delete account',
+            onRequestDeleteAccount,
           ),
           SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
         ],

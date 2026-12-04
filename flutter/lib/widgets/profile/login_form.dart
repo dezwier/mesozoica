@@ -38,8 +38,8 @@ class LoginForm extends StatelessWidget {
           controller: usernameController,
           keyboardType: TextInputType.emailAddress,
           decoration: InputDecoration(
-            labelText: 'Email or username',
-            hintText: 'Enter your email or username',
+            labelText: 'Email',
+            hintText: 'Enter your email',
             border: outlineBorder,
             enabledBorder: outlineBorder,
             focusedBorder: focusedBorder,

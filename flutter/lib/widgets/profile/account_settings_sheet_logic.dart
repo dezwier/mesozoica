@@ -1,7 +1,8 @@
 part of 'account_settings_sheet.dart';
 
-/// Linked sign-in providers, profile-form operations (username check, image
-/// upload, save), and account/data deletion for [AccountSettingsSheet].
+/// Profile-form operations (username check, image upload, save) and the
+/// Account tab actions for [AccountSettingsSheet]. Sign-in methods, password,
+/// email and deletion go through `AccountController` (lfd_account).
 mixin _AccountSettingsSheetLogicMixin on State<AccountSettingsSheet> {
   final _formKey = GlobalKey<FormState>();
   final _fullNameController = TextEditingController();
@@ -10,8 +11,8 @@ mixin _AccountSettingsSheetLogicMixin on State<AccountSettingsSheet> {
   final _currentPasswordController = TextEditingController();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _newPasswordFocus = FocusNode();
   final _imagePicker = ImagePicker();
-  final _oauth = OAuthSignInService();
 
   Timer? _usernameCheckTimer;
   bool _isCheckingUsername = false;
@@ -20,16 +21,21 @@ mixin _AccountSettingsSheetLogicMixin on State<AccountSettingsSheet> {
   bool _isSaving = false;
   String? _saveError;
   bool _isUploadingImage = false;
-  List<String> _linkedProviders = [];
-  bool _isLoadingLinked = false;
-  String? _activeLinkedProviderAction;
+  bool _appleAvailable = false;
+
+  /// Google- or Apple-only accounts see no email or password fields (App
+  /// Store guideline 4) until they choose to link a password.
+  bool _addingPassword = false;
 
   void _initLogicMixin() {
     _fullNameController.text = widget.currentUser.fullName ?? '';
     _usernameController.text = widget.currentUser.username ?? '';
-    _emailController.text = widget.currentUser.email;
+    _emailController.text =
+        context.read<AccountController>().email ?? widget.currentUser.email;
     _usernameController.addListener(_onUsernameChanged);
-    _loadLinkedAccounts();
+    context.read<AccountController>().isAvailable(SignInMethod.apple).then((ok) {
+      if (mounted) setState(() => _appleAvailable = ok);
+    });
   }
 
   void _disposeLogicMixin() {
@@ -40,18 +46,7 @@ mixin _AccountSettingsSheetLogicMixin on State<AccountSettingsSheet> {
     _currentPasswordController.dispose();
     _newPasswordController.dispose();
     _confirmPasswordController.dispose();
-  }
-
-  Future<void> _loadLinkedAccounts() async {
-    setState(() => _isLoadingLinked = true);
-    try {
-      final auth = context.read<AuthController>();
-      final providers = await auth.getLinkedAccounts();
-      if (!mounted) return;
-      setState(() => _linkedProviders = providers);
-    } finally {
-      if (mounted) setState(() => _isLoadingLinked = false);
-    }
+    _newPasswordFocus.dispose();
   }
 
   void _onUsernameChanged() {
@@ -114,19 +109,27 @@ mixin _AccountSettingsSheetLogicMixin on State<AccountSettingsSheet> {
 
   Future<void> _saveSettings() async {
     if (!_formKey.currentState!.validate()) return;
+    final account = context.read<AccountController>();
+    final auth = context.read<AuthController>();
 
-    if (_newPasswordController.text.isNotEmpty) {
-      final hasPasswordLinked = _linkedProviders.contains('password');
-      if (hasPasswordLinked && _currentPasswordController.text.isEmpty) {
-        setState(() => _saveError = 'Current password is required');
-        return;
-      }
-      if (_newPasswordController.text != _confirmPasswordController.text) {
-        setState(() => _saveError = 'New passwords do not match');
-        return;
-      }
+    final newPassword = _newPasswordController.text;
+    final currentPassword = _currentPasswordController.text.isEmpty
+        ? null
+        : _currentPasswordController.text;
+    final email = _emailController.text.trim();
+    final emailChanged =
+        email.isNotEmpty && email.toLowerCase() != (account.email ?? '').toLowerCase();
+
+    if (newPassword.isNotEmpty && newPassword != _confirmPasswordController.text) {
+      setState(() => _saveError = 'New passwords do not match');
+      return;
     }
-
+    if (account.hasPassword &&
+        (newPassword.isNotEmpty || emailChanged) &&
+        currentPassword == null) {
+      setState(() => _saveError = 'Enter your current password');
+      return;
+    }
     if (_usernameController.text.trim() != widget.currentUser.username &&
         _usernameAvailable != true) {
       setState(() => _saveError = 'Please wait for username check to finish');
@@ -137,100 +140,66 @@ mixin _AccountSettingsSheetLogicMixin on State<AccountSettingsSheet> {
       _isSaving = true;
       _saveError = null;
     });
-
-    final result = await context.read<AuthController>().updateProfile(
-      username: _usernameController.text.trim(),
-      email: _emailController.text.trim(),
-      fullName: _fullNameController.text.trim(),
-      currentPassword: _currentPasswordController.text.isEmpty
-          ? null
-          : _currentPasswordController.text,
-      password: _newPasswordController.text.isEmpty
-          ? null
-          : _newPasswordController.text,
-    );
-    if (!mounted) return;
-    setState(() => _isSaving = false);
-    if (result['success'] == true) {
-      await context.read<AuthController>().applyUser(result['user'] as Profile);
-      _showSuccess('Settings saved');
+    try {
+      if (newPassword.isNotEmpty) {
+        final done = await account.setPassword(
+          currentPassword: currentPassword,
+          newPassword: newPassword,
+        );
+        if (!done) return;
+      }
+      if (emailChanged) {
+        final done = await account.changeEmail(
+          email,
+          currentPassword: currentPassword,
+        );
+        if (!done) return;
+      }
+      final result = await auth.updateProfile(
+        username: _usernameController.text.trim(),
+        fullName: _fullNameController.text.trim(),
+      );
+      if (result['success'] != true) {
+        throw ApiException(0, result['message'] as String? ?? 'Save failed');
+      }
+      await auth.applyUser(result['user'] as Profile, announceXp: false);
+      if (!mounted) return;
+      _showSuccess(
+        emailChanged
+            ? 'Saved. Open the link sent to $email to confirm the new email.'
+            : 'Settings saved',
+      );
       Navigator.of(context).pop();
-    } else {
-      setState(
-        () => _saveError = result['message'] as String? ?? 'Save failed',
-      );
-    }
-  }
-
-  Future<void> _linkGoogle() async {
-    if (kIsWeb) return;
-    setState(() => _activeLinkedProviderAction = 'google');
-    try {
-      final google = await _oauth.signInWithGoogle(forceAccountPicker: true);
-      if (google == null) {
-        if (mounted) setState(() => _activeLinkedProviderAction = null);
-        return;
-      }
-      final result = await context.read<AuthController>().linkGoogle(
-        idToken: google.idToken,
-        accessToken: google.accessToken,
-      );
-      if (!mounted) return;
-      setState(() => _activeLinkedProviderAction = null);
-      if (result['success'] == true) {
-        setState(
-          () => _linkedProviders = (result['providers'] as List).cast<String>(),
-        );
-        _showSuccess('Google linked');
-      } else {
-        _showError(result['message'] as String? ?? 'Link failed');
-      }
     } catch (error) {
-      if (mounted) {
-        setState(() => _activeLinkedProviderAction = null);
-        _showError(error.toString());
-      }
+      if (mounted) setState(() => _saveError = accountErrorMessage(error));
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
     }
   }
 
-  Future<void> _linkApple() async {
-    if (kIsWeb) return;
-    setState(() => _activeLinkedProviderAction = 'apple');
-    try {
-      final apple = await _oauth.signInWithApple();
-      if (apple?.idToken == null) {
-        if (mounted) setState(() => _activeLinkedProviderAction = null);
-        return;
-      }
-      final result = await context.read<AuthController>().linkApple(
-        idToken: apple!.idToken!,
-        rawNonce: apple.rawNonce,
-        authorizationCode: apple.authorizationCode,
+  Future<void> _link(SignInMethod method) async {
+    if (method == SignInMethod.password) {
+      setState(() => _addingPassword = true);
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _newPasswordFocus.requestFocus(),
       );
-      if (!mounted) return;
-      setState(() => _activeLinkedProviderAction = null);
-      if (result['success'] == true) {
-        setState(
-          () => _linkedProviders = (result['providers'] as List).cast<String>(),
-        );
-        _showSuccess('Apple linked');
-      } else {
-        _showError(result['message'] as String? ?? 'Link failed');
-      }
+      _showSuccess('Choose a password, then Save.');
+      return;
+    }
+    try {
+      final linked = await context.read<AccountController>().link(method);
+      if (linked && mounted) _showSuccess('${method.label} linked');
     } catch (error) {
-      if (mounted) {
-        setState(() => _activeLinkedProviderAction = null);
-        _showError(error.toString());
-      }
+      if (mounted) _showError(accountErrorMessage(error));
     }
   }
 
-  Future<void> _unlinkProvider(String provider) async {
+  Future<void> _unlink(SignInMethod method) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Unlink account?'),
-        content: Text('Unlink $provider? You can link it again later.'),
+        title: const Text('Unlink sign-in method?'),
+        content: Text('Unlink ${method.label}? You can link it again later.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -247,59 +216,32 @@ mixin _AccountSettingsSheetLogicMixin on State<AccountSettingsSheet> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    setState(() => _activeLinkedProviderAction = provider);
-    final result = await context.read<AuthController>().unlinkProvider(
-      provider,
-    );
-    if (!mounted) return;
-    setState(() => _activeLinkedProviderAction = null);
-    if (result['success'] == true) {
-      setState(
-        () => _linkedProviders = (result['providers'] as List).cast<String>(),
-      );
-    } else {
-      _showError(result['message'] as String? ?? 'Unlink failed');
+    try {
+      await context.read<AccountController>().unlink(method);
+    } catch (error) {
+      if (mounted) _showError(accountErrorMessage(error));
     }
   }
 
   Future<void> _requestDeleteAllData() async {
+    final confirmed = await showTypedConfirmDialog(
+      context,
+      title: 'Delete all data?',
+      message:
+          'Removes all your sites, fossils, dinosaurs, tools, XP and walked '
+          'distance. Your account, profile and friends stay.',
+      phrase: 'DELETE DATA',
+      actionLabel: 'Delete data',
+    );
+    if (!confirmed || !mounted) return;
     final auth = context.read<AuthController>();
+    final userId = auth.currentUser?.id ?? widget.currentUser.id;
     try {
-      await auth.refreshProfile();
-    } catch (_) {
-      // Still show dialog with cached counts if refresh fails.
-    }
-    if (!mounted) return;
-
-    final profile = auth.currentUser ?? widget.currentUser;
-    final selection = await showDialog<DeleteDataSelection>(
-      context: context,
-      builder: (ctx) => DeleteDataDialog(profile: profile),
-    );
-    if (selection == null || !selection.hasAny || !mounted) return;
-
-    final result = await auth.deleteData(
-      sites: selection.sites,
-      fossils: selection.fossils,
-      dinosaurs: selection.dinosaurs,
-      xp: selection.xp,
-    );
-    if (!mounted) return;
-
-    if (result['success'] != true) {
-      _showError(result['message'] as String? ?? 'Delete failed');
+      await context.read<AccountController>().deleteData();
+    } catch (error) {
+      if (mounted) _showError(accountErrorMessage(error));
       return;
     }
-
-    final updated = result['user'] as Profile?;
-    if (updated != null) {
-      await auth.applyUser(updated, announceXp: false);
-    } else {
-      await auth.refreshProfile();
-    }
-    if (!mounted) return;
-
-    final userId = auth.currentUser?.id ?? profile.id;
     await ApiResponseCache.instance.clearForUser(userId);
     if (!mounted) return;
 
@@ -314,51 +256,25 @@ mixin _AccountSettingsSheetLogicMixin on State<AccountSettingsSheet> {
     );
     context.read<SiteCatalogController>().load(force: true);
     context.read<ToolCatalogController>().load(force: true);
-
-    final parts = <String>[];
-    if (selection.sites) {
-      parts.add('${result['deleted_sites'] ?? 0} site rows');
-    }
-    if (selection.fossils) {
-      parts.add('${result['deleted_fossils'] ?? 0} fossil rows');
-    }
-    if (selection.dinosaurs) {
-      parts.add('${result['deleted_dinosaurs'] ?? 0} dino rows');
-    }
-    _showSuccess(
-      parts.isEmpty ? 'Data deleted' : 'Deleted ${parts.join(', ')}',
-    );
+    _showSuccess('All data deleted');
   }
 
   Future<void> _confirmDeleteAccount() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete account?'),
-        content: const Text('This permanently deletes your account.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              'Delete',
-              style: TextStyle(color: Theme.of(ctx).colorScheme.error),
-            ),
-          ),
-        ],
-      ),
+    final confirmed = await showTypedConfirmDialog(
+      context,
+      title: 'Delete account?',
+      message:
+          'Permanently deletes your account, all your data and your sign-in. '
+          'This cannot be undone.',
+      phrase: 'DELETE',
+      actionLabel: 'Delete account',
     );
-    if (confirmed != true) return;
-    final result = await context.read<AuthController>().deleteAccount();
-    if (!mounted) return;
-    if (result['success'] == true) {
-      await context.read<AuthController>().logout();
+    if (!confirmed || !mounted) return;
+    try {
+      await context.read<AccountController>().deleteAccount();
       if (mounted) Navigator.of(context).pop();
-    } else {
-      _showError(result['message'] as String? ?? 'Delete failed');
+    } catch (error) {
+      if (mounted) _showError(accountErrorMessage(error));
     }
   }
 
