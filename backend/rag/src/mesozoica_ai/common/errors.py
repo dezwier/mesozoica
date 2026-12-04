@@ -71,7 +71,7 @@ class CitationError(AiError):
 
 
 class EmbeddingProviderError(AiError):
-    """Raised when Azure OpenAI embeddings stay unavailable after retries."""
+    """Raised when OpenAI embeddings stay unavailable after retries."""
 
 
 # Compatibility aliases used by moved private modules during redesign.

@@ -12,7 +12,7 @@ images/tools/Summer 26/...
 
 `meta.yaml` fields:
 
-- `prompt` — Imagen instruction template used for this version (placeholders filled per tool)
+- `prompt` — image prompt template used for this version (placeholders filled per tool)
 - `run_date` — UTC timestamp used when assigning the newest version to new tool occurrences
 
 ## Naming

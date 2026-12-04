@@ -74,7 +74,7 @@ class Embedder:
                 if "unknown_model" not in str(exc) or attempt >= attempts:
                     if "unknown_model" in str(exc):
                         raise EmbeddingProviderError(
-                            f"Azure OpenAI embedding deployment {self.model!r} "
+                            f"OpenAI embedding model {self.model!r} "
                             f"unavailable after {attempts} attempts ({exc})"
                         ) from exc
                     raise

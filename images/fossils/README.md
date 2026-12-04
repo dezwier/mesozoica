@@ -11,7 +11,7 @@ images/fossils/Original/139292.png
 
 `meta.yaml` fields:
 
-- `prompt` — Imagen instruction template used for this version
+- `prompt` — image prompt template used for this version
 - `run_date` — UTC timestamp used when assigning the newest version to new fossil occurrences
 
 ## Naming

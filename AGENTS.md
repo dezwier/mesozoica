@@ -70,7 +70,7 @@ Backend feature ownership:
 | `assistant` | player field-assistant ask API wrapping `mesozoica_ai` Q&A (does not own acquire/index) |
 | `field` | procedural field sites, ensure/survey queues, field fossil generation, coordinate filtering |
 | `game_config` | typed YAML parsing, immutable snapshots, releases/revisions, active config |
-| `ingestion` | Wikipedia, PBDB, Gemini enrichment, and catalog synchronization workflows |
+| `ingestion` | Wikipedia, PBDB, LLM enrichment (OpenAI), and catalog synchronization workflows |
 | `media` | curated image versions, serving metadata, sync, and generation |
 | `progression` | skills, XP, levels, titles, and main parameters |
 | `sites` | archive/field site APIs, discovery, identification, exploration, status, site types |

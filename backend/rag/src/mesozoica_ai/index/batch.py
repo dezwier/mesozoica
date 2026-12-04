@@ -132,7 +132,7 @@ def embed_knowledge(
     summary = JobSummary(candidates=len(snapshots))
     summary.skipped = already_embedded
     work_unit: UnitOfWork = _RepoUnitOfWork(repo)
-    # One Azure OpenAI client for the whole run. Recreating per dinosaur races
+    # One OpenAI client for the whole run. Recreating per dinosaur races
     # Foundry routing and surfaces intermittent unknown_model 400s.
     embedder = build_embedder(active)
     try:
