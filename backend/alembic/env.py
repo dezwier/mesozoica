@@ -6,7 +6,10 @@ try:
 
     _env_path = Path(__file__).resolve().parent.parent / ".env"
     if _env_path.exists():
-        load_dotenv(_env_path, override=True)
+        # Variables already set in the shell win over .env, so
+        # `DATABASE_URL=sqlite:///... alembic upgrade head` never reaches the
+        # database named in .env.
+        load_dotenv(_env_path, override=False)
 except Exception:
     pass
 

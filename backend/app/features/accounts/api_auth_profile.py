@@ -12,8 +12,6 @@ from app.models.user_device_token import UserDeviceToken
 from app.schemas.auth import (
     AuthResponse,
     AvailabilityResponse,
-    DeleteUserDataRequest,
-    DeleteUserDataResponse,
     RegisterDeviceTokenRequest,
     UpdateProfileRequest,
 )
@@ -22,12 +20,7 @@ from app.features.accounts.application.user_images import (
     process_user_profile_image,
     save_user_image,
 )
-from app.features.accounts.application.users import (
-    delete_user_account,
-    delete_user_progress,
-    user_to_profile_response,
-    user_to_response,
-)
+from app.features.accounts.application.users import user_to_response
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -116,20 +109,6 @@ async def update_profile(
     session: Session = Depends(get_session),
 ):
     user = current_user
-    if update_data.password is not None:
-        if user.password is not None:
-            if not update_data.current_password:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Current password is required when updating password",
-                )
-            if not user.verify_password(update_data.current_password):
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Current password is incorrect",
-                )
-        user.password = User.hash_password(update_data.password)
-
     if update_data.username is not None and update_data.username != user.username:
         existing = session.exec(
             select(User).where(User.username == update_data.username)
@@ -140,15 +119,6 @@ async def update_profile(
                 detail="Username already exists",
             )
         user.username = update_data.username
-
-    if update_data.email is not None and update_data.email != user.email:
-        existing = session.exec(select(User).where(User.email == update_data.email)).first()
-        if existing:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Email already exists",
-            )
-        user.email = str(update_data.email)
 
     if update_data.full_name is not None:
         user.full_name = update_data.full_name
@@ -162,42 +132,4 @@ async def update_profile(
         user=user_to_response(user),
         access_token="",
         message="Profile updated successfully",
-    )
-
-
-@router.post("/delete-data", response_model=DeleteUserDataResponse)
-async def delete_data(
-    body: DeleteUserDataRequest,
-    current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
-    deleted = delete_user_progress(
-        session,
-        current_user.id,
-        sites=body.sites,
-        fossils=body.fossils,
-        dinosaurs=body.dinosaurs,
-        xp=body.xp,
-    )
-    session.refresh(current_user)
-    return DeleteUserDataResponse(
-        deleted_sites=deleted["deleted_sites"],
-        deleted_fossils=deleted["deleted_fossils"],
-        deleted_dinosaurs=deleted["deleted_dinosaurs"],
-        cleared_xp=deleted["cleared_xp"],
-        user=user_to_profile_response(session, current_user),
-        message="Selected progress data deleted successfully",
-    )
-
-
-@router.delete("/delete-account", response_model=AuthResponse)
-async def delete_account(
-    current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
-    delete_user_account(session, current_user)
-    return AuthResponse(
-        user=user_to_response(current_user),
-        access_token="",
-        message="Account deleted successfully",
     )

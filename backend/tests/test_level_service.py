@@ -94,7 +94,6 @@ def _make_user(session: Session, **kwargs) -> User:
     defaults = dict(
         username="leveler",
         email="leveler@example.com",
-        password=User.hash_password("secret"),
     )
     defaults.update(kwargs)
     user = User(**defaults)

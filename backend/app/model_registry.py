@@ -4,7 +4,6 @@
 # modules. Importing each feature-owned model here registers the unchanged
 # tables on SQLModel.metadata.
 from app.features.accounts.models.user import User
-from app.features.accounts.models.user_auth_identity import UserAuthIdentity
 from app.features.accounts.models.user_device_token import UserDeviceToken
 from app.features.accounts.models.user_notification import UserNotification
 from app.features.accounts.models.user_user import UserUser
@@ -48,7 +47,6 @@ __all__ = [
     "ToolSessionEvent",
     "ToolType",
     "User",
-    "UserAuthIdentity",
     "UserDeviceToken",
     "UserDinosaur",
     "UserFossil",

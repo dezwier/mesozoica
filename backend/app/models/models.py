@@ -18,7 +18,6 @@ from app.models.tool_session import ToolSession
 from app.models.tool_session_event import ToolSessionEvent
 from app.models.tool_type import ToolType
 from app.models.user import User
-from app.models.user_auth_identity import UserAuthIdentity
 from app.models.user_device_token import UserDeviceToken
 from app.models.user_dinosaur import UserDinosaur
 from app.models.user_fossil import UserFossil
@@ -43,7 +42,6 @@ __all__ = [
     "ToolSessionEvent",
     "ToolType",
     "User",
-    "UserAuthIdentity",
     "UserDeviceToken",
     "UserDinosaur",
     "UserFossil",

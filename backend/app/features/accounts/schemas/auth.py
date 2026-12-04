@@ -4,19 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
-
-
-class LoginRequest(BaseModel):
-    username: str = Field(..., description="Username or email")
-    password: str = Field(..., min_length=1)
-
-
-class RegisterRequest(BaseModel):
-    username: str = Field(..., min_length=3, max_length=50)
-    email: EmailStr
-    password: str = Field(..., min_length=6)
-    full_name: str | None = Field(None, max_length=200)
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class SkillState(BaseModel):
@@ -113,27 +101,14 @@ class UserListResponse(BaseModel):
 
 
 class UpdateProfileRequest(BaseModel):
+    """Profile fields only: email and password live in Firebase."""
+
     username: str | None = Field(None, min_length=3, max_length=50)
-    email: EmailStr | None = None
-    current_password: str | None = None
-    password: str | None = Field(None, min_length=6)
     full_name: str | None = Field(None, max_length=200)
 
 
 class FirebaseLoginRequest(BaseModel):
     id_token: str = Field(..., description="Firebase ID token from the client")
-
-
-class LinkGoogleRequest(BaseModel):
-    id_token: str | None = None
-    firebase_id_token: str | None = None
-
-
-class LinkAppleRequest(BaseModel):
-    id_token: str | None = None
-    firebase_id_token: str | None = None
-    email: str | None = None
-    full_name: str | None = None
 
 
 class AuthResponse(BaseModel):
@@ -147,15 +122,6 @@ class AvailabilityResponse(BaseModel):
     available: bool
 
 
-class LinkedAccountsResponse(BaseModel):
-    providers: list[str]
-
-
-class LinkedAccountsMessageResponse(BaseModel):
-    message: str
-    providers: list[str]
-
-
 class RegisterDeviceTokenRequest(BaseModel):
     """Register FCM (or other) device token for push."""
 
@@ -164,21 +130,3 @@ class RegisterDeviceTokenRequest(BaseModel):
         default="android",
         description="android | ios | web",
     )
-
-
-class DeleteUserDataRequest(BaseModel):
-    """Selective wipe of the authenticated user's progress tables."""
-
-    sites: bool = False
-    fossils: bool = False
-    dinosaurs: bool = False
-    xp: bool = False
-
-
-class DeleteUserDataResponse(BaseModel):
-    deleted_sites: int = 0
-    deleted_fossils: int = 0
-    deleted_dinosaurs: int = 0
-    cleared_xp: int = 0
-    user: UserProfileResponse
-    message: str
