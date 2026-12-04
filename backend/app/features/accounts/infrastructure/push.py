@@ -12,33 +12,13 @@ from sqlmodel import Session, select
 
 logger = logging.getLogger(__name__)
 
-_firebase_app = None
-_firebase_tried = False
-
-
 def _get_firebase_app():
-    """Return Firebase app if credentials are available, else None."""
-    global _firebase_app, _firebase_tried
-    if _firebase_tried:
-        return _firebase_app or None
-    _firebase_tried = True
+    """The shared Firebase Admin app (lfd-account), or None if it is not configured."""
+    from lfd_account import FirebaseUnavailable, firebase_app
+
     try:
-        import firebase_admin
-
-        if firebase_admin._apps:
-            _firebase_app = firebase_admin.get_app()
-            return _firebase_app
-
-        from app.features.accounts.infrastructure.firebase_auth import _get_firebase_credentials
-
-        cred = _get_firebase_credentials()
-        if cred is not None:
-            _firebase_app = firebase_admin.initialize_app(cred)
-        else:
-            _firebase_app = firebase_admin.initialize_app()
-        return _firebase_app
-    except Exception as exc:
-        _firebase_app = False
+        return firebase_app()
+    except FirebaseUnavailable as exc:
         logger.debug("Firebase Admin not available for push: %s", exc)
         return None
 

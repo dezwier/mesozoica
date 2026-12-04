@@ -2,6 +2,7 @@
 
 import pytest
 from fastapi.testclient import TestClient
+from lfd_account import Claims
 from sqlmodel import Session, select
 
 from app.models.user import User
@@ -13,8 +14,9 @@ URL = "/api/v1/auth/firebase"
 def claims(monkeypatch):
     state: dict = {}
     monkeypatch.setattr(
-        "app.features.accounts.api_auth_login.verify_firebase_id_token",
-        lambda _token: dict(state),
+        "app.features.accounts.api_auth_login.verify_id_token",
+        lambda _token: Claims(uid=state["uid"], email=state["email"],
+                              email_verified=state["email_verified"], name=state.get("name")),
     )
     return state
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 from sqlalchemy import delete, func, update
 from sqlalchemy.orm.attributes import flag_modified
 from sqlmodel import Session, col, select
+from lfd_account import delete_user as delete_firebase_user
 
 from app.models.user import User
 from app.models.user_dinosaur import UserDinosaur
@@ -135,15 +136,17 @@ def delete_user_data(session: Session, user: User) -> None:
 
 
 def delete_user_account(session: Session, user: User) -> None:
-    """Delete the user, all their rows, then the Firebase user."""
+    """Delete the Firebase user, then the user and all their rows.
+
+    Firebase goes first (SPEC.md): if it fails, nothing is deleted and the user can retry.
+    """
     from app.models.user_device_token import UserDeviceToken
     from app.models.user_notification import UserNotification
     from app.models.user_user import UserUser
-    from app.features.accounts.infrastructure.firebase_auth import delete_firebase_user
 
     from app.features.accounts.application.user_images import delete_user_image_file
 
-    firebase_uid = user.firebase_uid
+    delete_firebase_user(user.firebase_uid)
     image_url = user.image_url
     delete_user_data(session, user)
     session.exec(delete(UserDeviceToken).where(col(UserDeviceToken.user_id) == user.id))
@@ -163,5 +166,3 @@ def delete_user_account(session: Session, user: User) -> None:
     session.delete(user)
     session.commit()
     delete_user_image_file(image_url)
-    if firebase_uid:
-        delete_firebase_user(firebase_uid)
