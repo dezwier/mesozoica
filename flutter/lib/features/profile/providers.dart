@@ -5,6 +5,13 @@ import 'package:provider/single_child_widget.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/walk_distance_controller.dart';
 
+/// OAuth web client of the mesozoica-f7ea0 Firebase project (public; client_type 3
+/// in google-services.json). Google sign-in on Android needs it.
+const _googleWebClientId = String.fromEnvironment(
+  'GOOGLE_WEB_CLIENT_ID',
+  defaultValue: '349946200961-sfdq9s9n5bsjs98viphcgsurgmh9ka5f.apps.googleusercontent.com',
+);
+
 List<SingleChildWidget> buildProfileProviders() => [
   ChangeNotifierProvider(create: (_) => AuthController()..initialize()),
   // Sign-in, linking, password, email and deletion (learnfromdata
@@ -17,7 +24,7 @@ List<SingleChildWidget> buildProfileProviders() => [
         SignInMethod.google,
         SignInMethod.apple,
       },
-      googleServerClientId: const String.fromEnvironment('GOOGLE_WEB_CLIENT_ID'),
+      googleServerClientId: _googleWebClientId,
     ),
   ),
   ChangeNotifierProvider(create: (_) => WalkDistanceController()),
