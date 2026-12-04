@@ -150,3 +150,7 @@ Sign-in, the Account tab and `DELETE /account*` follow the shared spec in `learn
 ## Definition of done
 
 A change is done when its behavior is covered, the relevant tests pass, architecture and documentation checks pass, local links are valid, unrelated changes remain untouched, and the final summary states what changed, what was verified, and any remaining risk. Structural work is not complete merely because forwarding files or package skeletons exist.
+
+## Release
+
+`make phone` puts a release build on the connected phone; `make ios` and `make android` build for the stores. All three run the shared script in learnfromdata (`shared/release/`, see its README), which needs this repo checked out next to `learnfromdata`. Build-time keys live in `flutter/.dart_defines.json` (gitignored); `flutter/.dart_defines.json.example` lists them. Don't add per-app build or run scripts.

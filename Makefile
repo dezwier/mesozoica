@@ -7,7 +7,7 @@ RAILWAY_SERVICE_FLAG = $(if $(RAILWAY_SERVICE),--service $(RAILWAY_SERVICE),)
 CRON_EXTRA ?=
 PYTHON ?= python3
 
-.PHONY: help architecture-check architecture-report docs-check backend-runtime-check backend-install backend-test run-backend flutter-analyze flutter-test run-flutter test-all quality run-cron run-game-config-seed run-field-ensure-worker fetch-coordinate-masks upload-coordinate-masks-railway run-field-site-coordinate-prune run-weather-sync run-dinosaur-wiki-sync run-dinosaur-llm-enrich run-dinosaur-knowledge run-fossil-pbdb-sync run-fossil-llm-enrich run-site-sync run-site-type-sync run-tool-sync run-dinosaur-image-generate run-fossil-image-generate run-site-type-image-generate run-tool-image-generate run-tool-image-generate-local sync-dinosaur-images sync-fossil-images sync-site-type-images sync-tool-images sync-bundled-version-meta rename-site-type-images migrate-image-versions-to-v1 migrate-named-image-versions backfill-user-levels make-admin
+.PHONY: phone ios android help architecture-check architecture-report docs-check backend-runtime-check backend-install backend-test run-backend flutter-analyze flutter-test run-flutter test-all quality run-cron run-game-config-seed run-field-ensure-worker fetch-coordinate-masks upload-coordinate-masks-railway run-field-site-coordinate-prune run-weather-sync run-dinosaur-wiki-sync run-dinosaur-llm-enrich run-dinosaur-knowledge run-fossil-pbdb-sync run-fossil-llm-enrich run-site-sync run-site-type-sync run-tool-sync run-dinosaur-image-generate run-fossil-image-generate run-site-type-image-generate run-tool-image-generate run-tool-image-generate-local sync-dinosaur-images sync-fossil-images sync-site-type-images sync-tool-images sync-bundled-version-meta rename-site-type-images migrate-image-versions-to-v1 migrate-named-image-versions backfill-user-levels make-admin
 
 help:
 	@echo "Available targets:"
@@ -49,7 +49,10 @@ help:
 	@echo "  flutter-analyze              Analyze; informational baseline is non-fatal"
 	@echo "  docs-check                   Validate required guides and local Markdown links"
 	@echo "  quality                      Run architecture, analysis, and all tests"
-	@echo "  run-flutter                  Start Flutter app"
+	@echo "  run-flutter                  Start Flutter app (debug, keys from flutter/.dart_defines.json)"
+	@echo "  phone                        Release build on the connected phone"
+	@echo "  ios                          IPA for TestFlight"
+	@echo "  android                      App Bundle for Google Play"
 	@echo "  test-all                     Run backend and Flutter tests"
 	@echo ""
 	@echo "Cron jobs always run via Railway (never a local DB). Examples:"
@@ -200,7 +203,13 @@ flutter-analyze:
 	cd flutter && flutter analyze --no-fatal-infos
 
 run-flutter:
-	cd flutter && flutter run
+	cd flutter && flutter run --dart-define-from-file=.dart_defines.json
+
+# Your phone and the stores: learnfromdata/shared/release, next to this repo.
+RELEASE ?= ../learnfromdata/shared/release/release
+
+phone ios android:
+	cd flutter && $(abspath $(RELEASE)) $@
 
 test-all: backend-test flutter-test
 
