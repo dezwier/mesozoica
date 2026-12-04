@@ -1,4 +1,4 @@
-"""Fossil card image generation (Imagen)."""
+"""Fossil card image generation (OpenAI)."""
 
 from app.features.media.application.fossil_generation.generate import (
     generate_fossil_images,

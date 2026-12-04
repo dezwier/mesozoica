@@ -11,6 +11,9 @@ from .errors import ConfigurationError
 class AiConfig(BaseSettings):
     """Single settings object for embeddings, Azure Search, and chat generation.
 
+    Embeddings and chat use public OpenAI with the studio's one key (OPENAI_API_KEY,
+    learnfromdata shared/llm/SPEC.md); only the search index is on Azure.
+
     Search deliberately uses separate credentials: an admin key for schema/write
     operations and a query key for least-privileged retrieval. Local/dev may set
     only ``AZURE_SEARCH_ADMIN_KEY`` (or legacy ``AZURE_SEARCH_API_KEY``); the query
@@ -21,20 +24,21 @@ class AiConfig(BaseSettings):
         env_file=".env", extra="ignore", populate_by_name=True
     )
 
-    openai_endpoint: str = Field(min_length=1, validation_alias="AZURE_OPENAI_ENDPOINT")
-    openai_api_key: SecretStr = Field(validation_alias="AZURE_OPENAI_API_KEY")
+    openai_endpoint: str = Field(
+        default="https://api.openai.com/v1", min_length=1, validation_alias="OPENAI_BASE_URL"
+    )
+    openai_api_key: SecretStr = Field(validation_alias="OPENAI_API_KEY")
+    # Same model as the index was built with (Azure's text-embedding-3-small = OpenAI's).
     embedding_deployment: str = Field(
-        min_length=1, validation_alias="AZURE_OPENAI_EMBEDDING_DEPLOYMENT"
+        default="text-embedding-3-small", min_length=1, validation_alias="OPENAI_EMBEDDING_MODEL"
     )
     embedding_dimensions: int = Field(
-        default=1536, gt=0, validation_alias="AZURE_OPENAI_EMBEDDING_DIMENSIONS"
+        default=1536, gt=0, validation_alias="OPENAI_EMBEDDING_DIMENSIONS"
     )
     embedding_encoding: str = Field(
         default="cl100k_base", validation_alias="RAG_EMBEDDING_ENCODING"
     )
-    chat_deployment: str = Field(
-        default="", validation_alias="AZURE_OPENAI_CHAT_DEPLOYMENT"
-    )
+    chat_deployment: str = Field(default="gpt-5-mini", validation_alias="OPENAI_MODEL")
     chat_encoding: str = Field(default="o200k_base", validation_alias="RAG_CHAT_ENCODING")
     max_prompt_tokens: int = Field(
         default=16_000, gt=0, validation_alias="RAG_MAX_PROMPT_TOKENS"
@@ -83,9 +87,8 @@ class AiConfig(BaseSettings):
 
     @property
     def openai_v1_base_url(self) -> str:
-        """Return the Azure OpenAI v1 base URL expected by LangChain clients."""
-        endpoint = self.openai_endpoint.rstrip("/")
-        return endpoint + "/" if endpoint.endswith("/openai/v1") else endpoint + "/openai/v1/"
+        """The OpenAI v1 base URL LangChain clients expect (trailing slash)."""
+        return self.openai_endpoint.rstrip("/") + "/"
 
     @field_validator("openai_endpoint", "search_endpoint")
     @classmethod
@@ -94,7 +97,7 @@ class AiConfig(BaseSettings):
         normalized = value.rstrip("/")
         if not normalized.startswith(("https://", "http://")) or "@" in normalized:
             raise ConfigurationError(
-                "Azure endpoints must be absolute HTTP(S) URLs without credentials"
+                "Endpoints must be absolute HTTP(S) URLs without credentials"
             )
         return normalized
 
@@ -103,7 +106,7 @@ class AiConfig(BaseSettings):
         """Reject cross-field combinations that would fail later and less clearly."""
         problems: list[str] = []
         if not self.openai_api_key.get_secret_value().strip():
-            problems.append("AZURE_OPENAI_API_KEY must not be blank")
+            problems.append("OPENAI_API_KEY must not be blank")
 
         admin = (
             self.search_admin_key.get_secret_value().strip()

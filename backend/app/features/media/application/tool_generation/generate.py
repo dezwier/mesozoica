@@ -172,6 +172,7 @@ def generate_tool_images(
         outcome = generate_with_retries(
             prompt,
             output_path,
+            feature="tool_image",
             attempts=GENERATION_ATTEMPTS,
         )
         if outcome.succeeded:

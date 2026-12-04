@@ -198,7 +198,7 @@ def generate_fossil_images(
             )
             continue
 
-        outcome = generate_with_retries(prompt, output_path)
+        outcome = generate_with_retries(prompt, output_path, feature="fossil_image")
         if outcome.succeeded:
             if outcome.existed:
                 counters.skipped += 1

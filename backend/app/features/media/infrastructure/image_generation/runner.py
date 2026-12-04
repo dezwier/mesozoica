@@ -11,8 +11,8 @@ from app.features.media.infrastructure.image_generation.batch_types import (
     GENERATION_RETRY_BACKOFF_SECONDS,
 )
 from app.features.media.infrastructure.image_generation.client import (
-    IMAGEN_ULTRA_COST_USD_PER_IMAGE,
     ImageGenerationError,
+    ImageGenerationUnavailable,
     generate_image_with_openai,
 )
 from app.features.media.infrastructure.image_generation.postprocess import save_processed_png
@@ -32,6 +32,7 @@ def generate_with_retries(
     prompt: str,
     output_path: Path,
     *,
+    feature: str,
     attempts: int = GENERATION_ATTEMPTS,
     backoff_seconds: float = GENERATION_RETRY_BACKOFF_SECONDS,
 ) -> GenerationAttemptOutcome:
@@ -43,12 +44,13 @@ def generate_with_retries(
     last_error = "unknown error"
     for attempt in range(1, attempts + 1):
         try:
-            image_bytes, usage = generate_image_with_openai(prompt)
+            image_bytes, usage = generate_image_with_openai(prompt, feature=feature)
             save_processed_png(image_bytes, output_path)
-            cost_usd = float(usage.get("cost_usd", IMAGEN_ULTRA_COST_USD_PER_IMAGE))
-            return GenerationAttemptOutcome(succeeded=True, cost_usd=cost_usd)
+            return GenerationAttemptOutcome(succeeded=True, cost_usd=float(usage["cost_usd"]))
         except FileExistsError:
             return GenerationAttemptOutcome(succeeded=True, existed=True)
+        except ImageGenerationUnavailable as exc:
+            return GenerationAttemptOutcome(succeeded=False, error=str(exc))
         except ImageGenerationError as exc:
             last_error = str(exc)
             if attempt < attempts:

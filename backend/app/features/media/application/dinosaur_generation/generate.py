@@ -196,7 +196,7 @@ def generate_dinosaur_images(
             )
             continue
 
-        outcome = generate_with_retries(prompt, output_path)
+        outcome = generate_with_retries(prompt, output_path, feature="dinosaur_image")
         if outcome.succeeded:
             if outcome.existed:
                 counters.skipped += 1

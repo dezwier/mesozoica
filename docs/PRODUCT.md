@@ -112,7 +112,7 @@ mesozoica/
 ## 6. Future Expansion Ideas (Keep Adding Below)
  * [ ] **PostGIS spatial queries:** Enable PostGIS on Railway Postgres for excavation-site proximity search.
  * [x] **Wikipedia snapshot cron (dinosaur slice):** Weekly sync of `Category:Dinosaur_genera` into the `dinosaur` table.
- * [x] **LLM enrichment cron (dinosaur slice):** Weekly Gemini enrichment of length, mass, location, diet_type, and short_description.
+ * [x] **LLM enrichment cron (dinosaur slice):** Weekly OpenAI enrichment of length, mass, location, diet_type, and short_description.
  * [x] **Dinosaur read API:** Paginated list + detail endpoints for Flutter catalog.
  * [x] **Dino catalog filtering:** Floating filter FAB with name search and Mesozoic Ma range slider.
  * [x] **Wikipedia lead image auto-fill:** Populate `main_image_url` during sync (metadata; card front uses curated images).
@@ -128,7 +128,7 @@ make backend-install
 cp backend/.env.example backend/.env   # set DATABASE_URL to Railway Postgres or any PostgreSQL
 make run-backend                       # http://localhost:8000/docs
 make run-dinosaur-wiki-sync                # one-off Wikipedia dinosaur ingest
-make run-dinosaur-llm-enrich               # one-off Gemini dinosaur enrichment
+make run-dinosaur-llm-enrich               # one-off OpenAI dinosaur enrichment
 make sync-dinosaur-images              # upload curated card images to Railway volume + DB
 
 cd flutter && flutter pub get
@@ -139,14 +139,14 @@ No docker-compose — point `backend/.env` at a managed Postgres instance (Railw
 
 Wikipedia sync env vars (see `backend/.env.example`): `WIKIPEDIA_USER_AGENT` (required in production), `WIKIPEDIA_DINOSAUR_CATEGORY`, `WIKIPEDIA_REQUEST_DELAY_MS`, optional `WIKIPEDIA_SYNC_MAX_PAGES` for dev caps.
 
-Gemini enrichment env vars: `GOOGLE_GEMINI_API_KEY` (required in production for enrich cron), `GEMINI_MODEL`, `GEMINI_TEMPERATURE`, optional `DINOSAUR_ENRICH_MAX_RECORDS`, `DINOSAUR_ENRICH_FAILURE_THRESHOLD`, `DINOSAUR_ENRICH_REQUEST_DELAY_MS`, `DINOSAUR_ENRICH_ARTICLE_MAX_CHARS`.
+LLM env vars (shared lfd-llm, see `learnfromdata/shared/llm`): `OPENAI_API_KEY` (required in production for enrich and image crons), `OPENAI_MODEL`, `OPENAI_IMAGE_MODEL`, `LLM_DAILY_LIMIT_USD`, `LFD_USAGE_KEY`, optional `DINOSAUR_ENRICH_MAX_RECORDS`, `DINOSAUR_ENRICH_FAILURE_THRESHOLD`, `DINOSAUR_ENRICH_REQUEST_DELAY_MS`, `DINOSAUR_ENRICH_ARTICLE_MAX_CHARS`.
 
 Curated card image env vars (backend service): `CURATED_IMAGES_DATA_ROOT=/data` (recommended), optional per-type `*_IMAGES_DIR` overrides, `PUBLIC_BASE_URL` (public API base for stored URLs), and `*_IMAGE_SYNC_SECRET` for admin uploads.
 ### Railway deployment
 1. Create a Railway project and add a **PostgreSQL** database.
 2. Add a **backend** service with root directory `backend` (declared in root `railway.toml`).
 3. Link `DATABASE_URL` from Postgres to the backend service.
-4. Set variables: `SECRET_KEY`, `ENVIRONMENT=production`, `CORS_ORIGINS` (explicit origins, no `*`), `WIKIPEDIA_USER_AGENT`, `GOOGLE_GEMINI_API_KEY`, `PUBLIC_BASE_URL`, `CURATED_IMAGES_DATA_ROOT=/data`.
+4. Set variables: `SECRET_KEY`, `ENVIRONMENT=production`, `CORS_ORIGINS` (explicit origins, no `*`), `WIKIPEDIA_USER_AGENT`, `OPENAI_API_KEY`, `LFD_USAGE_KEY`, `PUBLIC_BASE_URL`, `CURATED_IMAGES_DATA_ROOT=/data`.
 5. Attach a **volume** to the backend service mounted at `/data` (images resolve under `/data/images/...`).
 6. Deploy — Dockerfile runs migrations then starts uvicorn on `$PORT`.
 7. Add a **cron** service with config file path `backend/railway.cron.toml`; link the same `DATABASE_URL`.

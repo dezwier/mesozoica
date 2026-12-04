@@ -227,6 +227,12 @@ def create_app() -> FastAPI:
         return {"status": "ready"}
 
     app.include_router(api_router, prefix=settings.api_v1_prefix)
+    # Daily OpenAI usage for the learnfromdata platform's charts (LFD_USAGE_KEY).
+    from lfd_llm.router import usage_router
+
+    from app.core.llm import get_llm
+
+    app.include_router(usage_router(get_llm().store, app="mesozoica"), prefix=settings.api_v1_prefix)
 
     from app.legal.pages import register_legal_routes
 
