@@ -413,7 +413,7 @@ def test_delete_account_removes_user_and_rows(client: TestClient, session: Sessi
 
     deleted_uids: list[str] = []
     monkeypatch.setattr(
-        "app.features.accounts.infrastructure.firebase_auth.delete_firebase_user",
+        "app.features.accounts.application.users.delete_firebase_user",
         deleted_uids.append,
     )
     user_a, user_b = _seed_progress(client, session)
