@@ -4,6 +4,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lfd_app_update/lfd_app_update.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:provider/provider.dart';
 
@@ -12,6 +13,7 @@ import 'config/map_config.dart';
 import 'controllers/catalog_mode_controller.dart';
 import 'controllers/theme_controller.dart';
 import 'core/di/app_providers.dart';
+import 'core/networking/api_client.dart';
 import 'core/networking/token_storage.dart';
 import 'features/game_config/data/game_config_asset_loader.dart';
 import 'features/notifications/presentation/celebration_host.dart';
@@ -50,10 +52,19 @@ Future<void> main() async {
   final catalogModeController = CatalogModeController();
   await catalogModeController.initialize();
   await MapTileCache.initialize();
+  final appUpdate = AppUpdate(
+    fetchPolicy: () => ApiClient.instance.get(
+      '/api/v1/config/app-version',
+      skipAuth: true,
+    ),
+    // Set once Mesozoica is in the App Store: https://apps.apple.com/app/id…
+    appStoreUrl: null,
+  )..start();
   runApp(
     MesozoicaApp(
       themeController: themeController,
       catalogModeController: catalogModeController,
+      appUpdate: appUpdate,
     ),
   );
 }
@@ -96,10 +107,12 @@ class MesozoicaApp extends StatelessWidget {
     super.key,
     required this.themeController,
     required this.catalogModeController,
+    required this.appUpdate,
   });
 
   final ThemeController themeController;
   final CatalogModeController catalogModeController;
+  final AppUpdate appUpdate;
 
   @override
   Widget build(BuildContext context) {
@@ -122,10 +135,13 @@ class MesozoicaApp extends StatelessWidget {
             builder: (context, child) {
               // Above the root Navigator so drawers / sheets / dialogs
               // never cover the XP badge.
-              return CelebrationHost(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [?child, const XpAwardOverlay()],
+              return AppUpdateGate(
+                update: appUpdate,
+                child: CelebrationHost(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [?child, const XpAwardOverlay()],
+                  ),
                 ),
               );
             },
