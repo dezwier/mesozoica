@@ -1,4 +1,6 @@
 fastapi>=0.115.0
+# 1.46 breaks FastAPI 0.165's native telemetry (get_logger signature): every request 500s.
+opentelemetry-api<1.46
 uvicorn[standard]>=0.32.0
 sqlmodel>=0.0.22,<0.0.45
 SQLAlchemy>=2.0.14,<2.1
