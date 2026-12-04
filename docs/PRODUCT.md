@@ -26,7 +26,7 @@ To maintain absolute scientific realism, the database relies on an automated scr
  * **Snapshot Schema:** The sync can be rerun safely — it skips up-to-date records, refreshes stale ones by Wikipedia revision date, preserves `insert_date` and `main_image_url` on updates, and resets `llm_enriched=false` when article content is refreshed.
  * **Manual run:** `make run-dinosaur-wiki-sync` or `python -m app.crons.runner --job dinosaur_wiki_sync`
  * **Curated image sync:** `make sync-dinosaur-images` or `python -m scripts.sync_dinosaur_images` (supports `--dry-run`)
- * **The LLM Enrichment Engine:** A second Python cron (`app/crons/jobs/dinosaur_llm_enrich.py`) runs after the Wikipedia sync. For each dinosaur with `llm_enriched=false`, it sends the full record (including article text) to Google Gemini and fills `length`, `mass`, `location`, `diet_type`, and a catchy one-sentence `short_description`. Sets `llm_enriched=true` on success. Re-runs automatically when Wikipedia sync refreshes a stale article.
+ * **The LLM Enrichment Engine:** A second Python cron (`app/crons/jobs/dinosaur_llm_enrich.py`) runs after the Wikipedia sync. For each dinosaur with `llm_enriched=false`, it sends the full record (including article text) to OpenAI and fills `length`, `mass`, `location`, `diet_type`, and a catchy one-sentence `short_description`. Sets `llm_enriched=true` on success. Re-runs automatically when Wikipedia sync refreshes a stale article.
  * **LLM manual run:** `make run-dinosaur-llm-enrich` or `python -m app.crons.runner --job dinosaur_llm_enrich`
 ## 4. App Architecture & Screens
 ### Primary navigation (v0)

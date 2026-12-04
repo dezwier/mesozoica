@@ -27,7 +27,7 @@ def build_chunker(config: KnowledgeConfig) -> RecursiveChunker:
 
 
 def build_embedder(config: KnowledgeConfig) -> Embedder:
-    """Build the configured Azure OpenAI embedding adapter."""
+    """Build the configured OpenAI embedding adapter."""
     client = OpenAIEmbeddings(
         model=config.embedding_deployment,
         base_url=config.openai_v1_base_url,
