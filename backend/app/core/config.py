@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     secret_key: str = Field(default_factory=_generate_secret_key)
     environment: str = Field(default="development", validation_alias="ENVIRONMENT")
     api_v1_prefix: str = "/api/v1"
+    # Force update (learnfromdata shared/app_update/SPEC.md): oldest app version
+    # that may run. Empty blocks nothing.
+    min_app_version: str = Field(default="", validation_alias="MIN_APP_VERSION")
     cors_origins_str: str = Field(default="*", validation_alias="CORS_ORIGINS")
     debug: bool = False
 
