@@ -4,6 +4,7 @@ import time
 import traceback
 from contextlib import asynccontextmanager
 
+import lfd_errors
 from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -128,6 +129,7 @@ def _register_exception_handlers(app: FastAPI) -> None:
             request.url.path,
             exc_info=exc,
         )
+        lfd_errors.capture(exc)
         if IS_DEVELOPMENT:
             return JSONResponse(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -189,6 +191,7 @@ def _register_game_config_version_header(app: FastAPI) -> None:
 
 
 def create_app() -> FastAPI:
+    lfd_errors.init(settings.sentry_dsn, app="mesozoica-api", environment=settings.environment)
     app = FastAPI(
         title="Mesozoica API",
         version=API_VERSION,

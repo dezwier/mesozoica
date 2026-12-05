@@ -47,6 +47,8 @@ class Settings(BaseSettings):
     # Force update (learnfromdata shared/app_update/SPEC.md): oldest app version
     # that may run. Empty blocks nothing.
     min_app_version: str = Field(default="", validation_alias="MIN_APP_VERSION")
+    # Crash reporting (shared/errors/SPEC.md): Sentry DSN. Empty = off.
+    sentry_dsn: str = Field(default="", validation_alias="SENTRY_DSN")
     cors_origins_str: str = Field(default="*", validation_alias="CORS_ORIGINS")
     debug: bool = False
 
