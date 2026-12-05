@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:lfd_push/lfd_push.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -36,7 +36,7 @@ import '../models/fossil.dart';
 import '../models/site.dart';
 import '../services/api_response_cache.dart';
 import '../services/location_service.dart';
-import '../services/push_notification_service.dart';
+import '../services/push.dart';
 import '../services/site_service.dart';
 import '../widgets/cards/card_detail_sheet.dart';
 import '../widgets/common/app_splash_screen.dart';
@@ -96,8 +96,8 @@ class _AppShellState extends State<AppShell>
   MainParamBuffController? _mainParamBuff;
   DisguiseSessionController? _disguise;
   WeatherController? _weather;
-  StreamSubscription<RemoteMessage>? _foregroundPushSub;
-  StreamSubscription<RemoteMessage>? _openedPushSub;
+  StreamSubscription<PushData>? _foregroundPushSub;
+  StreamSubscription<PushData>? _openedPushSub;
 
   /// Cached so aerial session list refreshes do not rebuild the shell.
   bool _aerialDrawMode = false;
@@ -525,9 +525,8 @@ class _AppShellState extends State<AppShell>
   void _setupPushHandling() {
     if (kIsWeb) return;
     try {
-      unawaited(PushNotificationService.init());
-      _foregroundPushSub = FirebaseMessaging.onMessage.listen((msg) {
-        final type = msg.data['type']?.toString() ?? '';
+      _foregroundPushSub = LfdPush.onForeground.listen((data) {
+        final type = data['type']?.toString() ?? '';
         if (type != 'site_discovered' &&
             type != 'site_identified' &&
             type != 'site_documented' &&
@@ -537,11 +536,11 @@ class _AppShellState extends State<AppShell>
         }
         if (!mounted) return;
         if (CelebrationEvent.kindForNotificationType(type) != null) {
-          final rawSiteId = msg.data['site_id'];
+          final rawSiteId = data['site_id'];
           final siteId = rawSiteId != null
               ? int.tryParse(rawSiteId.toString())
               : null;
-          final rawNotificationId = msg.data['notification_id'];
+          final rawNotificationId = data['notification_id'];
           final notificationId = rawNotificationId != null
               ? int.tryParse(rawNotificationId.toString())
               : null;
@@ -577,15 +576,9 @@ class _AppShellState extends State<AppShell>
         );
       });
 
-      unawaited(
-        FirebaseMessaging.instance.getInitialMessage().then((msg) {
-          if (msg == null || !mounted) return;
-          _handlePushOpen(msg);
-        }),
-      );
-      _openedPushSub = FirebaseMessaging.onMessageOpenedApp.listen((msg) {
+      _openedPushSub = LfdPush.onOpen().listen((data) {
         if (!mounted) return;
-        _handlePushOpen(msg);
+        _handlePushOpen(data);
       });
     } catch (_) {
       // Firebase not configured.
@@ -598,13 +591,13 @@ class _AppShellState extends State<AppShell>
     context.read<CelebrationController>().reconcileUnread(notifications.items);
   }
 
-  void _handlePushOpen(RemoteMessage msg) {
-    final type = msg.data['type']?.toString() ?? '';
-    final rawSiteId = msg.data['site_id'];
+  void _handlePushOpen(PushData data) {
+    final type = data['type']?.toString() ?? '';
+    final rawSiteId = data['site_id'];
     final siteId = rawSiteId != null
         ? int.tryParse(rawSiteId.toString())
         : null;
-    final rawNotificationId = msg.data['notification_id'];
+    final rawNotificationId = data['notification_id'];
     final notificationId = rawNotificationId != null
         ? int.tryParse(rawNotificationId.toString())
         : null;
@@ -805,7 +798,7 @@ class _AppShellState extends State<AppShell>
         notificationController.items,
       );
       if (!mounted || _previousUserId != userId) return;
-      await PushNotificationService.registerTokenIfLoggedIn();
+      await registerPushToken();
       if (!mounted || _previousUserId != userId) return;
       unawaited(
         context.read<FieldDiscoveryCoordinator>().refreshDiscoverableCache(

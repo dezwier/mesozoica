@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
+import 'package:lfd_push/lfd_push.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,7 +20,6 @@ import 'features/game_config/data/game_config_asset_loader.dart';
 import 'features/notifications/presentation/celebration_host.dart';
 import 'firebase_options.dart';
 import 'services/map_tile_cache.dart';
-import 'services/push_notification_runtime.dart';
 import 'shell/app_navigator.dart';
 import 'shell/app_shell.dart';
 import 'theme/mesozoica_theme.dart';
@@ -41,7 +41,7 @@ Future<void> main() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
-    await PushNotificationRuntime.init();
+    await LfdPush.setUp();
   } catch (error) {
     if (kDebugMode) {
       debugPrint('Firebase init skipped/failed: $error');

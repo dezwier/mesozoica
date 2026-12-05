@@ -6,10 +6,19 @@ from app.features.accounts.api_auth_profile import router as auth_profile_router
 from app.features.accounts.api_notifications import router as notifications_router
 from app.features.accounts.api_user_relationships import router as relationships_router
 from app.features.accounts.api_users import router as users_router
+from app.features.accounts.infrastructure.push import device_tokens
+from app.core.database import get_session
+from app.core.security import get_current_user
+
+# POST /auth/device-token (shared lfd-push)
+device_token_router = device_tokens.router(
+    current_user=get_current_user, get_session=get_session, path="/auth/device-token"
+)
 
 routers = (
     auth_login_router,
     auth_profile_router,
+    device_token_router,
     account_router,
     users_router,
     relationships_router,

@@ -28,6 +28,11 @@ dependencies:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/account/flutter
+  # Push notifications; see learnfromdata/shared/push/SPEC.md.
+  lfd_push:
+    git:
+      url: https://github.com/dezwier/learnfromdata.git
+      path: shared/push/flutter
   # Force update; see learnfromdata/shared/app_update/SPEC.md.
   lfd_app_update:
     git:
@@ -42,8 +47,6 @@ dependencies:
   flutter_map_cache: ^1.5.2
   path_provider: ^2.1.6
   dio_cache_interceptor_file_store: ^1.2.2
-  firebase_messaging: ^15.2.10
-  permission_handler: ^12.0.3
   mapbox_maps_flutter: ^2.26.0
   yaml: ^3.1.3
   clock: ^1.1.2

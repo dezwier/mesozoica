@@ -1,6 +1,5 @@
 """Auth profile endpoints. Owned by the accounts feature."""
 
-from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlmodel import Session, select
@@ -8,11 +7,9 @@ from sqlmodel import Session, select
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.models.user import User
-from app.models.user_device_token import UserDeviceToken
 from app.schemas.auth import (
     AuthResponse,
     AvailabilityResponse,
-    RegisterDeviceTokenRequest,
     UpdateProfileRequest,
 )
 from app.features.accounts.application.user_images import (
@@ -25,38 +22,6 @@ from app.features.accounts.application.users import user_to_response
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-@router.post("/device-token", status_code=status.HTTP_204_NO_CONTENT)
-async def register_device_token(
-    body: RegisterDeviceTokenRequest,
-    current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
-    """Register or refresh device token for push notifications."""
-    now = datetime.now(timezone.utc)
-    existing = session.exec(
-        select(UserDeviceToken).where(UserDeviceToken.token == body.token)
-    ).first()
-    if existing:
-        if existing.user_id != current_user.id:
-            existing.user_id = current_user.id
-            existing.last_used_at = now
-            existing.platform = body.platform
-            session.add(existing)
-        else:
-            existing.last_used_at = now
-            existing.platform = body.platform
-            session.add(existing)
-    else:
-        session.add(
-            UserDeviceToken(
-                user_id=current_user.id,
-                token=body.token,
-                platform=body.platform,
-                last_used_at=now,
-            )
-        )
-    session.commit()
-    return None
 
 
 @router.post("/upload-profile-image", response_model=AuthResponse)

@@ -40,25 +40,20 @@ def test_mark_notification_read_not_found_returns_404(client: TestClient):
 
 def test_site_identified_push_uses_standard_celebration_payload(monkeypatch):
     sent: list[dict] = []
-    monkeypatch.setattr(push, "get_device_tokens", lambda session, user_id: ["token"])
+
+    class FakeTokens:
+        def for_user(self, session, user_id):
+            return ["token"]
+
+        def notify(self, session, user_id, **message):
+            sent.append({"user_id": user_id, **message})
+            return True
+
+    monkeypatch.setattr(push, "device_tokens", FakeTokens())
     monkeypatch.setattr(
         push,
         "_get_unread_notification_badge_count",
         lambda session, user_id: 3,
-    )
-    monkeypatch.setattr(
-        push,
-        "send_push_to_tokens",
-        lambda tokens, title, body, data, badge_count: sent.append(
-            {
-                "tokens": tokens,
-                "title": title,
-                "body": body,
-                "data": data,
-                "badge_count": badge_count,
-            }
-        )
-        or [],
     )
 
     push.send_site_celebration_push(
@@ -72,7 +67,7 @@ def test_site_identified_push_uses_standard_celebration_payload(monkeypatch):
 
     assert sent == [
         {
-            "tokens": ["token"],
+            "user_id": 7,
             "title": "Mesozoica",
             "body": "Site identified: Morrison Formation",
             "data": {
@@ -80,7 +75,7 @@ def test_site_identified_push_uses_standard_celebration_payload(monkeypatch):
                 "site_id": "99",
                 "notification_id": "12",
             },
-            "badge_count": 3,
+            "badge": 3,
         }
     ]
 
