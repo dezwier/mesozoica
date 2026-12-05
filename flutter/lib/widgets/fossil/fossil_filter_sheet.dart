@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:lfd_settings/lfd_settings.dart';
 
 import '../../controllers/fossil_catalog_controller.dart';
 import '../cards/geologic_timeline.dart';
 import '../common/drawer_sheet_sizes.dart';
-import '../profile/settings_form_styles.dart';
 
 class FossilFilterSheet extends StatefulWidget {
   const FossilFilterSheet({

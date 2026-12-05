@@ -7,13 +7,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lfd_app_update/lfd_app_update.dart';
 import 'package:lfd_errors/lfd_errors.dart';
+import 'package:lfd_settings/lfd_settings.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:provider/provider.dart';
 
 import 'config/app_config.dart';
 import 'config/map_config.dart';
 import 'controllers/catalog_mode_controller.dart';
-import 'controllers/theme_controller.dart';
+import 'controllers/map_appearance.dart';
 import 'core/di/app_providers.dart';
 import 'core/networking/api_client.dart';
 import 'core/networking/token_storage.dart';
@@ -52,8 +53,11 @@ Future<void> main() async {
       debugPrint('Firebase init skipped/failed: $error');
     }
   }
-  final themeController = ThemeController();
-  await themeController.initialize();
+  final settings = await AppSettings.load(
+    defaultThemeMode: MesozoicaTheme.defaultThemeMode,
+  );
+  final mapAppearance = MapAppearance(settings);
+  await mapAppearance.initialize();
   final catalogModeController = CatalogModeController();
   await catalogModeController.initialize();
   await MapTileCache.initialize();
@@ -67,7 +71,8 @@ Future<void> main() async {
   )..start();
   await LfdErrors.run(
     MesozoicaApp(
-      themeController: themeController,
+      settings: settings,
+      mapAppearance: mapAppearance,
       catalogModeController: catalogModeController,
       appUpdate: appUpdate,
     ),
@@ -111,12 +116,14 @@ Future<void> _configureMapboxAccessToken() async {
 class MesozoicaApp extends StatelessWidget {
   const MesozoicaApp({
     super.key,
-    required this.themeController,
+    required this.settings,
+    required this.mapAppearance,
     required this.catalogModeController,
     required this.appUpdate,
   });
 
-  final ThemeController themeController;
+  final AppSettings settings;
+  final MapAppearance mapAppearance;
   final CatalogModeController catalogModeController;
   final AppUpdate appUpdate;
 
@@ -124,17 +131,18 @@ class MesozoicaApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: buildAppProviders(
-        themeController: themeController,
+        settings: settings,
+        mapAppearance: mapAppearance,
         catalogModeController: catalogModeController,
       ),
-      child: Consumer<ThemeController>(
-        builder: (context, themeController, _) {
+      child: Builder(
+        builder: (context) {
           return MaterialApp(
             title: 'Mesozoica',
             navigatorKey: appNavigatorKey,
             debugShowCheckedModeBanner: AppConfig.isDebugMode,
             // Entire app UI (including cards) stays dark. Mapbox day/dusk is
-            // driven by [ThemeController.themeMode] separately.
+            // driven by [AppSettings.themeMode] (see [MapAppearance]).
             theme: MesozoicaTheme.dark,
             darkTheme: MesozoicaTheme.dark,
             themeMode: ThemeMode.dark,
