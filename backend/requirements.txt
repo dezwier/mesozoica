@@ -26,3 +26,4 @@ shapely>=2.0.0
 pyogrio>=0.7.0
 reverse-geocoder>=1.5.1
 lfd-errors @ https://github.com/dezwier/learnfromdata/archive/7089a9819ef2a5ae981761309c5ba2919dd700ec.tar.gz#subdirectory=shared/errors/python
+lfd-media[fastapi] @ https://github.com/dezwier/learnfromdata/archive/2022d4cf526cbcab72bc432da635ec9ca696cd40.tar.gz#subdirectory=shared/media/python

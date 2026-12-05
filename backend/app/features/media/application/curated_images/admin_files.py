@@ -91,6 +91,9 @@ async def handle_upload(
     target_path = target_dir / safe_rel
     target_path.parent.mkdir(parents=True, exist_ok=True)
     target_path.write_bytes(body)
+    from app.core.media import mirror_put
+
+    mirror_put(target_path)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

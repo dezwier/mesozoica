@@ -9,6 +9,7 @@ from fastapi import HTTPException, status
 from PIL import Image
 
 from app.core.config import settings
+from app.core.media import mirror_delete, mirror_put
 
 
 def process_user_profile_image(file_content: bytes) -> bytes:
@@ -31,6 +32,7 @@ def save_user_image(username: str, image_bytes: bytes) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / f"{username}.jpg"
     path.write_bytes(image_bytes)
+    mirror_put(path)
     return path
 
 
@@ -43,3 +45,4 @@ def delete_user_image_file(image_url: str | None) -> None:
     path = settings.resolved_user_images_dir / filename
     if path.exists():
         path.unlink()
+        mirror_delete(path)
