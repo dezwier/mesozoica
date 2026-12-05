@@ -38,20 +38,36 @@ class UserProfileDrawer extends StatefulWidget {
 
 class _UserProfileDrawerState extends State<UserProfileDrawer> {
   final _profileService = ProfileService();
-  final _relationshipService = UserRelationshipService();
+  late final RelationshipController _relationship = RelationshipController(
+    api: UserRelationshipService().api,
+    userId: widget.userId,
+    userName: 'this user',
+    onChanged: (_) => _refreshNotifications(),
+  );
 
   bool _loading = true;
-  bool _friendBusy = false;
-  bool _friendDecisionBusy = false;
   String? _error;
   Profile? _profile;
-  Map<String, dynamic>? _relationship;
 
   @override
   void initState() {
     super.initState();
+    _relationship.addListener(_onRelationshipChanged);
     _load();
   }
+
+  @override
+  void dispose() {
+    _relationship.removeListener(_onRelationshipChanged);
+    _relationship.dispose();
+    super.dispose();
+  }
+
+  void _onRelationshipChanged() {
+    if (mounted) setState(() {});
+  }
+
+  int? get _currentUserId => context.read<AuthController>().currentUser?.id;
 
   Future<void> _load() async {
     setState(() {
@@ -59,16 +75,16 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
       _error = null;
     });
     try {
-      final currentUserId = context.read<AuthController>().currentUser?.id;
+      final isSelf = _currentUserId == widget.userId;
       final profile = await _profileService.loadPublicProfile(widget.userId);
-      final relationship = currentUserId == widget.userId
-          ? {'relationship_type': 'self'}
-          : await _relationshipService.fetchRelationship(widget.userId);
+      _relationship.userName = profile.displayName;
+      if (isSelf) {
+        _relationship.set(Relationship(targetUserId: widget.userId, type: 'self'));
+      } else {
+        await _relationship.load();
+      }
       if (!mounted) return;
-      setState(() {
-        _profile = profile;
-        _relationship = relationship;
-      });
+      setState(() => _profile = profile);
     } catch (error) {
       if (!mounted) return;
       setState(() => _error = error.toString());
@@ -77,27 +93,9 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
     }
   }
 
-  String get _relationshipType =>
-      _relationship?['relationship_type'] as String? ?? 'none';
-
-  int? get _actionUserId => _relationship?['action_user_id'] as int?;
-
-  int? get _currentUserId => context.read<AuthController>().currentUser?.id;
-
-  bool get _isOutgoingPending =>
-      _relationshipType == 'friend_pending' &&
-      _actionUserId != null &&
-      _actionUserId == _currentUserId;
-
-  bool get _showIncomingFriendRequestActions {
-    if (!widget.showFriendRequestActions) return false;
-    if (_relationshipType == 'friend_pending' &&
-        _actionUserId != null &&
-        _actionUserId != _currentUserId) {
-      return true;
-    }
-    return _relationship == null && widget.showFriendRequestActions;
-  }
+  bool get _showIncomingFriendRequestActions =>
+      widget.showFriendRequestActions &&
+      _relationship.showRequestBar(whileLoading: true);
 
   Future<void> _refreshNotifications() async {
     final userId = _currentUserId;
@@ -105,87 +103,6 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
     await context.read<NotificationController>().refreshInBackground(
       authenticatedUserId: userId,
     );
-  }
-
-  Future<void> _handleFriendAction() async {
-    if (_friendBusy) return;
-    setState(() => _friendBusy = true);
-    try {
-      if (_relationshipType == 'none') {
-        _relationship = await _relationshipService.sendFriendRequest(
-          widget.userId,
-        );
-        await _refreshNotifications();
-      } else if (_isOutgoingPending) {
-        _relationship = await _relationshipService.cancelFriendRequest(
-          widget.userId,
-        );
-      } else if (_relationshipType == 'friend') {
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Remove friend?'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Remove'),
-              ),
-            ],
-          ),
-        );
-        if (confirmed == true) {
-          _relationship = await _relationshipService.removeFriend(
-            widget.userId,
-          );
-        }
-      }
-      if (mounted) setState(() {});
-    } finally {
-      if (mounted) setState(() => _friendBusy = false);
-    }
-  }
-
-  Future<void> _acceptFriendRequest() async {
-    if (_friendDecisionBusy) return;
-    setState(() => _friendDecisionBusy = true);
-    try {
-      _relationship = await _relationshipService.acceptFriendRequest(
-        widget.userId,
-      );
-      await _refreshNotifications();
-      if (mounted) setState(() {});
-    } finally {
-      if (mounted) setState(() => _friendDecisionBusy = false);
-    }
-  }
-
-  Future<void> _rejectFriendRequest() async {
-    if (_friendDecisionBusy) return;
-    setState(() => _friendDecisionBusy = true);
-    try {
-      _relationship = await _relationshipService.rejectFriendRequest(
-        widget.userId,
-      );
-      await _refreshNotifications();
-      if (mounted) Navigator.of(context).pop();
-    } finally {
-      if (mounted) setState(() => _friendDecisionBusy = false);
-    }
-  }
-
-  IconData _friendIcon() {
-    switch (_relationshipType) {
-      case 'friend':
-        return Icons.person_remove_outlined;
-      case 'friend_pending':
-        return Icons.hourglass_top_outlined;
-      default:
-        return Icons.person_add_outlined;
-    }
   }
 
   @override
@@ -242,51 +159,27 @@ class _UserProfileDrawerState extends State<UserProfileDrawer> {
         if (_showIncomingFriendRequestActions)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _friendDecisionBusy
-                        ? null
-                        : _rejectFriendRequest,
-                    child: const Text('Decline'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: _friendDecisionBusy
-                        ? null
-                        : _acceptFriendRequest,
-                    child: _friendDecisionBusy
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Accept'),
-                  ),
-                ),
-              ],
+            child: FriendRequestBar(
+              controller: _relationship,
+              onDeclined: () => Navigator.of(context).pop(),
             ),
           ),
         ProfileContent(
           profile: _profile!,
-          headerActions:
-              _relationshipType == 'self' || _showIncomingFriendRequestActions
-              ? null
-              : (_relationshipType == 'friend_pending' && !_isOutgoingPending)
-              ? null
-              : IconButton(
-                  onPressed: _friendBusy ? null : _handleFriendAction,
-                  icon: _friendBusy
+          headerActions: _relationship.hasPrimary
+              ? IconButton(
+                  onPressed: _relationship.busy
+                      ? null
+                      : () => _relationship.primary(context),
+                  icon: _relationship.busy
                       ? const SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : Icon(_friendIcon()),
-                ),
+                      : Icon(_relationship.icon),
+                )
+              : null,
         ),
       ],
     );

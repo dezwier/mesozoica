@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:lfd_social/lfd_social.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/notification_controller.dart';

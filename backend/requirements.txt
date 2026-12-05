@@ -12,6 +12,7 @@ httpx>=0.28.0
 beautifulsoup4>=4.12.0
 tenacity>=9.0.0
 lfd-jobs[sql] @ https://github.com/dezwier/learnfromdata/archive/20f07c93bb63fe03a499b7e46c4e924ec2633279.tar.gz#subdirectory=shared/jobs/python
+lfd-social[fastapi] @ https://github.com/dezwier/learnfromdata/archive/0f2c670923dbf29cc8dc976294c12c13b54bf180.tar.gz#subdirectory=shared/social/python
 pyyaml>=6.0.0
 python-dateutil>=2.9.0
 Pillow>=11.0.0

@@ -142,7 +142,7 @@ def delete_user_account(session: Session, user: User) -> None:
     """
     from app.features.accounts.infrastructure.push import device_tokens
     from app.models.user_notification import UserNotification
-    from app.models.user_user import UserUser
+    from app.features.accounts.application.relationships import relationships
 
     from app.features.accounts.application.user_images import delete_user_image_file
 
@@ -159,13 +159,7 @@ def delete_user_account(session: Session, user: User) -> None:
         .where(col(UserNotification.actor_user_id) == user.id)
         .values(actor_user_id=None)
     )
-    session.exec(
-        delete(UserUser).where(
-            (col(UserUser.user_id1) == user.id)
-            | (col(UserUser.user_id2) == user.id)
-            | (col(UserUser.action_user_id) == user.id)
-        )
-    )
+    relationships.delete_for_user(session, user.id)
     session.delete(user)
     session.commit()
     delete_user_image_file(image_url)

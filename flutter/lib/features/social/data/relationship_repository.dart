@@ -1,65 +1,32 @@
-import 'package:mesozoica/models/user_list_entry.dart';
+import 'package:lfd_social/api.dart';
 import 'package:mesozoica/core/networking/api_client.dart';
 import 'package:mesozoica/core/networking/api_transport.dart';
+import 'package:mesozoica/models/user_list_entry.dart';
 
+/// Friends and blocks through the shared lfd_social package (learnfromdata/shared/social/SPEC.md).
 class UserRelationshipService {
   UserRelationshipService({ApiTransport? transport})
-    : _transport = transport ?? ApiClient.instance;
+    : api = socialApi(transport ?? ApiClient.instance);
 
-  final ApiTransport _transport;
+  final SocialApi api;
 
-  Future<Map<String, dynamic>> fetchRelationship(int targetUserId) async {
-    return _transport.get('/api/v1/user-relationships/$targetUserId');
-  }
-
-  Future<Map<String, dynamic>> sendFriendRequest(int targetUserId) async {
-    return _transport.post(
-      '/api/v1/user-relationships/friend-request',
-      body: {'target_user_id': targetUserId},
-    );
-  }
-
-  Future<Map<String, dynamic>> cancelFriendRequest(int targetUserId) async {
-    return _transport.post(
-      '/api/v1/user-relationships/friend-request/$targetUserId/cancel',
-    );
-  }
-
-  Future<Map<String, dynamic>> acceptFriendRequest(int targetUserId) async {
-    return _transport.post(
-      '/api/v1/user-relationships/friend-request/$targetUserId/accept',
-    );
-  }
-
-  Future<Map<String, dynamic>> rejectFriendRequest(int targetUserId) async {
-    return _transport.post(
-      '/api/v1/user-relationships/friend-request/$targetUserId/reject',
-    );
-  }
-
-  Future<Map<String, dynamic>> removeFriend(int targetUserId) async {
-    return _transport.post(
-      '/api/v1/user-relationships/friend/$targetUserId/remove',
-    );
-  }
+  static SocialApi socialApi(ApiTransport transport) => SocialApi(
+    get: (path, query) => transport.get(path, query: query),
+    post: (path, body) => transport.post(
+      path,
+      body: body == null ? null : Map<String, dynamic>.from(body),
+    ),
+    path: '/api/v1/user-relationships',
+  );
 
   Future<({List<UserListEntry> entries, int total})> fetchFriends({
     int offset = 0,
     int limit = 5,
   }) async {
-    final response = await _transport.get(
-      '/api/v1/user-relationships/friends/me/list',
-      query: {'offset': '$offset', 'limit': '$limit'},
-    );
-    final entries = (response['entries'] as List<dynamic>? ?? const [])
-        .map(
-          (item) =>
-              UserListEntry.fromLeaderboardUser(item as Map<String, dynamic>),
-        )
-        .toList();
+    final page = await api.friends(offset: offset, limit: limit);
     return (
-      entries: entries,
-      total: response['total'] as int? ?? entries.length,
+      entries: page.users.map(UserListEntry.fromJson).toList(),
+      total: page.total,
     );
   }
 }

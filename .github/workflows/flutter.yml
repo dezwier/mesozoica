@@ -1,0 +1,26 @@
+# Flutter analysis and tests (docs/TESTING.md), on every push that touches the app.
+name: Flutter
+
+on:
+  push:
+    branches: [main]
+    paths: ["flutter/**", "backend/app/game_config/**", ".github/workflows/flutter.yml"]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: "3.38.5"
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
