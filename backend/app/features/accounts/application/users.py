@@ -140,7 +140,7 @@ def delete_user_account(session: Session, user: User) -> None:
 
     Firebase goes first (SPEC.md): if it fails, nothing is deleted and the user can retry.
     """
-    from app.models.user_device_token import UserDeviceToken
+    from app.features.accounts.infrastructure.push import device_tokens
     from app.models.user_notification import UserNotification
     from app.models.user_user import UserUser
 
@@ -152,7 +152,7 @@ def delete_user_account(session: Session, user: User) -> None:
     get_llm().store.forget_user(user.id)  # AI cost rows stay, without the user
     image_url = user.image_url
     delete_user_data(session, user)
-    session.exec(delete(UserDeviceToken).where(col(UserDeviceToken.user_id) == user.id))
+    device_tokens.delete_for_user(session, user.id)
     session.exec(delete(UserNotification).where(col(UserNotification.user_id) == user.id))
     session.exec(
         update(UserNotification)

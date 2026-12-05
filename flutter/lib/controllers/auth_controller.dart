@@ -4,7 +4,9 @@ import 'package:lfd_account/lfd_account.dart';
 import '../models/profile.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
-import '../services/push_notification_service.dart';
+import 'package:lfd_push/lfd_push.dart';
+
+import '../services/push.dart';
 import '../utils/xp_source_labels.dart';
 import 'xp_award_controller.dart';
 
@@ -62,7 +64,7 @@ class AuthController extends ChangeNotifier implements AccountBackend {
           _resetAdminMode();
           await _authService.clearStoredAuth();
         } else {
-          await PushNotificationService.registerTokenIfLoggedIn();
+          await registerPushToken();
         }
       }
     } catch (_) {
@@ -108,7 +110,7 @@ class AuthController extends ChangeNotifier implements AccountBackend {
     try {
       _currentUser = await _authService.startSession(idToken);
       notifyListeners();
-      await PushNotificationService.registerTokenIfLoggedIn();
+      await registerPushToken();
       await refreshProfile();
     } finally {
       _setLoading(false);
@@ -183,6 +185,7 @@ class AuthController extends ChangeNotifier implements AccountBackend {
   }
 
   Future<void> logout() async {
+    await LfdPush.unregister();
     await _authService.clearStoredAuth();
     _currentUser = null;
     _xpAwards?.clear();

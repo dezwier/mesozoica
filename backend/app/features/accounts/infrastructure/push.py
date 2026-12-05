@@ -1,36 +1,16 @@
 """
-Push notification service (FCM). Sends to user device tokens when configured.
-If Firebase Admin is not configured or credentials are missing, sends are no-ops.
+Mesozoica's push notifications: what to send and to whom. Device tokens and FCM are the
+shared lfd-push (learnfromdata/shared/push); nothing is sent when Firebase is not configured.
 """
 
 from __future__ import annotations
 
-import logging
-from typing import List, Optional
-
+from lfd_push import DeviceTokens
 from sqlmodel import Session, select
 
-logger = logging.getLogger(__name__)
+from app.features.accounts.models.user_device_token import UserDeviceToken
 
-def _get_firebase_app():
-    """The shared Firebase Admin app (lfd-account), or None if it is not configured."""
-    from lfd_account import FirebaseUnavailable, firebase_app
-
-    try:
-        return firebase_app()
-    except FirebaseUnavailable as exc:
-        logger.debug("Firebase Admin not available for push: %s", exc)
-        return None
-
-
-def get_device_tokens(session: Session, user_id: int) -> List[str]:
-    """Return list of FCM tokens for the user."""
-    from app.models.user_device_token import UserDeviceToken
-
-    rows = session.exec(
-        select(UserDeviceToken.token).where(UserDeviceToken.user_id == user_id)
-    ).all()
-    return list(rows) if rows else []
+device_tokens = DeviceTokens(UserDeviceToken)
 
 
 def _get_unread_notification_badge_count(session: Session, user_id: int) -> int:
@@ -44,148 +24,10 @@ def _get_unread_notification_badge_count(session: Session, user_id: int) -> int:
     return len(rows)
 
 
-def send_push_to_tokens(
-    tokens: List[str],
-    title: str,
-    body: str,
-    data: Optional[dict] = None,
-    badge_count: Optional[int] = None,
-) -> List[str]:
-    """
-    Send FCM notification to the given tokens.
-    Returns list of token strings that failed (invalid/unregistered).
-    """
-    app = _get_firebase_app()
-    if not app or not tokens:
-        return []
-    try:
-        from firebase_admin import messaging
-
-        string_data = {
-            str(key): str(value) for key, value in (data or {}).items()
-        }
-        invalid_tokens: list[str] = []
-        for token in tokens:
-            try:
-                apns_config = None
-                android_config = None
-                if badge_count is not None:
-                    apns_config = messaging.APNSConfig(
-                        payload=messaging.APNSPayload(
-                            aps=messaging.Aps(
-                                badge=badge_count,
-                                sound="default",
-                            )
-                        )
-                    )
-                    android_config = messaging.AndroidConfig(
-                        notification=messaging.AndroidNotification(
-                            notification_count=badge_count,
-                        )
-                    )
-                msg = messaging.Message(
-                    notification=messaging.Notification(title=title, body=body),
-                    data=string_data,
-                    token=token,
-                    apns=apns_config,
-                    android=android_config,
-                )
-                message_id = messaging.send(msg)
-                logger.info(
-                    "FCM send ok token=%s... message_id=%s payload_type=%s",
-                    token[:20],
-                    message_id,
-                    string_data.get("type"),
-                )
-            except messaging.UnregisteredError:
-                logger.warning("FCM token unregistered token=%s...", token[:20])
-                invalid_tokens.append(token)
-            except Exception as exc:
-                logger.warning("FCM send failed for token %s...: %s", token[:20], exc)
-                if "not found" in str(exc).lower() or "unregistered" in str(exc).lower():
-                    invalid_tokens.append(token)
-        return invalid_tokens
-    except Exception as exc:
-        logger.warning("FCM send failed: %s", exc)
-        return []
-
-
-def remove_tokens(session: Session, tokens: List[str]) -> None:
-    """Remove device tokens from the database (e.g. after FCM reports invalid)."""
-    if not tokens:
-        return
-    from app.models.user_device_token import UserDeviceToken
-
-    for token in tokens:
-        row = session.exec(
-            select(UserDeviceToken).where(UserDeviceToken.token == token)
-        ).first()
-        if row:
-            session.delete(row)
-    session.commit()
-
-
-def send_badge_sync_to_tokens(
-    tokens: List[str],
-    badge_count: int,
-) -> List[str]:
-    """
-    Silently update the OS app-icon badge without showing an alert.
-    Used after in-app mark-read so the launcher badge matches unread count.
-    """
-    app = _get_firebase_app()
-    if not app or not tokens:
-        return []
-    try:
-        from firebase_admin import messaging
-
-        invalid_tokens: list[str] = []
-        for token in tokens:
-            try:
-                apns_config = messaging.APNSConfig(
-                    headers={"apns-priority": "5"},
-                    payload=messaging.APNSPayload(
-                        aps=messaging.Aps(
-                            badge=badge_count,
-                            content_available=True,
-                        )
-                    ),
-                )
-                android_config = messaging.AndroidConfig(
-                    priority="normal",
-                    data={"type": "badge_sync", "badge": str(badge_count)},
-                )
-                msg = messaging.Message(
-                    data={"type": "badge_sync", "badge": str(badge_count)},
-                    token=token,
-                    apns=apns_config,
-                    android=android_config,
-                )
-                messaging.send(msg)
-            except messaging.UnregisteredError:
-                logger.warning("FCM badge sync unregistered token=%s...", token[:20])
-                invalid_tokens.append(token)
-            except Exception as exc:
-                logger.warning(
-                    "FCM badge sync failed for token %s...: %s", token[:20], exc
-                )
-                if "not found" in str(exc).lower() or "unregistered" in str(exc).lower():
-                    invalid_tokens.append(token)
-        return invalid_tokens
-    except Exception as exc:
-        logger.warning("FCM badge sync failed: %s", exc)
-        return []
-
-
 def sync_unread_badge(session: Session, user_id: int) -> None:
     """Push the current unread notification count to the device app-icon badge."""
-    tokens = get_device_tokens(session, user_id)
-    if not tokens:
-        return
-    badge_count = _get_unread_notification_badge_count(session, user_id)
-    invalid = send_badge_sync_to_tokens(tokens, badge_count)
-    if invalid:
-        remove_tokens(session, invalid)
+    if device_tokens.for_user(session, user_id):
+        device_tokens.sync_badge(session, user_id, _get_unread_notification_badge_count(session, user_id))
 
 
 def send_site_celebration_push(
@@ -208,12 +50,11 @@ def send_site_celebration_push(
     verb = labels.get(notification_type)
     if verb is None:
         raise ValueError(f"Unsupported site celebration type: {notification_type}")
-    tokens = get_device_tokens(session, user_id)
-    if not tokens:
+    if not device_tokens.for_user(session, user_id):
         return
-    badge_count = _get_unread_notification_badge_count(session, user_id)
-    invalid = send_push_to_tokens(
-        tokens,
+    device_tokens.notify(
+        session,
+        user_id,
         title="Mesozoica",
         body=f"Site {verb}: {site_label}",
         data={
@@ -221,7 +62,5 @@ def send_site_celebration_push(
             "site_id": str(site_id),
             "notification_id": str(notification_id),
         },
-        badge_count=badge_count,
+        badge=_get_unread_notification_badge_count(session, user_id),
     )
-    if invalid:
-        remove_tokens(session, invalid)

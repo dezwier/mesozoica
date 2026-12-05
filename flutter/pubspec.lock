@@ -314,7 +314,7 @@ packages:
     source: hosted
     version: "2.24.1"
   firebase_messaging:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: firebase_messaging
       sha256: "60be38574f8b5658e2f22b7e311ff2064bea835c248424a383783464e8e02fcc"
@@ -722,6 +722,15 @@ packages:
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
+  lfd_push:
+    dependency: "direct main"
+    description:
+      path: "shared/push/flutter"
+      ref: HEAD
+      resolved-ref: "7b35fa9d1281bd0530c43e062c3924ec2ea2018c"
+      url: "https://github.com/dezwier/learnfromdata.git"
+    source: git
+    version: "0.1.0"
   lints:
     dependency: transitive
     description:
@@ -923,7 +932,7 @@ packages:
     source: hosted
     version: "2.3.0"
   permission_handler:
-    dependency: "direct main"
+    dependency: transitive
     description:
       name: permission_handler
       sha256: fe54465bcc62a4564c6e4db337bbaded6c0c0fa6e10487414436d163114784f6

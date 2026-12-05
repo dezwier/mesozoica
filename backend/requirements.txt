@@ -19,6 +19,7 @@ requests>=2.32.0
 PyJWT>=2.10.0
 lfd-llm[fastapi] @ https://github.com/dezwier/learnfromdata/archive/13d7c8de47ce765dfa71b1b532f9f2d50454b15d.tar.gz#subdirectory=shared/llm/python
 lfd-account @ https://github.com/dezwier/learnfromdata/archive/6e334de2f1ce3792674b98a0bbf4b24352f34fd1.tar.gz#subdirectory=shared/account/python
+lfd-push[fastapi] @ https://github.com/dezwier/learnfromdata/archive/0d9b34fc18ef54afa47ae32f0c8b7cabffcb62dd.tar.gz#subdirectory=shared/push/python
 python-multipart>=0.0.20
 email-validator>=2.2.0
 shapely>=2.0.0

@@ -122,11 +122,3 @@ class AvailabilityResponse(BaseModel):
     available: bool
 
 
-class RegisterDeviceTokenRequest(BaseModel):
-    """Register FCM (or other) device token for push."""
-
-    token: str = Field(..., min_length=1, description="FCM device token")
-    platform: str = Field(
-        default="android",
-        description="android | ios | web",
-    )
