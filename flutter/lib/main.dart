@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lfd_app_update/lfd_app_update.dart';
+import 'package:lfd_errors/lfd_errors.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 import 'package:provider/provider.dart';
 
@@ -25,6 +26,9 @@ import 'shell/app_shell.dart';
 import 'theme/mesozoica_theme.dart';
 import 'widgets/common/app_splash_screen.dart';
 import 'widgets/xp/xp_award_overlay.dart';
+
+/// Crash reporting (shared lfd_errors): the Mesozoica Sentry project. Empty = off.
+const _sentryDsn = '';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -60,12 +64,13 @@ Future<void> main() async {
     // Set once Mesozoica is in the App Store: https://apps.apple.com/app/id…
     appStoreUrl: null,
   )..start();
-  runApp(
+  await LfdErrors.run(
     MesozoicaApp(
       themeController: themeController,
       catalogModeController: catalogModeController,
       appUpdate: appUpdate,
     ),
+    dsn: _sentryDsn,
   );
 }
 

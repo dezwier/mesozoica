@@ -25,3 +25,4 @@ email-validator>=2.2.0
 shapely>=2.0.0
 pyogrio>=0.7.0
 reverse-geocoder>=1.5.1
+lfd-errors @ https://github.com/dezwier/learnfromdata/archive/3f64e6e9c193d0b4f45fd46e82fc63023718f2dc.tar.gz#subdirectory=shared/errors/python
