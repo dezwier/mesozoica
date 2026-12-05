@@ -54,3 +54,64 @@ def write_shapefile_polygons(
         driver="ESRI Shapefile",
         geometry_type="Polygon",
     )
+
+
+# ---- GeoPackage copies, read per area -------------------------------------------------
+# The worker used to hold every OSM land and water polygon in memory (~1.2 GB). A GeoPackage
+# has an R-tree spatial index, so a bbox read returns only the polygons near a point.
+
+
+def read_geopackage_polygons_in_bbox(
+    gpkg_path: Path, bbox: tuple[float, float, float, float]
+) -> list[BaseGeometry]:
+    """Polygons whose bounding box meets ``bbox`` (min_lon, min_lat, max_lon, max_lat)."""
+    _fields, _geometry_field, geometry_wkb, _crs = raw_read(str(gpkg_path), bbox=bbox)[0:4]
+    polygons: list[BaseGeometry] = []
+    for geometry in pyogrio_shapely.from_wkb(geometry_wkb):
+        if geometry is None or geometry.is_empty:
+            continue
+        polygons.extend(flatten_polygons(geometry))
+    return polygons
+
+
+def geopackage_summary(gpkg_path: Path) -> tuple[tuple[float, float, float, float], int]:
+    """``(bounds, feature_count)`` from the GeoPackage's metadata, without reading features."""
+    from pyogrio import read_info
+
+    info = read_info(str(gpkg_path))
+    west, south, east, north = (float(v) for v in info["total_bounds"])
+    return (west, south, east, north), int(info["features"])
+
+
+def convert_shapefile_to_geopackage(shapefile_path: Path, gpkg_path: Path) -> None:
+    """Write ``shapefile_path``'s polygons to ``gpkg_path`` with a spatial index.
+
+    Written to a temporary file first, so a crash never leaves a half-written GeoPackage
+    that would later pass for a complete one.
+    """
+    meta, _fids, geometry, field_data = raw_read(str(shapefile_path))
+    tmp_path = gpkg_path.with_name(gpkg_path.name + ".tmp")
+    tmp_path.unlink(missing_ok=True)
+    raw_write(
+        str(tmp_path),
+        geometry,
+        field_data,
+        meta["fields"],
+        crs=meta["crs"] or "EPSG:4326",
+        driver="GPKG",
+        geometry_type="Polygon",
+        layer=gpkg_path.stem,
+        spatial_index=True,
+    )
+    tmp_path.replace(gpkg_path)
+
+
+if __name__ == "__main__":
+    # python -m app.features.field.application.field_coordinate_geodata convert <shp> <gpkg>
+    # Run as its own process by the coordinate filter, so the memory the conversion needs
+    # (the whole shapefile, ~600 MB for OSM land) goes back to the OS when it ends.
+    import sys
+
+    if len(sys.argv) != 4 or sys.argv[1] != "convert":
+        raise SystemExit("usage: convert <shapefile> <geopackage>")
+    convert_shapefile_to_geopackage(Path(sys.argv[2]), Path(sys.argv[3]))

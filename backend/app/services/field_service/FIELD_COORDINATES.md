@@ -5,7 +5,7 @@ Procedural field sites pick random coordinates in two stages:
 1. **Filter** — fast offline checks while sampling (may run hundreds of times).
 2. **Enrich** — slower metadata lookup after a coordinate is accepted (once per site).
 
-## Filter (offline, in-memory)
+## Filter (offline, read per area from disk)
 
 While generating sites the worker/prune job asks: “Is this point allowed?”
 
@@ -26,7 +26,7 @@ Future rules (same pipeline, still offline):
 - Exclude protected areas
 - Admin blocklist from Postgres
 
-Filters use **preloaded polygon maps**, not live HTTP APIs.
+Filters use **polygon maps on the volume**, read per 1° tile, not live HTTP APIs.
 
 ### Fetch OSM masks
 
@@ -63,8 +63,7 @@ Railway **does not support sharing one volume across services**. Only **field-ge
    FETCH_OSM_COORDINATE_MASKS=true
    OSM_SIMPLIFY_TOLERANCE=0.0001
    ```
-3. Bump worker memory to **4 GB** (Settings → Resources).
-4. Redeploy and watch logs (~10 min first boot). Later restarts reuse `/data/osm/`.
+3. Redeploy and watch logs (~10 min first boot, plus ~30 s to convert the shapefiles to GeoPackages). Later restarts reuse `/data/osm/`.
 5. After masks exist, set `FETCH_OSM_COORDINATE_MASKS=false` to skip future boot fetches.
 
 The API (`mesozoica`) does not need OSM on a volume — it only enqueues jobs without loading coordinate filters.
@@ -81,27 +80,34 @@ If the worker exits on startup or logs fetch failure:
 
 1. Confirm `FIELD_COORDINATE_DATA_DIR=/data` and the volume is mounted.
 2. Keep `OSM_SIMPLIFY_TOLERANCE=0.0001` (~10 m). Do not fall back to Natural Earth.
-3. Bump field-generate memory to **4 GB**.
-4. Logs must show `Loaded OSM land filter` and `Loaded OSM water exclusion filter`.
+3. Logs must show `Opened OSM land filter` and `Opened OSM water exclusion filter`.
 
 ### Loading and RAM
 
-Polygon filters load **once per process** via `@lru_cache` on the worker and prune job only.
+The worker and prune job do **not** hold the whole world in memory (that took ~1.2 GB for
+868k land + 53k water polygons). Each shapefile gets an indexed **GeoPackage** copy next to it
+(`*.gpkg`, R-tree), and `TiledPolygonSetFilter` reads only the 1°×1° tiles that lookups touch,
+keeping the 256 most recent tiles, each with its own Shapely `STRtree`. A tile holds every
+polygon whose bounding box meets it, so answers match the whole set exactly.
 
-Startup preload:
+Startup:
 
 - Worker: `ensure_osm_coordinate_masks_on_disk()` then `warm_coordinate_filter_cache()` in `field_ensure_worker.main()`
 - Prune cron: same sequence in `field_site_coordinate_prune.run_prune_job()`
+- `warm_coordinate_filter_cache()` converts shapefile → GeoPackage when the GeoPackage is missing
+  or older than the shapefile (a re-fetch), in a separate process (~0.7 GB for ~30 s, then freed).
+  Later starts open the GeoPackages instantly.
 
-Approximate footprint with 10 m OSM masks:
+Measured with the 10 m OSM masks (Dec 2026):
 
-| Layer | Disk (simplified) | RSS after load (est.) |
-|-------|-------------------|------------------------|
-| OSM land | ~50–150 MB | ~200–500 MB |
-| OSM water | ~50–150 MB | ~200–500 MB |
-| Combined | | ~400 MB–1 GB per process |
+| | Whole set in memory (before) | Per tile (now) |
+|---|---|---|
+| Worker RSS | ~1.2 GB | ~180–230 MB |
+| Startup | ~9 s | instant (after the one-time conversion) |
+| 2,000 lookups in one city | | ~0.04 s (2 tiles read) |
+| 300 sites sampled worldwide | | ~2.7 s |
 
-Point lookup: ~0.003 ms via Shapely `STRtree` + `predicate="within"`.
+Disk: GeoPackages add ~0.9 GB next to the shapefiles.
 
 ## Enrich (after accept)
 
@@ -147,9 +153,9 @@ The map uses Carto OSM no-labels basemaps (light/dark) so coastlines align with 
 ## Deploy sequence
 
 1. Mount Railway volume at `/data` on field-generate worker
-2. Set `FIELD_COORDINATE_DATA_DIR=/data`, `OSM_SIMPLIFY_TOLERANCE=0.0001`, 4 GB RAM
+2. Set `FIELD_COORDINATE_DATA_DIR=/data`, `OSM_SIMPLIFY_TOLERANCE=0.0001` (1 GB RAM is plenty)
 3. Deploy backend code (first boot fetches OSM masks into the volume once)
-4. Confirm logs show `Loaded OSM land filter` and `Loaded OSM water exclusion filter`
+4. Confirm logs show `Opened OSM land filter` and `Opened OSM water exclusion filter`
 5. `make run-field-site-coordinate-prune CRON_EXTRA='--dry-run'` — review counts (requires local OSM masks)
 6. `make run-field-site-coordinate-prune` — delete invalid sites
 7. Ship Flutter app with Carto OSM tiles

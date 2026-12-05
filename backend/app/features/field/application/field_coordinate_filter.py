@@ -4,9 +4,14 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import random
+import subprocess
+import sys
+import threading
 import time
+from collections import OrderedDict
 from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import lru_cache
@@ -19,7 +24,8 @@ from shapely.strtree import STRtree
 
 from app.features.field.application.field_coordinate_geodata import (
     flatten_polygons,
-    read_shapefile_polygons,
+    geopackage_summary,
+    read_geopackage_polygons_in_bbox,
 )
 from app.shared.geography import haversine_km
 
@@ -126,12 +132,80 @@ class LandPolygonFilter(PolygonSetFilter):
         return cls(polygons=polygons, source_path=source_path)
 
 
+class TiledPolygonSetFilter:
+    """Point-in-polygon check that reads polygons per 1° tile from a GeoPackage.
+
+    Holds only the tiles it was asked about (at most ``max_tiles``, least recently used
+    dropped first), each with its own spatial index, instead of the whole polygon set.
+    A tile's polygons are those whose bounding box meets the tile, so a polygon across a
+    tile edge is in both tiles and answers are the same as with the whole set.
+    """
+
+    def __init__(
+        self,
+        *,
+        name: str,
+        gpkg_path: Path | str,
+        tile_deg: float = 1.0,
+        max_tiles: int = 256,
+    ) -> None:
+        self.name = name
+        self.source_path = Path(gpkg_path)
+        self._tile_deg = tile_deg
+        self._max_tiles = max_tiles
+        self._tiles: OrderedDict[tuple[int, int], STRtree | None] = OrderedDict()
+        self._lock = threading.Lock()
+        self._bounds, self._count = geopackage_summary(self.source_path)
+        if not self._count:
+            raise ValueError(f"{name} filter requires at least one polygon ({self.source_path})")
+
+    @property
+    def polygon_count(self) -> int:
+        """Features in the GeoPackage (multipolygons count once)."""
+        return self._count
+
+    @property
+    def bounds(self) -> tuple[float, float, float, float]:
+        return self._bounds
+
+    @property
+    def cached_tiles(self) -> int:
+        return len(self._tiles)
+
+    def _tile(self, lat: float, lon: float) -> STRtree | None:
+        key = (math.floor(lon / self._tile_deg), math.floor(lat / self._tile_deg))
+        with self._lock:
+            if key in self._tiles:
+                self._tiles.move_to_end(key)
+                return self._tiles[key]
+        west, south = key[0] * self._tile_deg, key[1] * self._tile_deg
+        polygons = read_geopackage_polygons_in_bbox(
+            self.source_path, (west, south, west + self._tile_deg, south + self._tile_deg)
+        )
+        tree = STRtree(polygons) if polygons else None
+        with self._lock:
+            self._tiles[key] = tree
+            self._tiles.move_to_end(key)
+            while len(self._tiles) > self._max_tiles:
+                self._tiles.popitem(last=False)
+        return tree
+
+    def contains(self, lat: float, lon: float) -> bool:
+        tree = self._tile(lat, lon)
+        if tree is None:
+            return False
+        return len(tree.query(Point(lon, lat), predicate="within")) > 0
+
+    def allows(self, lat: float, lon: float) -> bool:
+        return self.contains(lat, lon)
+
+
 class WaterExclusionFilter:
     """Reject coordinates that fall inside OSM water polygons."""
 
     name = "not_water"
 
-    def __init__(self, water_polygons: PolygonSetFilter) -> None:
+    def __init__(self, water_polygons: PolygonSetFilter | TiledPolygonSetFilter) -> None:
         self._water = water_polygons
 
     @property
@@ -284,10 +358,6 @@ def _find_shapefile(directory: Path) -> Path:
     return matches[0]
 
 
-def _load_shapefile_polygons(shapefile_path: Path) -> list[BaseGeometry]:
-    return read_shapefile_polygons(shapefile_path)
-
-
 def _osm_masks_available_at(data_dir: Path) -> bool:
     land_dir = data_dir / "osm" / "land"
     water_dir = data_dir / "osm" / "water"
@@ -303,47 +373,65 @@ def osm_coordinate_masks_available() -> bool:
     return _osm_masks_available_at(resolve_coordinate_data_dir())
 
 
-@lru_cache(maxsize=4)
-def load_osm_land_filter(resolved_land_dir: str) -> PolygonSetFilter:
-    """Load OSM land polygons once per process and cache in memory."""
-    land_dir = Path(resolved_land_dir)
-    shapefile_path = _find_shapefile(land_dir)
+def osm_geopackage_path(directory: Path) -> Path:
+    """The indexed GeoPackage copy of the shapefile in ``directory`` (same stem)."""
+    return _find_shapefile(directory).with_suffix(".gpkg")
+
+
+def ensure_osm_geopackage(directory: Path) -> Path:
+    """Convert the directory's shapefile to a GeoPackage once; return its path.
+
+    The conversion reads the whole shapefile, so it runs in its own process and its
+    memory goes back to the OS when it ends. A newer shapefile (a re-fetch) is converted again.
+    """
+    shapefile_path = _find_shapefile(directory)
+    gpkg_path = shapefile_path.with_suffix(".gpkg")
+    if gpkg_path.exists() and gpkg_path.stat().st_mtime >= shapefile_path.stat().st_mtime:
+        return gpkg_path
     started = time.monotonic()
-    polygons = _load_shapefile_polygons(shapefile_path)
-    land_filter = PolygonSetFilter(
+    logger.info("Converting %s to an indexed GeoPackage", shapefile_path)
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "app.features.field.application.field_coordinate_geodata",
+            "convert",
+            str(shapefile_path),
+            str(gpkg_path),
+        ],
+        check=True,
+        cwd=Path(__file__).resolve().parents[4],
+    )
+    logger.info("Converted %s elapsed_s=%.1f", gpkg_path, time.monotonic() - started)
+    return gpkg_path
+
+
+@lru_cache(maxsize=4)
+def load_osm_land_filter(resolved_land_dir: str) -> TiledPolygonSetFilter:
+    """OSM land polygons, read per tile from the indexed GeoPackage (one filter per process)."""
+    land_filter = TiledPolygonSetFilter(
         name="osm_land",
-        polygons=polygons,
-        source_path=shapefile_path,
+        gpkg_path=ensure_osm_geopackage(Path(resolved_land_dir)),
     )
     logger.info(
-        "Loaded OSM land filter path=%s polygons=%d elapsed_s=%.2f",
-        shapefile_path,
-        land_filter.polygon_count,
-        time.monotonic() - started,
+        "Opened OSM land filter path=%s polygons=%d", land_filter.source_path, land_filter.polygon_count
     )
     return land_filter
 
 
 @lru_cache(maxsize=4)
 def load_osm_water_exclusion_filter(resolved_water_dir: str) -> WaterExclusionFilter:
-    """Load OSM water polygons once per process and cache in memory."""
-    water_dir = Path(resolved_water_dir)
-    shapefile_path = _find_shapefile(water_dir)
-    started = time.monotonic()
-    polygons = _load_shapefile_polygons(shapefile_path)
-    water_polygons = PolygonSetFilter(
+    """OSM water polygons, read per tile from the indexed GeoPackage (one filter per process)."""
+    water_polygons = TiledPolygonSetFilter(
         name="osm_water",
-        polygons=polygons,
-        source_path=shapefile_path,
+        gpkg_path=ensure_osm_geopackage(Path(resolved_water_dir)),
     )
-    water_filter = WaterExclusionFilter(water_polygons)
     logger.info(
-        "Loaded OSM water exclusion filter path=%s polygons=%d elapsed_s=%.2f",
-        shapefile_path,
+        "Opened OSM water exclusion filter path=%s polygons=%d",
+        water_polygons.source_path,
         water_polygons.polygon_count,
-        time.monotonic() - started,
     )
-    return water_filter
+    return WaterExclusionFilter(water_polygons)
 
 
 @lru_cache(maxsize=4)
@@ -428,7 +516,9 @@ def build_coordinate_sampler(
 
 
 def warm_coordinate_filter_cache(*, land_mask_path: str | None = None) -> CoordinateFilter:
-    """Eager-load coordinate filters so the first request avoids disk/parse cost."""
+    """Open the coordinate filters at startup: converts the OSM shapefiles to indexed
+    GeoPackages if needed (once per volume), so the first job does not wait for that.
+    Polygons themselves are read per tile when asked."""
     if land_mask_path:
         return load_land_polygon_filter(str(resolve_land_mask_path(land_mask_path)))
     return build_osm_coordinate_filter()
