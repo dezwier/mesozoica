@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mesozoica/controllers/auth_controller.dart';
-import 'package:mesozoica/controllers/theme_controller.dart';
+import 'package:lfd_settings/lfd_settings.dart';
+import 'package:mesozoica/config/map_config.dart';
+import 'package:mesozoica/controllers/map_appearance.dart';
 import 'package:mesozoica/models/profile.dart';
 
 void main() {
@@ -40,16 +42,22 @@ void main() {
     expect(authController.currentUser, isNull);
   });
 
-  test('ThemeController persists appearance preference', () async {
-    SharedPreferences.setMockInitialValues({'theme_mode': 'dark'});
-    final themeController = ThemeController();
-    await themeController.initialize();
+  test('MapAppearance keeps the basemap and follows appearance', () async {
+    SharedPreferences.setMockInitialValues({});
+    final settings = await AppSettings.load(defaultThemeMode: ThemeMode.dark);
+    final map = MapAppearance(settings);
+    await map.initialize();
+    var notified = 0;
+    map.addListener(() => notified++);
 
-    expect(themeController.themeMode, ThemeMode.dark);
+    final other = MapboxBasemapTheme.values
+        .firstWhere((t) => t != map.mapBasemapTheme);
+    await map.setMapBasemapTheme(other);
+    final again = MapAppearance(settings);
+    await again.initialize();
+    expect(again.mapBasemapTheme, other);
 
-    await themeController.setThemeMode(ThemeMode.system);
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('theme_mode'), 'system');
-    expect(themeController.themeMode, ThemeMode.system);
+    await settings.setThemeMode(ThemeMode.light);
+    expect(notified, 2);
   });
 }

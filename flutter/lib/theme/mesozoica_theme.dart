@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 /// Brown/sandstone Material 3 theme ported from mesosoica.
 ///
-/// The running app always mounts [dark]. [ThemeController.themeMode] only
+/// The running app always mounts [dark]. [AppSettings.themeMode] only
 /// drives Mapbox day/dusk.
 class MesozoicaTheme {
   MesozoicaTheme._();

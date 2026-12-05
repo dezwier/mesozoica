@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:lfd_settings/lfd_settings.dart';
 
 import '../../../controllers/tool_catalog_controller.dart';
 import '../../../models/tool.dart';
 import '../../common/drawer_sheet_sizes.dart';
-import '../../profile/settings_form_styles.dart';
 
 class ToolFilterSheet extends StatefulWidget {
   const ToolFilterSheet({

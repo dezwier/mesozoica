@@ -1,11 +1,11 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:lfd_settings/lfd_settings.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../models/profile.dart';
 import '../../services/auth_service.dart';
-import 'settings_form_styles.dart';
 
 class SettingsProfileTab extends StatelessWidget {
   const SettingsProfileTab({
@@ -118,7 +118,7 @@ class SettingsProfileTab extends StatelessWidget {
             const SizedBox(height: 18),
             TextFormField(
               controller: usernameController,
-              decoration: SettingsFormStyles.createStyleDecoration(
+              decoration: SettingsFormStyles.fieldDecoration(
                 context,
                 labelText: 'Username',
                 suffixIcon: isCheckingUsername
@@ -141,7 +141,7 @@ class SettingsProfileTab extends StatelessWidget {
             const SizedBox(height: 16),
             TextFormField(
               controller: fullNameController,
-              decoration: SettingsFormStyles.createStyleDecoration(
+              decoration: SettingsFormStyles.fieldDecoration(
                 context,
                 labelText: 'Full name',
                 counterText: '',

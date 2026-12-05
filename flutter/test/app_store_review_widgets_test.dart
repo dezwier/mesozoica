@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mesozoica/controllers/theme_controller.dart';
+import 'package:lfd_settings/lfd_settings.dart';
+import 'package:mesozoica/controllers/map_appearance.dart';
 import 'package:mesozoica/models/profile.dart';
 import 'package:mesozoica/services/location_service.dart';
 import 'package:mesozoica/widgets/profile/auth_view.dart';
@@ -54,7 +55,9 @@ void main() {
       await tester.pumpWidget(
         MultiProvider(
           providers: [
-            ChangeNotifierProvider(create: (_) => ThemeController()),
+            ChangeNotifierProvider(
+              create: (_) => MapAppearance(AppSettings.fixed()),
+            ),
             ChangeNotifierProvider(create: (_) => LocationService()),
           ],
           child: MaterialApp(

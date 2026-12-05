@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lfd_settings/lfd_settings.dart';
 
 import '../../models/profile.dart';
-import 'settings_form_styles.dart';
 
 class SettingsAccountTab extends StatelessWidget {
   const SettingsAccountTab({
@@ -64,7 +64,7 @@ class SettingsAccountTab extends StatelessWidget {
       child: TextFormField(
         controller: controller,
         focusNode: focusNode,
-        decoration: SettingsFormStyles.createStyleDecoration(
+        decoration: SettingsFormStyles.fieldDecoration(
           context,
           labelText: label,
         ),

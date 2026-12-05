@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:lfd_settings/lfd_settings.dart';
 
 import '../../controllers/dinosaur_catalog_controller.dart';
 import '../../theme/map_chrome_theme.dart';
 import '../../utils/display_text.dart';
 import '../cards/geologic_timeline.dart';
 import '../common/drawer_sheet_sizes.dart';
-import '../profile/settings_form_styles.dart';
 
 String dinosaurDietFilterLabel(String value) =>
     toTitleCase(value.replaceAll('-', ' '));

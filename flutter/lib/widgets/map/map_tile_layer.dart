@@ -4,7 +4,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/map_config.dart';
-import '../../controllers/theme_controller.dart';
+import '../../controllers/map_appearance.dart';
 import '../../services/map_tile_cache.dart';
 
 class MapTileLayer extends StatelessWidget {
@@ -13,7 +13,7 @@ class MapTileLayer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mapBrightness =
-        context.watch<ThemeController>().resolveMapBrightness(context);
+        context.watch<MapAppearance>().resolveMapBrightness(context);
 
     return TileLayer(
       urlTemplate: MapConfig.tileUrlForBrightness(mapBrightness),

@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 /// Museum card palette. The running app always uses [dark]; [light] remains
 /// for tests / previews. Mapbox day/dusk is controlled separately via
-/// [ThemeController].
+/// [MapAppearance].
 class DinoCardTheme {
   const DinoCardTheme._({
     required this.isLight,

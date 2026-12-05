@@ -43,6 +43,11 @@ dependencies:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/errors/flutter
+  # App tab: appearance and settings styling; see learnfromdata/shared/settings/SPEC.md.
+  lfd_settings:
+    git:
+      url: https://github.com/dezwier/learnfromdata.git
+      path: shared/settings/flutter
   sign_in_with_apple: ^6.1.3
   shared_preferences: ^2.5.3
   intl: ^0.20.2

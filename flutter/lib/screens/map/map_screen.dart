@@ -25,7 +25,7 @@ import '../../controllers/map_controller.dart' as map_data;
 import '../../controllers/site_catalog_controller.dart';
 import '../../controllers/site_exploration_controller.dart';
 import '../../controllers/splash_hold_controller.dart';
-import '../../controllers/theme_controller.dart';
+import '../../controllers/map_appearance.dart';
 import '../../controllers/tool_catalog_controller.dart';
 import '../../models/site.dart';
 import '../../models/site_map_filters.dart';
@@ -160,7 +160,7 @@ class _MapScreenState extends State<MapScreen>
     final isAdmin = auth.isAdmin;
     final showAdminUi = auth.showAdminUi;
     final adminMode = auth.adminModeEnabled;
-    final themeController = context.watch<ThemeController>();
+    final themeController = context.watch<MapAppearance>();
     final basemapTheme = themeController.mapBasemapTheme;
     final mapBrightness = themeController.resolveMapBrightness(context);
     final avatarUrl = AuthService.imageUrl(auth.currentUser?.profileImage);
