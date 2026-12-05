@@ -309,17 +309,6 @@ class ToolActionsConfig(BaseModel):
         )
     )
 
-    def guidance_config_for(self, action_key: str) -> GuidanceActionConfig:
-        mapping = {
-            "geo_compass": self.geo_compass,
-            "proximity_scanner": self.proximity_scanner,
-            "site_navigator": self.site_navigator,
-        }
-        try:
-            return mapping[action_key]
-        except KeyError as exc:
-            raise KeyError(f"unknown guidance action: {action_key}") from exc
-
     def disguise_config_for(self, action_key: str) -> DisguiseActionConfig:
         mapping = {
             "brush_scrim": self.brush_scrim,

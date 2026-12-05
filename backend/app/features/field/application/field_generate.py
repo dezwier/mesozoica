@@ -920,32 +920,3 @@ def generate_field_sites(
         summary.elapsed_s,
     )
     return summary
-
-
-def field_site_generate_exit_code(summary: FieldSiteGenerateSummary) -> int:
-    if summary.counters.generated == 0 and not summary.dry_run:
-        return 1
-    return 0
-
-
-def config_from_params(params: dict) -> FieldSiteGenerateConfig:
-    """Build config from cron YAML/CLI params, falling back to game_config defaults."""
-    defaults = FieldSiteGenerateConfig.from_game_config()
-    max_items = params.get("max_items")
-    return FieldSiteGenerateConfig(
-        max_items=int(max_items) if max_items is not None else defaults.max_items,
-        refresh=bool(params.get("refresh", defaults.refresh)),
-        nearby_radius_km=float(params.get("nearby_radius_km", defaults.nearby_radius_km)),
-        closest_neighbor_count=int(
-            params.get("closest_neighbor_count", defaults.closest_neighbor_count)
-        ),
-        weight_global=float(params.get("weight_global", defaults.weight_global)),
-        weight_nearby=float(params.get("weight_nearby", defaults.weight_nearby)),
-        weight_closest=float(params.get("weight_closest", defaults.weight_closest)),
-        max_coordinate_attempts=int(
-            params.get("max_coordinate_attempts", defaults.max_coordinate_attempts)
-        ),
-        min_separation_km=float(params.get("min_separation_km", defaults.min_separation_km)),
-        exclude_military=bool(params.get("exclude_military", defaults.exclude_military)),
-        land_mask_path=params.get("land_mask_path"),
-    )

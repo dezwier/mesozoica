@@ -62,32 +62,6 @@ class GameConfig(BaseModel):
     def fossil_detection(self) -> SkillStubConfig:
         return self.bone_quarry
 
-    def skill_domain(self, skill_id: str) -> Any:
-        """Return the config object for a skill id (rich or stub)."""
-        mapping: dict[str, Any] = {
-            "field_survey": self.field_survey,
-            "bone_quarry": self.bone_quarry,
-            "science_hall": self.science_hall,
-            # Legacy ids redirect to merged skills.
-            "site_discovery": self.field_survey,
-            "site_stewardship": self.field_survey,
-            "site_clearing": self.field_survey,
-            "fossil_detection": self.bone_quarry,
-            "fossil_excavation": self.bone_quarry,
-            "fossil_transport": self.bone_quarry,
-            "fossil_curation": self.bone_quarry,
-            "fossil_preparation": self.science_hall,
-            "fossil_analysis": self.science_hall,
-            "dinosaur_modelling": self.science_hall,
-            "dinosaur_mounting": self.science_hall,
-            "academic_publishing": self.science_hall,
-            "fossil_discovery": self.bone_quarry,
-        }
-        try:
-            return mapping[skill_id]
-        except KeyError as exc:
-            raise KeyError(f"unknown skill id: {skill_id}") from exc
-
 
 from app.features.game_config.loader import (
     build_game_config,

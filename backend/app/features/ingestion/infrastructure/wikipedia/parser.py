@@ -81,12 +81,6 @@ def _normalize_rank(label: str) -> str | None:
     return None
 
 
-def _clean_taxon_value(text: str) -> str:
-    text = re.sub(r"[†‡]", "", text)
-    text = re.sub(r"\s+", " ", text).strip()
-    return _strip_taxonomic_authority(text)
-
-
 def _strip_taxonomic_authority(text: str) -> str:
     """Remove author/year suffixes from plain-text taxon values."""
     text = text.strip()

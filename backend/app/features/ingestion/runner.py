@@ -317,11 +317,6 @@ def build_scheduler() -> Scheduler:
     )
 
 
-def run_scheduled_pass(now: datetime | None = None) -> int:
-    """Run every enabled job that is due at `now` (default: UTC now)."""
-    return build_scheduler().run_due(now)
-
-
 def main(argv: list[str] | None = None) -> int:
     configure_cron_logging()
     require_railway_database()

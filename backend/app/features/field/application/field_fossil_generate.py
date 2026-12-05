@@ -361,19 +361,6 @@ def _sample_dino_ids(
     return chosen
 
 
-def _sample_from_counter(
-    counts: Counter[str],
-    *,
-    default: str,
-    rng: random.Random,
-) -> str:
-    if not counts:
-        return default
-    keys = list(counts.keys())
-    weights = [counts[k] for k in keys]
-    return str(rng.choices(keys, weights=weights, k=1)[0])
-
-
 def _sample_distinct_subcategories(
     counts: Counter[str],
     *,
@@ -431,27 +418,6 @@ def _sample_ordered_from_weights(
         return default
     score = clamp_odd(odd, noise, rng=rng)
     return tier_from_cdf(score, items, [weights[k] for k in items])
-
-
-def _sample_ordered_from_counter(
-    counts: Counter[str],
-    *,
-    order: tuple[str, ...],
-    odd: float | None,
-    noise: float,
-    default: str,
-    rng: random.Random,
-) -> str:
-    """Bias archive frequencies with odd+noise via ordered inverse-CDF."""
-    items = [key for key in order if counts.get(key, 0) > 0]
-    if not items:
-        extras = sorted(k for k in counts if k not in order and counts[k] > 0)
-        items = extras
-    if not items:
-        return default
-    score = clamp_odd(odd, noise, rng=rng)
-    weights = [float(counts[k]) for k in items]
-    return tier_from_cdf(score, items, weights)
 
 
 def _category_for_subcategory(subcategory: str) -> str:

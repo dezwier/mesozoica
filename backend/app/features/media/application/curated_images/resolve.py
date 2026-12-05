@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 
 from app.core.config import settings
 from app.features.media.application.curated_images.common import file_content_version
@@ -145,19 +144,3 @@ def resolve_fossil_card_image_url(
         relative,
         content_version=file_content_version(path),
     )
-
-
-def any_versioned_stem_exists(
-    root: Path, stem: str, *, case_insensitive: bool = False
-) -> bool:
-    from app.features.media.application.curated_images.versions import (
-        find_image_in_version,
-        load_image_versions,
-    )
-
-    for version in load_image_versions(root):
-        if find_image_in_version(
-            version.path, stem, case_insensitive=case_insensitive
-        ):
-            return True
-    return False
