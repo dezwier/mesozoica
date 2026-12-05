@@ -1,27 +1,30 @@
 """
-Feature-owned entrypoint for all scheduled jobs.
+Feature-owned entrypoint for all scheduled jobs, on the shared lfd-jobs scheduler
+(learnfromdata shared/jobs/SPEC.md).
 
   python -m app.crons.runner
-    Run every enabled job whose cron schedule matches the current minute (UTC).
+    Run every enabled job that is due (UTC): once per scheduled time, also when the
+    container starts late or a tick was missed. Runs are recorded in lfd_job_runs.
 
   python -m app.crons.runner --job dinosaur_wiki_sync
-    Run one job once (ignores schedule); useful for debugging.
+    Run one job now (ignores schedule and enabled); useful for debugging.
 
-Platform note: Railway cronSchedule must invoke this runner at least as often as the
-finest granularity required by jobs in crons.yaml (e.g. hourly for weekly jobs).
-Schedules in crons.yaml are evaluated in UTC with minute resolution.
+  python -m app.crons.runner --list
+    Show every job, its schedule and whether it is due.
 """
 
 from __future__ import annotations
 
 import argparse
 import logging
+import os
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any, Callable
 
-from croniter import croniter
+from lfd_jobs import Scheduler, load_jobs
+from lfd_jobs.runlog import SqlRunLog, advisory_lock
 
-from app.crons.config import CronJobDef, load_cron_config
 from app.crons.jobs import (
     dinosaur_image_generate,
     dinosaur_knowledge,
@@ -46,13 +49,7 @@ from app.features.ingestion.public import parse_dino_names
 logger = logging.getLogger(__name__)
 
 
-def cron_matches_now(schedule: str, now: datetime) -> bool:
-    """True if `now` (minute resolution) is a fire time for standard 5-field cron `schedule` (UTC)."""
-    if now.tzinfo is not None:
-        n = now.astimezone(timezone.utc).replace(second=0, microsecond=0, tzinfo=None)
-    else:
-        n = now.replace(second=0, microsecond=0)
-    return bool(croniter.match(schedule, n))
+CRONS_YAML = Path(__file__).resolve().parents[2] / "crons" / "crons.yaml"
 
 
 def _parse_catalog_groups(raw: Any) -> list[str] | None:
@@ -291,49 +288,38 @@ def _require_image_generate_version(params: dict[str, Any]) -> str | None:
     return text or None
 
 
-def run_single_job(job: CronJobDef, param_overrides: dict[str, Any] | None = None) -> int:
-    handler = _JOB_HANDLERS.get(job.id)
-    if handler is None:
-        logger.error("Unknown cron job id: %s", job.id)
-        return 1
-    params = dict(job.params or {})
-    if param_overrides:
-        params.update(param_overrides)
-    if job.id in _IMAGE_GENERATE_JOBS:
+def _with_version_check(job_id: str, handler: Callable[[dict[str, Any]], int]) -> Callable[[dict[str, Any]], int]:
+    """Image generation writes to a named version folder: refuse to run without one."""
+
+    def run(params: dict[str, Any]) -> int:
         version = _require_image_generate_version(params)
         if version is None:
-            logger.error(
-                "Job %s requires --version (named folder, e.g. 'Original' or 'Summer 26')",
-                job.id,
-            )
+            logger.error("Job %s requires --version (named folder, e.g. 'Original' or 'Summer 26')", job_id)
             return 1
-        params["version"] = version
-    logger.info("Running cron job %s", job.id)
-    return handler(params)
+        return handler({**params, "version": version})
+
+    return run
+
+
+def build_scheduler() -> Scheduler:
+    from app.core.database import engine
+
+    handlers = {
+        job_id: _with_version_check(job_id, handler) if job_id in _IMAGE_GENERATE_JOBS else handler
+        for job_id, handler in _JOB_HANDLERS.items()
+    }
+    # CRON_<JOB_ID>_ENABLED=1|0 and CRON_CONFIG_PATH still override crons.yaml.
+    return Scheduler(
+        lambda: load_jobs(CRONS_YAML, env=dict(os.environ)),
+        handlers,
+        SqlRunLog(engine),
+        lock=lambda: advisory_lock(engine, "mesozoica-cron"),
+    )
 
 
 def run_scheduled_pass(now: datetime | None = None) -> int:
-    """Run all enabled jobs whose schedule matches `now` (default: UTC now)."""
-    if now is None:
-        now = datetime.now(timezone.utc)
-    cfg = load_cron_config()
-    exit_code = 0
-    for job in cfg.jobs:
-        if not job.enabled:
-            logger.debug("Skip disabled job %s", job.id)
-            continue
-        if not cron_matches_now(job.schedule, now):
-            logger.debug(
-                "Skip job %s (schedule %s does not match %s)",
-                job.id,
-                job.schedule,
-                now.isoformat(),
-            )
-            continue
-        code = run_single_job(job)
-        if code != 0:
-            exit_code = code
-    return exit_code
+    """Run every enabled job that is due at `now` (default: UTC now)."""
+    return build_scheduler().run_due(now)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -343,8 +329,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--job",
         metavar="ID",
-        help="Run a single job by id (ignores schedule). E.g. dinosaur_wiki_sync.",
+        help="Run a single job by id now (ignores schedule). E.g. dinosaur_wiki_sync.",
     )
+    parser.add_argument("--list", action="store_true", help="Show every job, its schedule and whether it is due.")
     parser.add_argument(
         "--overwrite",
         action="store_true",
@@ -485,15 +472,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         overrides["dry_run"] = True
 
+    scheduler = build_scheduler()
+    if args.list:
+        due = {job.id for job in scheduler.due()}
+        for job in scheduler.jobs():
+            state = "due" if job.id in due else ("on" if job.enabled else "off")
+            print(f"{job.id:32} {job.schedule:16} {state}")
+        return 0
     if args.job:
-        cfg = load_cron_config()
-        job = next((j for j in cfg.jobs if j.id == args.job), None)
-        if job is None:
-            logger.error("No job with id %r in cron config", args.job)
-            return 1
-        return run_single_job(job, overrides or None)
-
-    return run_scheduled_pass()
+        return scheduler.run(args.job, overrides or None)
+    return scheduler.run_due()
 
 
 if __name__ == "__main__":

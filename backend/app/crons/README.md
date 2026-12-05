@@ -26,6 +26,8 @@ Image **generation** writes local PNGs to repo folders; **image sync** (`make sy
 
 All jobs are `enabled: false` in `crons.yaml` — enable individually in YAML, via `CRON_<JOB_ID>_ENABLED`, or run manually with `--job`.
 
+The runner is the shared lfd-jobs scheduler (learnfromdata `shared/jobs/SPEC.md`): each tick it runs every enabled job whose latest scheduled time is after its last start (at most a day back), so a late start or a missed tick never skips or doubles a run. Runs are recorded in `lfd_job_runs`, a Postgres lock keeps two runners from overlapping, and `--list` shows what is due.
+
 The Railway cron service currently has **no `cronSchedule`**, so the platform never invokes the runner. To resume scheduling, set `cronSchedule` in [`railway.cron.toml`](../../railway.cron.toml) (and on the `cron` service) to a value that fires at least as often as the finest enabled job's granularity — `*/15 * * * *` if `weather_sync` is re-enabled.
 
 ## Make targets (recommended)

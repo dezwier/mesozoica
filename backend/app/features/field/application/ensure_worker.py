@@ -8,6 +8,7 @@ import socket
 import time
 import uuid
 
+from lfd_jobs import run_worker
 from sqlmodel import Session
 
 from app.core.database import engine, run_migrations
@@ -193,10 +194,8 @@ def run_forever() -> None:
         max_concurrent=MAX_CONCURRENT,
         poll_s=POLL_INTERVAL_S,
     )
-    while True:
-        processed = process_one_job(worker_id=worker_id)
-        if not processed:
-            time.sleep(POLL_INTERVAL_S)
+    # Shared loop (learnfromdata shared/jobs): errors are logged, SIGTERM stops cleanly.
+    run_worker([lambda: process_one_job(worker_id=worker_id)], idle_seconds=POLL_INTERVAL_S, name="field_ensure_worker")
 
 
 def main() -> None:

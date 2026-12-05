@@ -5,7 +5,9 @@ from unittest.mock import patch
 import pytest
 from sqlmodel import select
 
-from app.crons.config import load_cron_config
+from lfd_jobs import load_jobs
+
+from app.features.ingestion.runner import CRONS_YAML
 from app.features.ingestion import runner as ingestion_runner
 from app.features.ingestion.application.dinosaur_knowledge.repository import (
     dinosaur_knowledge_repo,
@@ -491,7 +493,7 @@ def test_status_output_and_quiz_validation(session):
 
 
 def test_manual_knowledge_job_is_registered_disabled():
-    jobs = {job.id: job for job in load_cron_config().jobs}
+    jobs = {job.id: job for job in load_jobs(CRONS_YAML, env={})}
     assert "dinosaur_knowledge" in jobs
     assert jobs["dinosaur_knowledge"].enabled is False
     for removed in (
