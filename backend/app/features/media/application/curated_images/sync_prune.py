@@ -110,6 +110,9 @@ def delete_local_managed_file(root: Path, relative: str) -> bool:
     if not target.is_file():
         return False
     target.unlink()
+    from app.core.media import mirror_delete
+
+    mirror_delete(target)
     parent = target.parent
     if parent != root_resolved and parent.is_dir() and not any(parent.iterdir()):
         parent.rmdir()

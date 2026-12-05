@@ -106,6 +106,9 @@ def write_album_thumb(source_path: Path, dest_path: Path) -> Path:
     """Generate album WebP from ``source_path`` and write to ``dest_path``."""
     dest_path.parent.mkdir(parents=True, exist_ok=True)
     dest_path.write_bytes(generate_album_thumb_bytes(source_path.read_bytes()))
+    from app.core.media import mirror_put
+
+    mirror_put(dest_path)
     return dest_path
 
 

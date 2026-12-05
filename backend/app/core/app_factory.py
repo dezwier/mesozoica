@@ -9,7 +9,6 @@ from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import OperationalError, TimeoutError as SATimeoutError
 
 from app.api.v1 import api_router
@@ -30,6 +29,9 @@ async def lifespan(app: FastAPI):
     _configure_logger()
     init_db()
     _ensure_game_config_seeded()
+    from app.core.media import start_background_sync
+
+    start_background_sync()
     yield
 
 
@@ -241,44 +243,8 @@ def create_app() -> FastAPI:
 
     register_legal_routes(app)
 
-    images_dir = settings.resolved_dinosaur_images_dir
-    images_dir.mkdir(parents=True, exist_ok=True)
-    app.mount(
-        "/media/dinosaurs",
-        StaticFiles(directory=str(images_dir)),
-        name="dinosaur-images",
-    )
+    from app.core.media import mount_media
 
-    fossil_images_dir = settings.resolved_fossil_images_dir
-    fossil_images_dir.mkdir(parents=True, exist_ok=True)
-    app.mount(
-        "/media/fossils",
-        StaticFiles(directory=str(fossil_images_dir)),
-        name="fossil-images",
-    )
-
-    site_type_images_dir = settings.resolved_site_type_images_dir
-    site_type_images_dir.mkdir(parents=True, exist_ok=True)
-    app.mount(
-        "/media/site-types",
-        StaticFiles(directory=str(site_type_images_dir)),
-        name="site-type-images",
-    )
-
-    tool_images_dir = settings.resolved_tool_images_dir
-    tool_images_dir.mkdir(parents=True, exist_ok=True)
-    app.mount(
-        "/media/tools",
-        StaticFiles(directory=str(tool_images_dir)),
-        name="tool-images",
-    )
-
-    user_images_dir = settings.resolved_user_images_dir
-    user_images_dir.mkdir(parents=True, exist_ok=True)
-    app.mount(
-        "/media/users",
-        StaticFiles(directory=str(user_images_dir)),
-        name="user-images",
-    )
+    mount_media(app)
 
     return app
