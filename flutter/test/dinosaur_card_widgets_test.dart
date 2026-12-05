@@ -7,7 +7,6 @@ import 'package:mesozoica/models/dinosaur.dart';
 import 'package:mesozoica/widgets/cards/card_back_corner_actions.dart';
 import 'package:mesozoica/widgets/cards/dinosaur_card_back.dart';
 import 'package:mesozoica/widgets/cards/dinosaur_card_edge_facts.dart';
-import 'package:mesozoica/widgets/cards/dinosaur_card_fossil_map.dart';
 import 'package:mesozoica/widgets/cards/dinosaur_card_front.dart';
 import 'package:mesozoica/widgets/cards/dinosaur_card_image.dart';
 import 'package:mesozoica/widgets/cards/dinosaur_turnable_card.dart';

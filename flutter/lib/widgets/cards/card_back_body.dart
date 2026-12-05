@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../theme/dino_card_theme.dart';
 import 'museum_card_frame.dart';
 
 /// Shared vertical stack for card backs — everything visible, no accordion.

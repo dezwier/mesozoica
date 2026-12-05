@@ -311,11 +311,13 @@ void main() {
 
     final controller = DinosaurCatalogController(service: service);
     await controller.load();
+    // ignore: invalid_use_of_protected_member
     final first = controller.catalogItems.single.name;
 
     await controller.applyFilters(DinosaurCatalogFilters.defaults);
 
     expect(requests, 1);
+    // ignore: invalid_use_of_protected_member
     expect(controller.catalogItems.single.name, first);
 
     controller.dispose();
