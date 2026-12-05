@@ -27,8 +27,9 @@ import 'theme/mesozoica_theme.dart';
 import 'widgets/common/app_splash_screen.dart';
 import 'widgets/xp/xp_award_overlay.dart';
 
-/// Crash reporting (shared lfd_errors): the Mesozoica Sentry project. Empty = off.
-const _sentryDsn = '';
+/// Crash reporting (shared lfd_errors): the mesozoica-flutter Sentry project.
+const _sentryDsn =
+    'https://3a2567500a2b20abd056e8f3f8115029@o4510934646587392.ingest.de.sentry.io/4512547643457616';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
