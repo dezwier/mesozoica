@@ -14,7 +14,7 @@ URL = "/api/v1/auth/firebase"
 def claims(monkeypatch):
     state: dict = {}
     monkeypatch.setattr(
-        "app.features.accounts.api_auth_login.verify_id_token",
+        "lfd_account.firebase.verify_id_token",
         lambda _token: Claims(uid=state["uid"], email=state["email"],
                               email_verified=state["email_verified"], name=state.get("name")),
     )
