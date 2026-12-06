@@ -127,21 +127,3 @@ def test_run_sync_clears_curated_url_when_local_file_missing(
     )
     assert stale.main_image_url is None
 
-
-def test_run_rename_maps_legacy_id_files(session: Session, tmp_path: Path, monkeypatch):
-    from scripts import rename_site_type_images as rename_module
-
-    images_dir = tmp_path / "images/site-types"
-    images_dir.mkdir(parents=True)
-    (images_dir / "1.png").write_bytes(b"x")
-
-    row = SiteType(id=1, period="cretaceous", rock_type="sandstone")
-    session.add(row)
-    session.commit()
-
-    monkeypatch.setenv("SITE_TYPE_IMAGES_SOURCE_DIR", str(images_dir))
-    monkeypatch.setenv("ALLOW_LOCAL_CRON", "1")
-
-    assert rename_module.run_rename(dry_run=False) == 0
-    assert not (images_dir / "1.png").exists()
-    assert (images_dir / "cretaceous_sandstone.png").read_bytes() == b"x"

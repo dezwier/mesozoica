@@ -7,7 +7,7 @@ RAILWAY_SERVICE_FLAG = $(if $(RAILWAY_SERVICE),--service $(RAILWAY_SERVICE),)
 CRON_EXTRA ?=
 PYTHON ?= python3
 
-.PHONY: phone ios android help architecture-check architecture-report docs-check backend-runtime-check backend-install backend-test run-backend flutter-analyze flutter-test run-flutter test-all quality run-cron run-game-config-seed run-field-ensure-worker fetch-coordinate-masks upload-coordinate-masks-railway run-field-site-coordinate-prune run-weather-sync run-dinosaur-wiki-sync run-dinosaur-llm-enrich run-dinosaur-knowledge run-fossil-pbdb-sync run-fossil-llm-enrich run-site-sync run-site-type-sync run-tool-sync run-dinosaur-image-generate run-fossil-image-generate run-site-type-image-generate run-tool-image-generate run-tool-image-generate-local sync-dinosaur-images sync-fossil-images sync-site-type-images sync-tool-images sync-bundled-version-meta rename-site-type-images migrate-image-versions-to-v1 migrate-named-image-versions backfill-user-levels make-admin
+.PHONY: phone ios android help architecture-check architecture-report docs-check backend-runtime-check backend-install backend-test run-backend flutter-analyze flutter-test run-flutter test-all quality run-cron run-game-config-seed run-field-ensure-worker fetch-coordinate-masks upload-coordinate-masks-railway run-field-site-coordinate-prune run-weather-sync run-dinosaur-wiki-sync run-dinosaur-llm-enrich run-dinosaur-knowledge run-fossil-pbdb-sync run-fossil-llm-enrich run-site-sync run-site-type-sync run-tool-sync run-dinosaur-image-generate run-fossil-image-generate run-site-type-image-generate run-tool-image-generate run-tool-image-generate-local sync-dinosaur-images sync-fossil-images sync-site-type-images sync-tool-images sync-bundled-version-meta backfill-user-levels make-admin
 
 help:
 	@echo "Available targets:"
@@ -42,9 +42,6 @@ help:
 	@echo "  sync-bundled-version-meta    Copy images/*/meta.yaml run_dates into backend Docker bundle"
 	@echo "  backfill-user-levels         Recompute skill XP from discoveries + distance (leveling.yaml)"
 	@echo "  make-admin EMAIL=…           Make an email admin (creates the user if new; first sign-in claims it)"
-	@echo "  rename-site-type-images      Rename legacy numeric site-type image files to period_rocktype"
-	@echo "  migrate-image-versions-to-v1 Move flat images into Original/ + write meta.yaml"
-	@echo "  migrate-named-image-versions Rename v1/v2 -> Original/Summer 26; migrate flat fossils"
 	@echo "  flutter-test                 Run Flutter tests"
 	@echo "  flutter-analyze              Analyze; informational baseline is non-fatal"
 	@echo "  docs-check                   Validate required guides and local Markdown links"
@@ -73,7 +70,6 @@ help:
 	@echo "  make run-site-type-image-generate CRON_EXTRA='--version Original --max-items 3 --dry-run'"
 	@echo "  make run-site-type-image-generate CRON_EXTRA='--version \"Summer 26\" --site-types 5 18 20'"
 	@echo "  make run-tool-image-generate-local CRON_EXTRA='--version \"Summer 26\" --max-items 3'"
-	@echo "  make migrate-named-image-versions"
 	@echo "  make sync-bundled-version-meta"
 
 backend-runtime-check:
@@ -187,14 +183,8 @@ make-admin:
 backfill-user-levels:
 	cd backend && RAILWAY_RUN=1 railway run $(RAILWAY_SERVICE_FLAG) python -m scripts.backfill_user_levels $(CRON_EXTRA)
 
-rename-site-type-images:
-	cd backend && RAILWAY_RUN=1 railway run $(RAILWAY_SERVICE_FLAG) python -m scripts.rename_site_type_images $(CRON_EXTRA)
 
-migrate-image-versions-to-v1:
-	cd backend && .venv/bin/python -m scripts.migrate_image_versions_to_v1 $(CRON_EXTRA)
 
-migrate-named-image-versions:
-	cd backend && .venv/bin/python -m scripts.migrate_named_image_versions $(CRON_EXTRA)
 
 flutter-test:
 	cd flutter && flutter test
