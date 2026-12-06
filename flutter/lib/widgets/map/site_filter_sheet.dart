@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../models/site_map_filters.dart';
 import '../common/app_toast.dart';
 import '../common/drawer_sheet_sizes.dart';
+import '../common/filter_sheet_parts.dart';
 
 class SiteFilterSheet extends StatefulWidget {
   const SiteFilterSheet({
@@ -395,8 +396,9 @@ class _SiteFilterSheetState extends State<SiteFilterSheet> {
               ],
               if (widget.showStatusSection) ...[
                 const SizedBox(height: 20),
-                _multiSelectRow(
+                filterMultiSelectRow(
                   context: context,
+                  labelFor: siteFilterOptionLabel,
                   outlineBorder: outlineBorder,
                   label: 'Status',
                   description: 'Lifecycle stage of field sites.',
@@ -409,8 +411,9 @@ class _SiteFilterSheetState extends State<SiteFilterSheet> {
                 ),
               ],
               const SizedBox(height: 20),
-              _multiSelectRow(
+              filterMultiSelectRow(
                 context: context,
+                labelFor: siteFilterOptionLabel,
                 outlineBorder: outlineBorder,
                 label: 'Period',
                 description: 'Geologic period of the site.',
@@ -423,8 +426,9 @@ class _SiteFilterSheetState extends State<SiteFilterSheet> {
               ),
               if (widget.showHowDiscoveredSection) ...[
                 const SizedBox(height: 20),
-                _multiSelectRow(
+                filterMultiSelectRow(
                   context: context,
+                  labelFor: siteFilterOptionLabel,
                   outlineBorder: outlineBorder,
                   label: 'Discovery',
                   description: 'How the site was found.',
@@ -439,8 +443,9 @@ class _SiteFilterSheetState extends State<SiteFilterSheet> {
                 ),
               ],
               const SizedBox(height: 20),
-              _multiSelectRow(
+              filterMultiSelectRow(
                 context: context,
+                labelFor: siteFilterOptionLabel,
                 outlineBorder: outlineBorder,
                 label: 'Rock type',
                 description: 'Lithology recorded for the site.',
@@ -455,35 +460,16 @@ class _SiteFilterSheetState extends State<SiteFilterSheet> {
                 const SizedBox(height: 28),
                 _chapterHeader(theme, 'Map overlays'),
                 const SizedBox(height: 16),
-                SettingsFormStyles.settingsRow(
+                filterBoolRow(
                   context: context,
+                  outlineBorder: outlineBorder,
                   label: 'Past routes',
-                  description:
-                      'Show completed aerial routes from the last 24h.',
-                  controlWidth: 168,
-                  control: SettingsFormStyles.densePopupField<bool>(
-                    context: context,
-                    outlineBorder: outlineBorder,
-                    selectedChild: Text(
-                      _pendingShowPastReconRoutes ? 'Show' : 'Hide',
-                      style: theme.textTheme.bodyMedium,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    entries: [
-                      DensePopupEntry(
-                        value: false,
-                        child: Text('Hide', style: theme.textTheme.bodyMedium),
-                      ),
-                      DensePopupEntry(
-                        value: true,
-                        child: Text('Show', style: theme.textTheme.bodyMedium),
-                      ),
-                    ],
-                    onSelected: (value) {
-                      if (value == null) return;
-                      setState(() => _pendingShowPastReconRoutes = value);
-                    },
-                  ),
+                  description: 'Show completed aerial routes from the last 24h.',
+                  value: _pendingShowPastReconRoutes,
+                  offLabel: 'Hide',
+                  onLabel: 'Show',
+                  onChanged: (value) =>
+                      setState(() => _pendingShowPastReconRoutes = value),
                 ),
               ],
               const SizedBox(height: 24),
@@ -521,44 +507,4 @@ class _SiteFilterSheetState extends State<SiteFilterSheet> {
     );
   }
 
-  Widget _multiSelectRow({
-    required BuildContext context,
-    required InputBorder outlineBorder,
-    required String label,
-    required String description,
-    required List<String> options,
-    required Set<String> selected,
-    required void Function(String value, bool selected) onToggle,
-    required void Function(String value) onSelectOnly,
-  }) {
-    final theme = Theme.of(context);
-    return SettingsFormStyles.settingsRow(
-      context: context,
-      label: label,
-      description: description,
-      controlWidth: 168,
-      control: SettingsFormStyles.multiSelectDensePopup(
-        context: context,
-        outlineBorder: outlineBorder,
-        selectedChild: Text(
-          SettingsFormStyles.multiSelectSummary(
-            selectedCount: selected.length,
-            totalCount: options.length,
-          ),
-          style: theme.textTheme.bodyMedium,
-          overflow: TextOverflow.ellipsis,
-        ),
-        entries: [
-          for (final value in options)
-            MultiSelectPopupEntry(
-              value: value,
-              label: siteFilterOptionLabel(value),
-              selected: selected.contains(value),
-            ),
-        ],
-        onToggle: onToggle,
-        onSelectOnly: onSelectOnly,
-      ),
-    );
-  }
 }

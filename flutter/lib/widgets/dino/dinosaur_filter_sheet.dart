@@ -6,6 +6,7 @@ import '../../theme/map_chrome_theme.dart';
 import '../../utils/display_text.dart';
 import '../cards/geologic_timeline.dart';
 import '../common/drawer_sheet_sizes.dart';
+import '../common/filter_sheet_parts.dart';
 
 String dinosaurDietFilterLabel(String value) =>
     toTitleCase(value.replaceAll('-', ' '));
@@ -134,7 +135,6 @@ class _DinosaurFilterSheetState extends State<DinosaurFilterSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final outlineBorder = SettingsFormStyles.outlineBorder(context);
     final isDark = theme.brightness == Brightness.dark;
     final dividerColor = isDark
@@ -156,39 +156,27 @@ class _DinosaurFilterSheetState extends State<DinosaurFilterSheet> {
           controller: scrollController,
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Filter',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Close',
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
+            FilterSheetHeader(
+              catalogTotal: widget.catalogTotal,
+              catalogNoun: 'dinosaurs',
             ),
-            if (widget.catalogTotal != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  '${widget.catalogTotal} dinosaurs in catalog',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
             Divider(height: 1, thickness: 1, color: dividerColor),
             const SizedBox(height: 16),
-            _buildSearchField(context),
+            FilterSearchField(
+              controller: _searchController,
+              hintText: 'Search dinosaurs…',
+              onChanged: (value) {
+                _updatePending(() => _pendingSearch = value);
+              },
+              onClear: () {
+                _searchController.clear();
+                _updatePending(() => _pendingSearch = '');
+              },
+            ),
             const SizedBox(height: 20),
-            _multiSelectRow(
+            filterMultiSelectRow(
               context: context,
+              labelFor: dinosaurDietFilterLabel,
               outlineBorder: outlineBorder,
               label: 'Diet',
               description: 'Feeding habit of the dinosaur.',
@@ -317,90 +305,6 @@ class _DinosaurFilterSheetState extends State<DinosaurFilterSheet> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _multiSelectRow({
-    required BuildContext context,
-    required InputBorder outlineBorder,
-    required String label,
-    required String description,
-    required List<String> options,
-    required Set<String> selected,
-    required void Function(String value, bool selected) onToggle,
-    required void Function(String value) onSelectOnly,
-  }) {
-    final theme = Theme.of(context);
-    return SettingsFormStyles.settingsRow(
-      context: context,
-      label: label,
-      description: description,
-      controlWidth: 168,
-      control: SettingsFormStyles.multiSelectDensePopup(
-        context: context,
-        outlineBorder: outlineBorder,
-        selectedChild: Text(
-          SettingsFormStyles.multiSelectSummary(
-            selectedCount: selected.length,
-            totalCount: options.length,
-          ),
-          style: theme.textTheme.bodyMedium,
-          overflow: TextOverflow.ellipsis,
-        ),
-        entries: [
-          for (final value in options)
-            MultiSelectPopupEntry(
-              value: value,
-              label: dinosaurDietFilterLabel(value),
-              selected: selected.contains(value),
-            ),
-        ],
-        onToggle: onToggle,
-        onSelectOnly: onSelectOnly,
-      ),
-    );
-  }
-
-  Widget _buildSearchField(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: TextField(
-        controller: _searchController,
-        textCapitalization: TextCapitalization.sentences,
-        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-        onChanged: (value) {
-          _updatePending(() => _pendingSearch = value);
-        },
-        decoration: InputDecoration(
-          hintText: 'Search dinosaurs…',
-          prefixIcon: Icon(
-            Icons.search,
-            color: colorScheme.onSurface.withValues(alpha: 0.6),
-          ),
-          suffixIcon: _searchController.text.isNotEmpty
-              ? IconButton(
-                  icon: Icon(
-                    Icons.clear,
-                    color: colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
-                  onPressed: () {
-                    _searchController.clear();
-                    _updatePending(() => _pendingSearch = '');
-                  },
-                )
-              : null,
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 12,
-          ),
-        ),
-      ),
     );
   }
 

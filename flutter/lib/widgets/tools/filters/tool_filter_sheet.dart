@@ -4,6 +4,7 @@ import 'package:lfd_settings/lfd_settings.dart';
 import '../../../controllers/tool_catalog_controller.dart';
 import '../../../models/tool.dart';
 import '../../common/drawer_sheet_sizes.dart';
+import '../../common/filter_sheet_parts.dart';
 
 class ToolFilterSheet extends StatefulWidget {
   const ToolFilterSheet({
@@ -154,7 +155,6 @@ class _ToolFilterSheetState extends State<ToolFilterSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final outlineBorder = SettingsFormStyles.outlineBorder(context);
     final categoryOptions = widget.availableCategories;
 
@@ -172,35 +172,11 @@ class _ToolFilterSheetState extends State<ToolFilterSheet> {
             controller: scrollController,
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Filter',
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Close',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: const Icon(Icons.close),
-                  ),
-                ],
-              ),
-              if (widget.catalogTotal != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    '${widget.catalogTotal} tools in catalog',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              _buildSearchField(
-                context,
+              FilterSheetHeader(
+              catalogTotal: widget.catalogTotal,
+              catalogNoun: 'tools',
+            ),
+              FilterSearchField(
                 controller: _searchController,
                 hintText: 'Search tool name…',
                 onChanged: (value) => setState(() => _pendingSearch = value),
@@ -315,47 +291,4 @@ class _ToolFilterSheetState extends State<ToolFilterSheet> {
     );
   }
 
-  Widget _buildSearchField(
-    BuildContext context, {
-    required TextEditingController controller,
-    required String hintText,
-    required ValueChanged<String> onChanged,
-    required VoidCallback onClear,
-  }) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: TextField(
-        controller: controller,
-        textCapitalization: TextCapitalization.sentences,
-        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-        onChanged: onChanged,
-        decoration: InputDecoration(
-          hintText: hintText,
-          prefixIcon: Icon(
-            Icons.search,
-            color: colorScheme.onSurface.withValues(alpha: 0.6),
-          ),
-          suffixIcon: controller.text.isNotEmpty
-              ? IconButton(
-                  icon: Icon(
-                    Icons.clear,
-                    color: colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
-                  onPressed: onClear,
-                )
-              : null,
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 12,
-          ),
-        ),
-      ),
-    );
-  }
 }

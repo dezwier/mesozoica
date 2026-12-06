@@ -4,6 +4,7 @@ import 'package:lfd_settings/lfd_settings.dart';
 import '../../controllers/fossil_catalog_controller.dart';
 import '../cards/geologic_timeline.dart';
 import '../common/drawer_sheet_sizes.dart';
+import '../common/filter_sheet_parts.dart';
 
 class FossilFilterSheet extends StatefulWidget {
   const FossilFilterSheet({
@@ -131,35 +132,11 @@ class _FossilFilterSheetState extends State<FossilFilterSheet> {
           controller: scrollController,
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Filter',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Close',
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close),
-                ),
-              ],
+            FilterSheetHeader(
+              catalogTotal: widget.catalogTotal,
+              catalogNoun: 'fossils',
             ),
-            if (widget.catalogTotal != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  '${widget.catalogTotal} fossils in catalog',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            _buildSearchField(
-              context,
+            FilterSearchField(
               controller: _dinoSearchController,
               hintText: 'Search dinosaur name…',
               onChanged: (value) {
@@ -171,8 +148,7 @@ class _FossilFilterSheetState extends State<FossilFilterSheet> {
               },
             ),
             const SizedBox(height: 12),
-            _buildSearchField(
-              context,
+            FilterSearchField(
               controller: _fossilSearchController,
               hintText: 'Search fossil name…',
               onChanged: (value) {
@@ -184,71 +160,29 @@ class _FossilFilterSheetState extends State<FossilFilterSheet> {
               },
             ),
             const SizedBox(height: 20),
-            SettingsFormStyles.settingsRow(
+            filterBoolRow(
               context: context,
+              outlineBorder: outlineBorder,
               label: 'Illustrated',
               description: 'Only show fossils with a curated card image.',
-              controlWidth: 168,
-              control: SettingsFormStyles.densePopupField<bool>(
-                context: context,
-                outlineBorder: outlineBorder,
-                selectedChild: Text(
-                  _pendingOnlyCustomFossilImage ? 'Illustrated only' : 'All',
-                  style: theme.textTheme.bodyMedium,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                entries: [
-                  DensePopupEntry(
-                    value: false,
-                    child: Text('All', style: theme.textTheme.bodyMedium),
-                  ),
-                  DensePopupEntry(
-                    value: true,
-                    child: Text(
-                      'Illustrated only',
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  ),
-                ],
-                onSelected: (value) {
-                  if (value == null) return;
-                  _updatePending(() => _pendingOnlyCustomFossilImage = value);
-                },
-              ),
+              value: _pendingOnlyCustomFossilImage,
+              offLabel: 'All',
+              onLabel: 'Illustrated only',
+              onChanged: (value) =>
+                  _updatePending(() => _pendingOnlyCustomFossilImage = value),
             ),
             if (widget.showLlmEnrichedFilter) ...[
               const SizedBox(height: 20),
-              SettingsFormStyles.settingsRow(
+              filterBoolRow(
                 context: context,
+                outlineBorder: outlineBorder,
                 label: 'Enriched',
                 description: 'Only show fossils with LLM enrichment completed.',
-                controlWidth: 168,
-                control: SettingsFormStyles.densePopupField<bool>(
-                  context: context,
-                  outlineBorder: outlineBorder,
-                  selectedChild: Text(
-                    _pendingOnlyLlmEnriched ? 'Enriched only' : 'All',
-                    style: theme.textTheme.bodyMedium,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  entries: [
-                    DensePopupEntry(
-                      value: false,
-                      child: Text('All', style: theme.textTheme.bodyMedium),
-                    ),
-                    DensePopupEntry(
-                      value: true,
-                      child: Text(
-                        'Enriched only',
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                    ),
-                  ],
-                  onSelected: (value) {
-                    if (value == null) return;
-                    _updatePending(() => _pendingOnlyLlmEnriched = value);
-                  },
-                ),
+                value: _pendingOnlyLlmEnriched,
+                offLabel: 'All',
+                onLabel: 'Enriched only',
+                onChanged: (value) =>
+                    _updatePending(() => _pendingOnlyLlmEnriched = value),
               ),
             ],
             const SizedBox(height: 20),
@@ -315,47 +249,4 @@ class _FossilFilterSheetState extends State<FossilFilterSheet> {
     );
   }
 
-  Widget _buildSearchField(
-    BuildContext context, {
-    required TextEditingController controller,
-    required String hintText,
-    required ValueChanged<String> onChanged,
-    required VoidCallback onClear,
-  }) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: TextField(
-        controller: controller,
-        textCapitalization: TextCapitalization.sentences,
-        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-        onChanged: onChanged,
-        decoration: InputDecoration(
-          hintText: hintText,
-          prefixIcon: Icon(
-            Icons.search,
-            color: colorScheme.onSurface.withValues(alpha: 0.6),
-          ),
-          suffixIcon: controller.text.isNotEmpty
-              ? IconButton(
-                  icon: Icon(
-                    Icons.clear,
-                    color: colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
-                  onPressed: onClear,
-                )
-              : null,
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 12,
-          ),
-        ),
-      ),
-    );
-  }
 }
