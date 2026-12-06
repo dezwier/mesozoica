@@ -51,6 +51,23 @@ def _isolate_versioned_curated_image_dirs(tmp_path_factory, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_live_weather(monkeypatch):
+    """Never call Open-Meteo: live weather changes discovery odds and session boosts
+    (tests passed offline and failed in CI). Tests that need weather patch it themselves."""
+    import httpx
+
+    from app.features.weather.infrastructure import service as weather_service
+
+    def _offline(*_args, **_kwargs):
+        raise httpx.ConnectError("no live weather in tests")
+
+    weather_service.clear_weather_cache()
+    monkeypatch.setattr(weather_service, "_fetch_open_meteo", _offline)
+    yield
+    weather_service.clear_weather_cache()
+
+
+@pytest.fixture(autouse=True)
 def _reset_db_between_tests():
     import app.models.models  # noqa: F401
 
