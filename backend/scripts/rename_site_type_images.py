@@ -13,9 +13,9 @@ from app.crons.railway_guard import require_railway_database
 from app.models.site_type import SiteType
 from app.services.curated_image_service.common import ALLOWED_IMAGE_EXTENSIONS
 from app.services.site_type_image_service.sync import (
+    _legacy_order_index,
     resolve_local_source_dir_for_sync,
     site_type_image_key,
-    _legacy_order_index,
 )
 
 logger = logging.getLogger(__name__)

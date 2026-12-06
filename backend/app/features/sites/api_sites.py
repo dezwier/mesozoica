@@ -14,27 +14,6 @@ from app.core.security import (
     get_current_user,
     get_optional_current_user,
 )
-from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
-from app.models.user import User
-from app.schemas.site import (
-    DiscoverSiteRequest,
-    FieldDataPurgeResponse,
-    FieldDiscoverResponse,
-    FieldEnsureJobResponse,
-    FieldEnsureRequest,
-    FieldEnsureResponse,
-    FieldSurveyJobResponse,
-    IdentifyGuessResponse,
-    IdentifyOptionsResponse,
-    IdentifySiteRequest,
-    SetSiteStatusRequest,
-    SiteDinosaurThumbListResponse,
-    SiteDinoFossilGroupListResponse,
-    SiteFossilThumbListResponse,
-    SiteListResponse,
-    SiteNearbyResponse,
-    SiteSummary,
-)
 from app.features.field.public import (
     DiscoverFossilOnboardResult,
     FieldSiteLazyConfig,
@@ -47,8 +26,13 @@ from app.features.field.public import (
     schedule_field_site_ensure,
     surface_fossil_summaries,
 )
+from app.features.progression.public import get_skill_xp, level_for_xp
 from app.features.sites.application.discard import discard_site_for_user
 from app.features.sites.application.discover import discover_site
+from app.features.sites.application.identify import (
+    get_identify_options,
+    submit_identify_guess,
+)
 from app.features.sites.application.list import get_site_by_id, list_sites
 from app.features.sites.application.nearby import (
     list_discoverable_sites_in_radius,
@@ -62,15 +46,31 @@ from app.features.sites.application.related import (
 from app.features.sites.application.set_status import set_site_status
 from app.features.sites.application.site_type_fallback import load_site_types_by_period
 from app.features.sites.application.summary import (
+    SiteRow,
     enrich_site_rows_for_viewer,
     site_row_to_summary,
 )
-from app.features.sites.application.identify import (
-    get_identify_options,
-    submit_identify_guess,
+from app.models.user import User
+from app.schemas.site import (
+    DiscoverSiteRequest,
+    FieldDataPurgeResponse,
+    FieldDiscoverResponse,
+    FieldEnsureJobResponse,
+    FieldEnsureRequest,
+    FieldEnsureResponse,
+    FieldSurveyJobResponse,
+    IdentifyGuessResponse,
+    IdentifyOptionsResponse,
+    IdentifySiteRequest,
+    SetSiteStatusRequest,
+    SiteDinoFossilGroupListResponse,
+    SiteDinosaurThumbListResponse,
+    SiteFossilThumbListResponse,
+    SiteListResponse,
+    SiteNearbyResponse,
+    SiteSummary,
 )
-from app.features.sites.application.summary import SiteRow
-from app.features.progression.public import get_skill_xp, level_for_xp
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
 
 catalog_router = APIRouter(prefix="/sites", tags=["sites"])
 field_router = APIRouter(prefix="/sites", tags=["sites"])

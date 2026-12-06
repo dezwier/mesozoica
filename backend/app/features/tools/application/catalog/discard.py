@@ -5,11 +5,11 @@ from __future__ import annotations
 from sqlmodel import Session, col, select
 
 from app.core.exceptions import NotFoundError
-from app.models.tool import Tool
-from app.models.user_tool import UserTool
 from app.features.tools.application.actions.tool_session.lifecycle import (
     cancel_live_sessions_for_tool,
 )
+from app.models.tool import Tool
+from app.models.user_tool import UserTool
 
 
 def discard_tool_for_user(

@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import logging
+
 from azure.core.exceptions import ResourceNotFoundError
 from azure.search.documents.indexes.models import (
     HnswAlgorithmConfiguration,
+    SearchableField,
     SearchField,
     SearchFieldDataType,
     SearchIndex,
-    SearchableField,
     SemanticConfiguration,
     SemanticField,
     SemanticPrioritizedFields,

@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from fastapi.testclient import TestClient
 from conftest import register_user
+from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.core.security import create_access_token
@@ -281,7 +281,6 @@ def _seed_progress(client: TestClient, session: Session):
     user_b = _register_user(client, "wipe_b", "wipe_b@example.com")
     a_id = user_a["user"]["id"]
     b_id = user_b["user"]["id"]
-    a_token = user_a["access_token"]
 
     site_type = SiteType(period="jurassic", rock_type="limestone")
     session.add(site_type)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field, model_validator
 
+
 class SiteGenerationLazyConfig(BaseModel):
     """Lazy ensure density: max N sites per axis-aligned square cell (server-only)."""
 

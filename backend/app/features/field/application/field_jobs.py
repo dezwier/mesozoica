@@ -19,8 +19,9 @@ from dataclasses import dataclass
 from typing import Any, Optional
 
 from lfd_jobs.queue import ACTIVE, Job, JobQueue
-from sqlalchemy import cast, func, select
 from sqlalchemy import Integer as SaInteger
+from sqlalchemy import cast, func, select
+
 from app.core.database import engine
 from app.features.field.models.lfd_jobs import FIELD_JOB_ID_SEQ as JOB_ID_SEQ
 from app.features.field.models.lfd_jobs import LfdJobs

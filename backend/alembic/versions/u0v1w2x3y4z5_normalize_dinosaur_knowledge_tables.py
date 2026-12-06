@@ -11,6 +11,7 @@ import json
 from typing import Sequence, Union
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "u0v1w2x3y4z5"

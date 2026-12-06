@@ -10,9 +10,9 @@ import pytest
 from app.services.curated_image_service.versions import (
     AUGUST_2026_VERSION,
     BACKFILL_RUN_DATE,
-    ImageVersionInfo,
     ORIGINAL_VERSION,
     SUMMER_26_VERSION,
+    ImageVersionInfo,
     bundled_version_meta_dir,
     dinosaur_image_version_for_created_at,
     ensure_version_meta,

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
@@ -21,6 +20,7 @@ from app.services.fossil_image_service.sync import (
     resolve_local_source_dir_for_sync,
     upload_file_to_railway,
 )
+from tests.helpers.parents import seed_dinosaurs
 
 
 def _stub_meta_and_prune(monkeypatch, sync_module) -> None:
@@ -131,6 +131,7 @@ def test_run_sync_updates_main_image_url(
     images_dir = tmp_path / "images"
     image_path = _seed_original_image(images_dir)
 
+    seed_dinosaurs(session, 1)
     row = Fossil(id=139292, dinosaur_id=1, identified_name="Tyrannosaurus rex")
     session.add(row)
     session.commit()
@@ -167,6 +168,7 @@ def test_run_sync_skips_existing_remote_images(
     image_path = _seed_original_image(images_dir)
     relative = f"{ORIGINAL_VERSION}/139292.png"
 
+    seed_dinosaurs(session, 1)
     row = Fossil(id=139292, dinosaur_id=1, identified_name="Tyrannosaurus rex")
     row.main_image_url = build_curated_image_url(
         "https://example.com",
@@ -213,6 +215,7 @@ def test_run_sync_resyncs_when_local_is_newer_than_remote(
     image_path = _seed_original_image(images_dir, content=b"new-image-bytes")
     relative = f"{ORIGINAL_VERSION}/139292.png"
 
+    seed_dinosaurs(session, 1)
     row = Fossil(id=139292, dinosaur_id=1, identified_name="Tyrannosaurus rex")
     row.main_image_url = (
         f"https://example.com/media/fossils/{ORIGINAL_VERSION}/139292.png?v=9dd4e461268c"
@@ -294,6 +297,7 @@ def test_run_sync_overwrite_uploads_existing_remote_images(
     image_path = _seed_original_image(images_dir)
     relative = f"{ORIGINAL_VERSION}/139292.png"
 
+    seed_dinosaurs(session, 1)
     row = Fossil(id=139292, dinosaur_id=1, identified_name="Tyrannosaurus rex")
     session.add(row)
     session.commit()
@@ -330,6 +334,7 @@ def test_run_sync_clears_curated_url_when_local_file_missing(
     image_path = _seed_original_image(images_dir)
     relative = f"{ORIGINAL_VERSION}/139292.png"
 
+    seed_dinosaurs(session, 1)
     synced = Fossil(id=139292, dinosaur_id=1, identified_name="Tyrannosaurus rex")
     stale = Fossil(
         id=219975,

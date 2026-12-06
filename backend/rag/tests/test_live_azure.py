@@ -6,15 +6,15 @@ import os
 import uuid
 
 import pytest
-
 from mesozoica_ai import (
     AiConfig as KnowledgeConfig,
+)
+from mesozoica_ai import (
     embed_query,
     ensure_index,
     retrieve_chunks,
     sync_documents,
 )
-
 
 pytestmark = [
     pytest.mark.live,

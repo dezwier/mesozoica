@@ -8,7 +8,13 @@ from decimal import Decimal
 
 from sqlmodel import Session, col, select
 
-from app.shared.data_sources import DATA_SOURCE_FIELD
+from app.features.media.public import resolve_site_type_card_image_url
+from app.features.sites.application.dimension_display import (
+    SiteDimensionKey,
+    build_site_dimension_bands,
+)
+from app.features.sites.application.rules import PERIOD_AGE_BOUNDS_MA
+from app.features.sites.application.site_type_fallback import effective_site_type
 from app.models.site import Site
 from app.models.site_type import SiteType
 from app.models.user_site import (
@@ -19,13 +25,7 @@ from app.models.user_site import (
     UserSite,
 )
 from app.schemas.site import SiteDimensionBand, SiteSummary
-from app.features.media.public import resolve_site_type_card_image_url
-from app.features.sites.application.dimension_display import (
-    SiteDimensionKey,
-    build_site_dimension_bands,
-)
-from app.features.sites.application.rules import PERIOD_AGE_BOUNDS_MA
-from app.features.sites.application.site_type_fallback import effective_site_type
+from app.shared.data_sources import DATA_SOURCE_FIELD
 
 
 @dataclass(frozen=True)

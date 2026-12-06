@@ -8,22 +8,22 @@ from typing import Literal
 
 from sqlalchemy import func, or_, text
 from sqlalchemy.orm import aliased
-from sqlmodel import Session, col, func as sqlmodel_func, select
+from sqlmodel import Session, col, select
+from sqlmodel import func as sqlmodel_func
 
 from app.core.exceptions import NotFoundError, ValidationError
-from app.shared.data_sources import DATA_SOURCE_FIELD
-from app.models.site import HOW_DISCOVERED_VALUES, Site
-from app.models.site_type import SiteType
-from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite, role_to_status
-from app.shared.data_sources import normalize_data_source
-from app.shared.geography.geo_utils import haversine_km
+from app.features.media.public import SITE_TYPE_CURATED_MEDIA_PATH as CURATED_MEDIA_PATH
 from app.features.sites.application.status_join import (
     latest_user_site_join_condition,
     latest_user_site_subquery,
     latest_user_sites_for_ids,
 )
 from app.features.sites.application.summary import SiteRow
-from app.features.media.public import SITE_TYPE_CURATED_MEDIA_PATH as CURATED_MEDIA_PATH
+from app.models.site import HOW_DISCOVERED_VALUES, Site
+from app.models.site_type import SiteType
+from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite, role_to_status
+from app.shared.data_sources import DATA_SOURCE_FIELD, normalize_data_source
+from app.shared.geography.geo_utils import haversine_km
 
 SortOption = Literal[
     "name",

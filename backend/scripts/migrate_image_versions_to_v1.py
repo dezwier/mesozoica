@@ -9,13 +9,13 @@ from app.services.curated_image_service.versions import (
     BACKFILL_RUN_DATE,
     migrate_flat_images_to_v1,
 )
+from app.services.dinosaur_image_service.sync import (
+    resolve_local_source_dir_for_sync as resolve_dinosaurs,
+)
 from app.services.image_generation_service.prompting import (
     dinosaur_image_prompt_template,
     site_type_image_prompt_template,
     tool_image_prompt_template,
-)
-from app.services.dinosaur_image_service.sync import (
-    resolve_local_source_dir_for_sync as resolve_dinosaurs,
 )
 from app.services.site_type_image_service.sync import resolve_local_source_dir_for_sync as resolve_site_types
 from app.services.tool_image_service.sync import resolve_local_source_dir_for_sync as resolve_tools

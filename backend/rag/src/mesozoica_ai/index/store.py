@@ -25,7 +25,6 @@ from mesozoica_ai.common.models import (
     SourceMetadata,
 )
 
-
 PROMOTED_METADATA_FIELDS = (
     "namespace",
     "subject_id",

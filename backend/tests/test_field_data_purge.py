@@ -7,21 +7,21 @@ from decimal import Decimal
 from sqlmodel import Session, col, select
 
 from app.core.security import create_access_token
+from app.features.field.application.field_jobs import queue as field_queue
 from app.models.data_source import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
 from app.models.dinosaur_type import DinosaurType
-from app.features.field.application.field_jobs import queue as field_queue
-from tests.helpers.field_jobs import ensure_jobs, survey_jobs
 from app.models.fossil import Fossil
 from app.models.site import Site
 from app.models.site_type import SiteType
 from app.models.tool import Tool
-from app.models.tool_type import ToolType
 from app.models.tool_session import ACTION_KEY_AERIAL_RECON, ToolSession
 from app.models.tool_session_event import ToolSessionEvent
+from app.models.tool_type import ToolType
 from app.models.user import User
 from app.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
 from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
 from app.services.field_service.field_data_purge import purge_all_field_data
+from tests.helpers.field_jobs import ensure_jobs, survey_jobs
 
 
 def _auth_headers(session: Session, *, username: str, is_admin: bool = False):

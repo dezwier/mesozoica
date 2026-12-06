@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 from urllib.parse import urldefrag
 
+from mesozoica_ai.common.batch import DEFAULT_SUBJECT_KIND
 from sqlmodel import col, select
 
 from app.features.assistant.application.display_text import clean_display_title
@@ -18,7 +19,6 @@ from app.features.ingestion.public import (
     DinosaurKnowledgeSource,
     dinosaur_knowledge_repo,
 )
-from mesozoica_ai.common.batch import DEFAULT_SUBJECT_KIND
 
 _KIND_ORDER = ("wikipedia", "openalex")
 

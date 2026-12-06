@@ -6,6 +6,11 @@ from sqlmodel import Session, select
 
 from app.core.database import get_session
 from app.core.security import get_current_admin_user, get_current_user
+from app.features.accounts.application.celebrations import CelebrationNotificationDescriptor
+from app.features.accounts.application.users import user_to_list_entry, user_to_profile_response
+from app.features.accounts.application.walk_distance import apply_distance_update
+from app.features.progression.public import set_skill_xp, skill_by_id, sync_career_from_skills
+from app.features.sites.public import apply_site_exploration_update
 from app.models.user import User
 from app.schemas.auth import (
     UpdateDistanceRequest,
@@ -14,12 +19,6 @@ from app.schemas.auth import (
     UserProfileResponse,
 )
 from app.schemas.site import SiteExplorationUpdateRequest, SiteSummary
-from app.features.progression.public import set_skill_xp, sync_career_from_skills
-from app.features.progression.public import skill_by_id
-from app.features.sites.public import apply_site_exploration_update
-from app.features.accounts.application.celebrations import CelebrationNotificationDescriptor
-from app.features.accounts.application.users import user_to_list_entry, user_to_profile_response
-from app.features.accounts.application.walk_distance import apply_distance_update
 
 router = APIRouter(prefix="/users", tags=["users"])
 

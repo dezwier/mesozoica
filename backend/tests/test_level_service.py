@@ -14,12 +14,12 @@ from app.schemas.auth import UpdateDistanceRequest
 from app.services.level_service import (
     CAREER_THRESHOLDS,
     SKILL_THRESHOLDS,
-    award_distance_xp,
     award_discover_site_as_first_xp,
+    award_distance_xp,
     award_document_site_as_first_xp,
+    award_document_site_xp,
     award_fossil_discover_xp,
     award_site_discover_xp,
-    award_document_site_xp,
     backfill_user_levels,
     career_title_for_level,
     career_title_for_user_xp,
@@ -32,6 +32,7 @@ from app.services.level_service import (
 from app.services.level_service.backfill import compute_skill_xp_from_history
 from app.services.user_service import user_to_profile_response
 from app.services.walk_distance_service import apply_distance_update
+from tests.helpers.parents import seed_fossils, seed_sites
 
 
 def test_xp_for_level_anchors() -> None:
@@ -203,6 +204,8 @@ def test_backfill_from_history(session: Session) -> None:
     session.add(user)
     session.commit()
 
+    seed_sites(session, 1, 2)
+    seed_fossils(session, 10)
     session.add(
         UserSite(user_id=user.id, site_id=1, role=USER_SITE_ROLE_DISCOVERER)
     )

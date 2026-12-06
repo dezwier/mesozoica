@@ -5,7 +5,22 @@ from __future__ import annotations
 from fastapi import HTTPException, status
 from sqlmodel import Session, col, select
 
-from app.shared.data_sources import DATA_SOURCE_FIELD
+from app.features.accounts.public import (
+    CelebrationNotificationDescriptor,
+    create_site_celebration_notification,
+    deliver_site_celebration_notification,
+    user_to_profile_response,
+)
+from app.features.progression.public import (
+    award_document_site_as_first_xp,
+    award_document_site_xp,
+    get_skill_xp,
+    level_for_xp,
+)
+from app.features.sites.application.dimension_display import site_is_fully_documented
+from app.features.sites.application.list import get_site_by_id
+from app.features.sites.application.summary import site_row_to_summary
+from app.features.sites.domain.labels import site_display_title
 from app.models.user import User
 from app.models.user_notification import UserNotification, UserNotificationType
 from app.models.user_site import (
@@ -15,22 +30,8 @@ from app.models.user_site import (
 )
 from app.schemas.auth import UserProfileResponse
 from app.schemas.site import SiteExplorationUpdateRequest, SiteSummary
-from app.features.progression.public import (
-    award_document_site_as_first_xp,
-    award_document_site_xp,
-    get_skill_xp,
-    level_for_xp,
-)
-from app.features.accounts.public import (
-    CelebrationNotificationDescriptor,
-    create_site_celebration_notification,
-    deliver_site_celebration_notification,
-    user_to_profile_response,
-)
-from app.features.sites.domain.labels import site_display_title
-from app.features.sites.application.dimension_display import site_is_fully_documented
-from app.features.sites.application.list import get_site_by_id
-from app.features.sites.application.summary import site_row_to_summary
+from app.shared.data_sources import DATA_SOURCE_FIELD
+
 
 def _monotonic(previous: float, reported: float) -> float:
     return previous if reported < previous else reported

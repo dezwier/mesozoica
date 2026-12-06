@@ -7,7 +7,6 @@ from sqlmodel import SQLModel
 
 import app.model_registry  # noqa: F401
 
-
 EXPECTED_TABLES = {
     "lfd_jobs",
     "dinosaur",

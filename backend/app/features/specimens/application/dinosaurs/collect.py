@@ -7,14 +7,6 @@ from datetime import datetime, timezone
 from sqlmodel import Session
 
 from app.core.exceptions import NotFoundError, ValidationError
-from app.models.dinosaur import Dinosaur
-from app.models.dinosaur_type import DinosaurType
-from app.models.user_dinosaur import (
-    DINOSAUR_STATUS_HIDDEN,
-    DINOSAUR_STATUSES,
-    ROLE_TO_STATUS,
-    UserDinosaur,
-)
 from app.features.media.public import (
     bundled_version_meta_dir,
     dinosaur_image_version_for_created_at,
@@ -24,6 +16,14 @@ from app.features.media.public import (
     normalize_version_name,
 )
 from app.features.specimens.application.dinosaurs.list import DinosaurListRow, dinosaur_to_summary
+from app.models.dinosaur import Dinosaur
+from app.models.dinosaur_type import DinosaurType
+from app.models.user_dinosaur import (
+    DINOSAUR_STATUS_HIDDEN,
+    DINOSAUR_STATUSES,
+    ROLE_TO_STATUS,
+    UserDinosaur,
+)
 
 _STATUS_TO_ROLE: dict[str, str] = {
     status: role for role, status in ROLE_TO_STATUS.items()

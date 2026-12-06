@@ -5,17 +5,17 @@ from __future__ import annotations
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
-
-from app.core.security import get_current_user
-from app.features.assistant.application.ask import ask_question
-from app.features.assistant.schemas import AskRequest, AskResponse
-from app.models.user import User
 from mesozoica_ai.common.errors import (
     CitationError,
     ConfigurationError,
     InsufficientEvidenceError,
     StructuredOutputError,
 )
+
+from app.core.security import get_current_user
+from app.features.assistant.application.ask import ask_question
+from app.features.assistant.schemas import AskRequest, AskResponse
+from app.models.user import User
 
 logger = logging.getLogger(__name__)
 

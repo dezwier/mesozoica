@@ -10,17 +10,19 @@ from sqlalchemy import and_, case, or_, update
 from sqlmodel import Session, col, func, select
 
 from app.core.config import settings
-from app.models.dinosaur_type import DinosaurType
 from app.features.ingestion.application.dinosaur_enrichment.prompt import build_enrichment_prompt
 from app.features.ingestion.application.dinosaur_enrichment.validate import validate_llm_enrichment
-from app.features.media.public import DINOSAUR_CURATED_MEDIA_PATH as CURATED_MEDIA_PATH
-from app.features.ingestion.public import dino_name_match_clause
 from app.features.ingestion.application.enrichment_common import (
     EnrichCounters,
     EnrichSummary,
+)
+from app.features.ingestion.application.enrichment_common import (
     enrich_exit_code as shared_enrich_exit_code,
 )
 from app.features.ingestion.infrastructure.llm.client import call_openai_api
+from app.features.ingestion.public import dino_name_match_clause
+from app.features.media.public import DINOSAUR_CURATED_MEDIA_PATH as CURATED_MEDIA_PATH
+from app.models.dinosaur_type import DinosaurType
 
 logger = logging.getLogger("dinosaur_enrich")
 

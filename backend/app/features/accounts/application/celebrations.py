@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+
 from sqlmodel import Session
 
 from app.features.accounts.infrastructure.push import send_site_celebration_push
@@ -10,7 +11,6 @@ from app.features.accounts.models.user_notification import (
     UserNotification,
     UserNotificationType,
 )
-
 
 SITE_CELEBRATION_TYPES = frozenset(
     {

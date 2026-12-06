@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 from sqlalchemy import case
-from sqlmodel import Session, col, func as sqlmodel_func, select
+from sqlmodel import Session, col, select
+from sqlmodel import func as sqlmodel_func
 
+from app.features.media.public import ORIGINAL_VERSION, resolve_site_type_card_image_url
 from app.models.site import Site
 from app.models.site_type import SiteType
 from app.models.user_site import UserSite
 from app.schemas.site import OwnedOccurrenceThumb, SiteTypeSummary
-from app.features.media.public import resolve_site_type_card_image_url
-from app.features.media.public import ORIGINAL_VERSION
 
 # Geological order: oldest → youngest.
 _PERIOD_ORDER = case(

@@ -8,20 +8,21 @@ from datetime import datetime
 from typing import Literal
 
 from sqlalchemy import case, func, or_
-from sqlmodel import Session, col, func as sqlmodel_func, select
+from sqlmodel import Session, col, select
+from sqlmodel import func as sqlmodel_func
 
 from app.core.exceptions import NotFoundError, ValidationError
-from app.models.dinosaur import Dinosaur
-from app.models.dinosaur_type import DinosaurType
-from app.models.fossil import Fossil
-from app.models.user_dinosaur import UserDinosaur, role_to_status
-from app.features.media.public import resolve_dinosaur_card_image_url
 from app.features.media.public import DINOSAUR_CURATED_MEDIA_PATH as CURATED_MEDIA_PATH
+from app.features.media.public import resolve_dinosaur_card_image_url
 from app.features.specimens.application.dinosaurs.size_parse import (
     parse_length_m,
     parse_mass_kg,
     ranges_overlap,
 )
+from app.models.dinosaur import Dinosaur
+from app.models.dinosaur_type import DinosaurType
+from app.models.fossil import Fossil
+from app.models.user_dinosaur import UserDinosaur, role_to_status
 from app.shared.data_sources import DATA_SOURCE_ARCHIVE
 
 SortOption = Literal["name", "random", "fossil_count"]
@@ -578,11 +579,11 @@ def dinosaur_to_summary(
     owned_occurrences: list | None = None,
     image_run_dates: dict[str, datetime] | None = None,
 ):
-    from app.schemas.dinosaur import DinosaurSummary, OwnedOccurrenceThumb
     from app.features.media.public import ORIGINAL_VERSION
     from app.features.specimens.application.dinosaurs.collect import (
         dinosaur_image_run_dates,
     )
+    from app.schemas.dinosaur import DinosaurSummary, OwnedOccurrenceThumb
 
     dino_type = row.dinosaur_type
     type_id = int(dino_type.id)
@@ -651,8 +652,8 @@ def owned_occurrences_for_types(
     image_run_dates: dict[str, datetime] | None = None,
 ) -> dict[int, list]:
     """Owned occurrence thumbs keyed by dinosaur type id for the viewer."""
-    from app.schemas.dinosaur import OwnedOccurrenceThumb
     from app.features.media.public import ORIGINAL_VERSION
+    from app.schemas.dinosaur import OwnedOccurrenceThumb
 
     if viewer_user_id is None or not type_ids:
         return {}

@@ -15,8 +15,9 @@ Revises: c3m4n5o6p7q8
 from typing import Sequence, Union
 
 import sqlalchemy as sa
-from alembic import op
 from lfd_jobs.queue import jobs_table
+
+from alembic import op
 
 revision: str = "d4n5o6p7q8r9"
 down_revision: Union[str, None] = "c3m4n5o6p7q8"

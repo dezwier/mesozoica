@@ -17,6 +17,7 @@ from app.features.game_config.sections.modifiers import (
     coerce_weather_type_modifiers,
 )
 
+
 class FieldSurveyClientConfig(BaseModel):
     model_config = {"frozen": True}
 

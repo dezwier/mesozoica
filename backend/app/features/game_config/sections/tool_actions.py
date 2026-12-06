@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from app.features.game_config.sections.actions import *  # noqa: F403
 from app.features.game_config.sections.modifiers import *  # noqa: F403
 
+
 class ToolActionsConfig(BaseModel):
     model_config = {"frozen": True}
 

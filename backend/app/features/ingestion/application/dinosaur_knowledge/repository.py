@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from mesozoica_ai.common import SqlModelKnowledgeRepository
+
 from app.features.ingestion.models import (
     DinosaurKnowledgeChunk,
     DinosaurKnowledgeDoc,

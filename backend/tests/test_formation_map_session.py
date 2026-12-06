@@ -8,7 +8,6 @@ from sqlmodel import Session, select
 from app.core.exceptions import ValidationError
 from app.core.game_config import get_game_config
 from app.core.security import create_access_token
-from tests.helpers.field_jobs import ensure_jobs
 from app.models.tool import Tool
 from app.models.tool_session import (
     ACTION_KEY_FORMATION_MAP,
@@ -26,6 +25,7 @@ from app.services.tool_action_service.tool_session import (
     start_formation_session,
     start_timed_session,
 )
+from tests.helpers.field_jobs import ensure_jobs
 
 
 def _auth_headers(user: User) -> dict[str, str]:

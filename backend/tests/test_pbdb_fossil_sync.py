@@ -11,12 +11,12 @@ from sqlmodel import Session, select
 from app.models.dinosaur_type import DinosaurType
 from app.models.fossil import Fossil
 from app.services.pbdb_service.sync import (
+    SyncCounters,
+    SyncSummary,
     reset_fossils_insert_time,
     resolve_since,
     sync_exit_code,
     sync_fossils,
-    SyncCounters,
-    SyncSummary,
 )
 
 

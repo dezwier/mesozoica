@@ -7,13 +7,13 @@ from sqlmodel import Session
 
 from app.core.database import get_session
 from app.core.security import get_optional_current_user
-from app.models.user import User
-from app.schemas.site import SiteTypeListResponse
 from app.features.sites.application.site_type_list import (
     list_site_types,
     owned_occurrences_for_site_types,
     site_type_to_summary,
 )
+from app.models.user import User
+from app.schemas.site import SiteTypeListResponse
 
 router = APIRouter(prefix="/site-types", tags=["site-types"])
 

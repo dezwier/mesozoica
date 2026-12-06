@@ -5,13 +5,14 @@ from azure.search.documents import SearchClient
 from azure.search.documents.indexes import SearchIndexClient
 from langchain_openai import OpenAIEmbeddings
 
-from .chunking import RecursiveChunker
 from mesozoica_ai.common.config import AiConfig as KnowledgeConfig
-from .embeddings import Embedder
 from mesozoica_ai.common.errors import ConfigurationError as KnowledgeBaseConfigurationError
+from mesozoica_ai.common.tokens import TokenCounter
+
+from .chunking import RecursiveChunker
+from .embeddings import Embedder
 from .schema import AzureKnowledgeIndex
 from .store import AzureSearchKnowledgeStore
-from mesozoica_ai.common.tokens import TokenCounter
 
 
 def build_chunker(config: KnowledgeConfig) -> RecursiveChunker:

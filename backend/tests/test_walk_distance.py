@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone
 
-from fastapi.testclient import TestClient
 from conftest import register_user
+from fastapi.testclient import TestClient
 from sqlmodel import Session
 
 from app.models.user import User

@@ -58,7 +58,6 @@ def test_effective_site_type_uses_period_match_when_rock_type_missing():
         rock_type=None,
         site_type_id=None,
     )
-    row = SiteRow(site=site, site_type=None)
     types_by_period = {
         "cretaceous": [
             _site_type(

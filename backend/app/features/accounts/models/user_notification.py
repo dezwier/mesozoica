@@ -5,7 +5,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Optional
 
-from sqlalchemy import Column, ForeignKey, Integer, String as SAString
+from sqlalchemy import Column, ForeignKey, Integer
+from sqlalchemy import String as SAString
 from sqlmodel import Field, SQLModel
 
 

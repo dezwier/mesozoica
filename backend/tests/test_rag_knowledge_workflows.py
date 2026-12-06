@@ -1,13 +1,20 @@
-from types import SimpleNamespace
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
+from lfd_jobs import load_jobs
+from mesozoica_ai.common import (
+    Document,
+    EmbeddedChunk,
+    SourceMetadata,
+    acquire_knowledge,
+)
+from mesozoica_ai.evaluate import RetrievalCase, format_checkpoint_status, load_retrieval_cases, prepare_retrieval_cases
+from mesozoica_ai.generate import QuizQuestion
+from mesozoica_ai.index import embed_knowledge, index_knowledge, ingest_knowledge, list_knowledge_rows
 from sqlmodel import select
 
-from lfd_jobs import load_jobs
-
-from app.features.ingestion.runner import CRONS_YAML
 from app.features.ingestion import runner as ingestion_runner
 from app.features.ingestion.application.dinosaur_knowledge.repository import (
     dinosaur_knowledge_repo,
@@ -18,17 +25,8 @@ from app.features.ingestion.models import (
     KNOWLEDGE_STATUS_SUCCEEDED,
     DinosaurKnowledgeSource,
 )
+from app.features.ingestion.runner import CRONS_YAML
 from app.features.specimens.public import DinosaurKnowledgeSubject
-from mesozoica_ai.common import (
-    Document,
-    EmbeddedChunk,
-    SourceMetadata,
-    acquire_knowledge,
-)
-from mesozoica_ai.evaluate import RetrievalCase, load_retrieval_cases, prepare_retrieval_cases
-from mesozoica_ai.evaluate import format_checkpoint_status
-from mesozoica_ai.generate import QuizQuestion
-from mesozoica_ai.index import embed_knowledge, index_knowledge, ingest_knowledge, list_knowledge_rows
 
 # What the indexing job reads from its config (it logs the embedding model and size).
 _CONFIG = SimpleNamespace(embedding_deployment="test-embed", embedding_dimensions=8)

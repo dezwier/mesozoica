@@ -7,13 +7,13 @@ from typing import Any
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.core.game_config import LevelingSkillConfig, get_game_config
-from app.models.user import User
 from app.features.progression.application.xp_table import (
     level_for_xp,
     next_level_xp,
     progress_in_level,
     xp_to_next_level,
 )
+from app.models.user import User
 
 
 def skill_ids() -> tuple[str, ...]:

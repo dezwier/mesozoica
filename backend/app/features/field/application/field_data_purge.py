@@ -8,8 +8,8 @@ from sqlalchemy import delete, func, update
 from sqlalchemy.orm.attributes import flag_modified
 from sqlmodel import Session, col, select
 
-from app.shared.data_sources import DATA_SOURCE_FIELD
 from app.features.field.application.field_jobs import KIND_ENSURE, KIND_SURVEY, LfdJobs
+from app.features.progression.public import empty_skill_xp, sync_career_from_skills, total_skill_xp
 from app.models.fossil import Fossil
 from app.models.site import Site
 from app.models.tool_session import ToolSession
@@ -17,8 +17,7 @@ from app.models.tool_session_event import ToolSessionEvent
 from app.models.user import User
 from app.models.user_fossil import UserFossil
 from app.models.user_site import UserSite
-from app.features.progression.public import sync_career_from_skills
-from app.features.progression.public import empty_skill_xp, total_skill_xp
+from app.shared.data_sources import DATA_SOURCE_FIELD
 
 
 @dataclass(frozen=True)

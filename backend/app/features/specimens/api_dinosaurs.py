@@ -12,16 +12,11 @@ from app.core.security import (
     get_current_user,
     get_optional_current_user,
 )
-from app.models.user import User
-from app.models.user_dinosaur import DINOSAUR_STATUS_HIDDEN
-from app.schemas.dinosaur import (
-    CollectDinosaurRequest,
-    DinosaurArticleResponse,
-    DinosaurImageVersionItem,
-    DinosaurImageVersionListResponse,
-    DinosaurListResponse,
-    DinosaurSummary,
+from app.features.ingestion.public import (
+    prepare_article_for_display,
+    resolve_catalog_group_query,
 )
+from app.features.media.public import ORIGINAL_VERSION
 from app.features.specimens.application.dinosaurs import list_dinosaurs
 from app.features.specimens.application.dinosaurs.collect import (
     collect_dinosaur_for_user,
@@ -37,10 +32,15 @@ from app.features.specimens.application.dinosaurs.list import (
     viewer_status_for_occurrence,
     viewer_statuses_for_types,
 )
-from app.features.media.public import ORIGINAL_VERSION
-from app.features.ingestion.public import (
-    prepare_article_for_display,
-    resolve_catalog_group_query,
+from app.models.user import User
+from app.models.user_dinosaur import DINOSAUR_STATUS_HIDDEN
+from app.schemas.dinosaur import (
+    CollectDinosaurRequest,
+    DinosaurArticleResponse,
+    DinosaurImageVersionItem,
+    DinosaurImageVersionListResponse,
+    DinosaurListResponse,
+    DinosaurSummary,
 )
 
 router = APIRouter(prefix="/dinosaurs", tags=["dinosaurs"])

@@ -7,17 +7,17 @@ import math
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, select
 
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.models.user_site import UserSite
-from app.shared.data_sources import normalize_data_source
-from app.shared.geography.geo_utils import haversine_km
 from app.features.sites.application.list import _row_from_tuple
 from app.features.sites.application.status_join import (
     latest_user_site_join_condition,
     latest_user_site_subquery,
 )
 from app.features.sites.application.summary import SiteRow
+from app.models.site import Site
+from app.models.site_type import SiteType
+from app.models.user_site import UserSite
+from app.shared.data_sources import normalize_data_source
+from app.shared.geography.geo_utils import haversine_km
 
 _LatestUserSite = aliased(UserSite)
 
@@ -107,13 +107,13 @@ def list_discoverable_sites_in_radius(
 
     Includes globally ``hidden`` sites and sites already ``discovered`` by others.
     """
-    from app.shared.data_sources import DATA_SOURCE_FIELD
     from app.models.user_site import (
         SITE_STATUS_DISCOVERED,
         SITE_STATUS_HIDDEN,
         USER_SITE_ROLE_DISCOVERER,
         role_to_status,
     )
+    from app.shared.data_sources import DATA_SOURCE_FIELD
 
     min_lat, max_lat, min_lon, max_lon = _bbox(lat, lon, radius_km)
     max_ts = latest_user_site_subquery()

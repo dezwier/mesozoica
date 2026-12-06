@@ -24,7 +24,7 @@ from mesozoica_ai.common.checkpoints import (
     reset_indexing,
 )
 from mesozoica_ai.common.config import AiConfig
-from mesozoica_ai.common.errors import EmbeddingProviderError, BatchWriteError
+from mesozoica_ai.common.errors import BatchWriteError, EmbeddingProviderError
 from mesozoica_ai.common.knowledge_repo import KnowledgeRepository
 from mesozoica_ai.common.resume import UnitOfWork, run_resumable_item
 from mesozoica_ai.common.store import SessionUnitOfWork
@@ -32,8 +32,10 @@ from mesozoica_ai.index.api import (
     ensure_index,
     pipeline_fingerprint,
     prepare_embeddings,
-    recreate_index as recreate_search_index,
     sync_embedded_chunks,
+)
+from mesozoica_ai.index.api import (
+    recreate_index as recreate_search_index,
 )
 from mesozoica_ai.index.runtime import build_embedder, build_store
 

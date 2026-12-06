@@ -10,8 +10,9 @@ import json
 from typing import Sequence, Union
 
 import sqlalchemy as sa
-from alembic import op
 from sqlmodel import Session, select
+
+from alembic import op
 
 revision: str = "o7p8q9r0s1t2"
 down_revision: Union[str, None] = "n1p2q3r4s5t6"

@@ -7,7 +7,8 @@ from datetime import datetime, timezone
 from sqlmodel import Session, col, select
 
 from app.core.exceptions import NotFoundError, ValidationError
-from app.shared.data_sources import DATA_SOURCE_FIELD
+from app.features.sites.public import load_site_types_by_period
+from app.features.specimens.application.fossils.list import fossil_row_to_summary, get_fossil_by_id
 from app.models.fossil import Fossil
 from app.models.user_fossil import (
     FOSSIL_STATUS_HIDDEN,
@@ -15,8 +16,7 @@ from app.models.user_fossil import (
     ROLE_TO_STATUS,
     UserFossil,
 )
-from app.features.specimens.application.fossils.list import fossil_row_to_summary, get_fossil_by_id
-from app.features.sites.public import load_site_types_by_period
+from app.shared.data_sources import DATA_SOURCE_FIELD
 
 _STATUS_TO_ROLE: dict[str, str] = {
     status: role for role, status in ROLE_TO_STATUS.items()

@@ -8,7 +8,16 @@ from dataclasses import replace
 from sqlmodel import Session, col, select
 
 from app.core.exceptions import NotFoundError, ValidationError
-from app.shared.data_sources import DATA_SOURCE_FIELD
+from app.features.accounts.public import (
+    create_site_celebration_notification,
+    deliver_site_celebration_notification,
+)
+from app.features.field.public import (
+    DiscoverFossilOnboardResult,
+    apply_site_discovery_enrichment,
+    ensure_fossils_on_site_discovery,
+)
+from app.features.sites.public import get_site_by_id, site_display_title
 from app.models.site import (
     HOW_DISCOVERED_AERIAL_RECON,
     HOW_DISCOVERED_VALUES,
@@ -21,20 +30,8 @@ from app.models.user_site import (
     USER_SITE_ROLE_DISCOVERER,
     UserSite,
 )
-from app.features.accounts.public import (
-    create_site_celebration_notification,
-    deliver_site_celebration_notification,
-)
-from app.features.field.public import (
-    apply_site_discovery_enrichment,
-)
-from app.features.field.public import (
-    DiscoverFossilOnboardResult,
-    ensure_fossils_on_site_discovery,
-)
+from app.shared.data_sources import DATA_SOURCE_FIELD
 from app.shared.geography.geo_utils import haversine_km
-from app.features.sites.public import site_display_title
-from app.features.sites.public import get_site_by_id
 
 
 def discover_site_from_aerial(
@@ -132,12 +129,12 @@ def discover_site_from_aerial(
         notification_type=UserNotificationType.SITE_DISCOVERED,
     )
 
-    from app.models.user import User
     from app.features.progression.public import (
         award_discover_site_as_first_xp,
         award_site_discover_xp,
     )
     from app.features.weather.public import period_at
+    from app.models.user import User
 
     user = session.get(User, user_id)
     if user is not None:

@@ -1,20 +1,20 @@
 """Career / skill leveling helpers."""
 
 from app.features.progression.application.award import (
-    award_distance_xp,
     award_discover_site_as_first_xp,
-    award_document_site_as_first_xp,
-    award_fossil_discover_xp,
-    award_site_discover_xp,
-    award_document_site_xp,
-    award_identify_site_xp,
-    award_skill_xp,
     award_disguise_of_site_xp,
+    award_distance_xp,
+    award_document_site_as_first_xp,
+    award_document_site_xp,
+    award_fossil_discover_xp,
+    award_identify_site_xp,
+    award_site_discover_xp,
+    award_skill_xp,
     identification_xp_for_attempt,
     passive_meters,
     sync_career_from_skills,
-    whole_100m,
     whole_10m,
+    whole_100m,
     whole_km,
 )
 from app.features.progression.application.backfill import backfill_all_users, backfill_user_levels

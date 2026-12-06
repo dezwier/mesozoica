@@ -5,7 +5,6 @@ import json
 
 from app.main import app
 
-
 OPENAPI_SHA256 = "69b63c4859b0b159c04e3cebc8fb90ac0764c820b31f1a7ba9d9fd9a69d92c56"
 
 

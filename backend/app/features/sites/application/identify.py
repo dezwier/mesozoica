@@ -10,7 +10,27 @@ from datetime import datetime, timezone
 from sqlmodel import Session, col, select
 
 from app.core.exceptions import NotFoundError, ValidationError
-from app.shared.data_sources import DATA_SOURCE_FIELD
+from app.features.accounts.public import (
+    CelebrationNotificationDescriptor,
+    create_site_celebration_notification,
+    deliver_site_celebration_notification,
+    user_to_profile_response,
+)
+from app.features.progression.public import (
+    award_identify_site_xp,
+    get_skill_xp,
+    level_for_xp,
+)
+from app.features.sites.application.list import get_site_by_id
+from app.features.sites.application.site_type_fallback import (
+    effective_site_type,
+    load_site_types_by_period,
+)
+from app.features.sites.application.summary import (
+    enrich_site_rows_for_viewer,
+    site_row_to_summary,
+)
+from app.features.sites.domain.labels import site_display_title
 from app.models.site import Site
 from app.models.site_type import SiteType
 from app.models.user import User
@@ -22,27 +42,7 @@ from app.models.user_site import (
 )
 from app.schemas.auth import UserProfileResponse
 from app.schemas.site import SiteSummary
-from app.features.progression.public import (
-    award_identify_site_xp,
-    get_skill_xp,
-    level_for_xp,
-)
-from app.features.sites.application.list import get_site_by_id
-from app.features.sites.application.summary import (
-    enrich_site_rows_for_viewer,
-    site_row_to_summary,
-)
-from app.features.sites.application.site_type_fallback import (
-    effective_site_type,
-    load_site_types_by_period,
-)
-from app.features.accounts.public import (
-    CelebrationNotificationDescriptor,
-    create_site_celebration_notification,
-    deliver_site_celebration_notification,
-    user_to_profile_response,
-)
-from app.features.sites.domain.labels import site_display_title
+from app.shared.data_sources import DATA_SOURCE_FIELD
 
 IDENTIFY_STEP_PERIOD = "period"
 IDENTIFY_STEP_ROCK = "rock_type"
@@ -168,9 +168,9 @@ def _seeded_rng(*, user_id: int, site_id: int, salt: str) -> random.Random:
 def _original_rock_image_url(*, period: str, rock_type: str) -> str | None:
     """Original-folder site-type image for period+rock, if present on disk/CDN."""
     from app.features.media.public import (
+        ORIGINAL_VERSION,
         resolve_site_type_card_image_url,
     )
-    from app.features.media.public import ORIGINAL_VERSION
 
     return resolve_site_type_card_image_url(
         period=period,

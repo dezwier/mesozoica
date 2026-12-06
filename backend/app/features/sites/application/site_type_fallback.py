@@ -6,9 +6,9 @@ from collections import defaultdict
 
 from sqlmodel import Session, col, select
 
+from app.features.sites.application.rules import period_for_ages
 from app.models.site import Site
 from app.models.site_type import SiteType
-from app.features.sites.application.rules import period_for_ages
 
 
 def load_site_types_by_period(session: Session) -> dict[str, list[SiteType]]:

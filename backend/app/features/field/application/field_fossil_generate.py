@@ -16,16 +16,16 @@ from app.core.game_config import (
     FossilDepthBucket,
     get_game_config,
 )
-from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
-from app.models.dinosaur_type import DinosaurType
-from app.models.fossil import Fossil
-from app.models.site import Site
-from app.features.media.public import latest_fossil_image_version
 from app.features.ingestion.public import (
     BODY_SUBCATEGORIES,
     TRACE_SUBCATEGORIES,
     UNKNOWN,
 )
+from app.features.media.public import latest_fossil_image_version
+from app.models.dinosaur_type import DinosaurType
+from app.models.fossil import Fossil
+from app.models.site import Site
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
 
 logger = logging.getLogger(__name__)
 

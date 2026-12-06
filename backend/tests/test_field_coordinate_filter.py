@@ -24,7 +24,6 @@ from app.services.field_service.field_coordinate_filter import (
 )
 
 
-
 def clear_coordinate_filter_cache() -> None:
     """Forget the cached polygon filters, so a test can point them at other data."""
     from app.features.field.application import field_coordinate_filter as f

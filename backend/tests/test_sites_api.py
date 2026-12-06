@@ -5,17 +5,17 @@ from decimal import Decimal
 
 from sqlmodel import Session
 
+from app.core.security import create_access_token
 from app.models.dinosaur_type import DinosaurType
 from app.models.fossil import Fossil
 from app.models.site import Site
 from app.models.site_type import SiteType
+from app.models.user import User
 from app.models.user_site import (
     USER_SITE_ROLE_DISCOVERER,
     USER_SITE_ROLE_PROTECTOR,
     UserSite,
 )
-from app.models.user import User
-from app.core.security import create_access_token
 from app.services.weather_service.service import WeatherSnapshot, cell_for
 from app.services.weather_service.solar import period_at
 
@@ -899,7 +899,7 @@ def test_list_sites_bbox_requires_all_params(client, session):
 
 def test_list_sites_filters_by_how_discovered(client, session):
     from app.models.data_source import DATA_SOURCE_FIELD
-    from app.models.site import HOW_DISCOVERED_WALK, HOW_DISCOVERED_AERIAL_RECON
+    from app.models.site import HOW_DISCOVERED_AERIAL_RECON, HOW_DISCOVERED_WALK
 
     site_type = _seed_site_type(session)
     session.add(

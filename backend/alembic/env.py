@@ -16,12 +16,12 @@ except Exception:
 if not (os.getenv("SECRET_KEY") or "").strip():
     os.environ["ENVIRONMENT"] = "development"
 
-from alembic import context
 from sqlmodel import SQLModel
 
+from alembic import context
+from app import model_registry  # noqa: F401
 from app.core.config import settings
 from app.core.database import engine
-from app import model_registry  # noqa: F401
 
 config = context.config
 

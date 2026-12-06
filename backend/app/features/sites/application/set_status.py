@@ -2,13 +2,27 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from dataclasses import replace
+from datetime import datetime, timezone
 
 from sqlmodel import Session, col, select
 
 from app.core.exceptions import NotFoundError, ValidationError
-from app.shared.data_sources import DATA_SOURCE_FIELD
+from app.features.accounts.public import (
+    create_site_celebration_notification,
+    deliver_site_celebration_notification,
+)
+from app.features.field.public import (
+    DiscoverFossilOnboardResult,
+    apply_site_discovery_enrichment,
+    ensure_fossils_on_site_discovery,
+)
+from app.features.sites.application.discover import (
+    _site_label,
+    discover_visibility_distance_m,
+)
+from app.features.sites.application.list import get_site_by_id
+from app.features.sites.application.summary import SiteRow
 from app.models.site import (
     HOW_DISCOVERED_MANUAL,
     HOW_DISCOVERED_WALK,
@@ -24,22 +38,8 @@ from app.models.user_site import (
     USER_SITE_ROLE_DISCOVERER,
     UserSite,
 )
-from app.features.accounts.public import (
-    create_site_celebration_notification,
-    deliver_site_celebration_notification,
-)
-from app.features.sites.application.discover import (
-    _site_label,
-    discover_visibility_distance_m,
-)
-from app.features.field.public import (
-    apply_site_discovery_enrichment,
-    DiscoverFossilOnboardResult,
-    ensure_fossils_on_site_discovery,
-)
+from app.shared.data_sources import DATA_SOURCE_FIELD
 from app.shared.geography.geo_utils import haversine_km
-from app.features.sites.application.list import get_site_by_id
-from app.features.sites.application.summary import SiteRow
 
 _STATUS_TO_ROLE: dict[str, str] = {
     status: role for role, status in ROLE_TO_STATUS.items()
@@ -158,11 +158,11 @@ def set_site_status(
         apply_site_discovery_enrichment(session, site, how_discovered=how)
 
     if is_new_role and role == USER_SITE_ROLE_DISCOVERER:
-        from app.models.user import User
         from app.features.progression.public import (
             award_discover_site_as_first_xp,
             award_site_discover_xp,
         )
+        from app.models.user import User
 
         user = session.get(User, user_id)
         if user is not None:

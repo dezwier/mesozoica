@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from mesozoica_ai.common.batch import DEFAULT_SUBJECT_KIND
 from sqlmodel import col, select
 
 from app.features.assistant.schemas import KnowledgeSubject
@@ -11,7 +12,6 @@ from app.features.ingestion.public import (
     KNOWLEDGE_STATUS_SUCCEEDED,
     DinosaurKnowledgeSource,
 )
-from mesozoica_ai.common.batch import DEFAULT_SUBJECT_KIND
 
 
 def list_indexed_subjects(session: Any) -> list[KnowledgeSubject]:

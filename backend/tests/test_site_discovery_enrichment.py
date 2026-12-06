@@ -15,11 +15,11 @@ from app.models.site import (
     Site,
 )
 from app.models.user import User
-from app.services.site_service.discover import discover_site
 from app.services.field_service.field_coordinate_enrich import (
     CoordinateEnrichment,
     apply_site_discovery_enrichment,
 )
+from app.services.site_service.discover import discover_site
 from app.services.tool_action_service.discover_session import discover_site_from_aerial
 
 
@@ -286,15 +286,16 @@ def test_orphan_how_discovered_does_not_block_first_xp(session: Session, monkeyp
 def test_aerial_discover_sets_aerial_recon(session: Session, monkeypatch):
     from datetime import datetime
 
+    from sqlmodel import col, select
+
     from app.models.tool import Tool
-    from app.models.tool_type import ToolType
     from app.models.tool_session import (
         ACTION_KEY_AERIAL_RECON,
         SESSION_STATUS_ACTIVE,
         ToolSession,
     )
+    from app.models.tool_type import ToolType
     from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
-    from sqlmodel import col, select
 
     site = _field_site(session, site_id=2_000_000_002)
     user = _user(session, username="pilot")
@@ -376,12 +377,12 @@ def test_aerial_discover_sets_aerial_scout(session: Session, monkeypatch):
     from datetime import datetime
 
     from app.models.tool import Tool
-    from app.models.tool_type import ToolType
     from app.models.tool_session import (
         ACTION_KEY_AERIAL_SCOUT,
         SESSION_STATUS_ACTIVE,
         ToolSession,
     )
+    from app.models.tool_type import ToolType
 
     site = _field_site(session, site_id=2_000_000_012)
     user = _user(session, username="drone_pilot")
@@ -453,12 +454,12 @@ def test_site_summary_includes_viewer_discovery(session: Session):
     from datetime import datetime, timezone
 
     from app.models.tool import Tool
-    from app.models.tool_type import ToolType
     from app.models.tool_session import (
         ACTION_KEY_AERIAL_RECON,
         SESSION_STATUS_COMPLETED,
         ToolSession,
     )
+    from app.models.tool_type import ToolType
     from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
     from app.services.site_service.list import get_site_by_id
     from app.services.site_service.summary import site_row_to_summary

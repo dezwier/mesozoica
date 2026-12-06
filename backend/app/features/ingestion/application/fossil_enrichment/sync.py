@@ -10,14 +10,11 @@ from sqlalchemy import case, update
 from sqlmodel import Session, col, func, select
 
 from app.core.config import settings
-from app.models.dinosaur_type import DinosaurType
-from app.shared.data_sources import DATA_SOURCE_ARCHIVE
-from app.models.fossil import Fossil
-from app.features.media.public import DINOSAUR_CURATED_MEDIA_PATH as CURATED_MEDIA_PATH
-from app.features.ingestion.public import dino_name_match_clause
 from app.features.ingestion.application.enrichment_common import (
     EnrichCounters,
     EnrichSummary,
+)
+from app.features.ingestion.application.enrichment_common import (
     enrich_exit_code as shared_enrich_exit_code,
 )
 from app.features.ingestion.application.fossil_enrichment.impute import impute_llm_fields
@@ -25,6 +22,11 @@ from app.features.ingestion.application.fossil_enrichment.pbdb_hints import appl
 from app.features.ingestion.application.fossil_enrichment.prompt import build_enrichment_prompt
 from app.features.ingestion.application.fossil_enrichment.validate import validate_llm_enrichment
 from app.features.ingestion.infrastructure.llm.client import call_openai_api
+from app.features.ingestion.public import dino_name_match_clause
+from app.features.media.public import DINOSAUR_CURATED_MEDIA_PATH as CURATED_MEDIA_PATH
+from app.models.dinosaur_type import DinosaurType
+from app.models.fossil import Fossil
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE
 
 logger = logging.getLogger("fossil_enrich")
 

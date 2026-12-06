@@ -4,7 +4,6 @@ import ast
 import importlib
 from pathlib import Path
 
-
 PACKAGE = Path(__file__).parents[1] / "src" / "mesozoica_ai"
 PACKAGES = {"common", "sources", "index", "generate", "evaluate"}
 

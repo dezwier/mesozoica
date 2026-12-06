@@ -12,22 +12,21 @@ from shapely.geometry import box
 from sqlmodel import Session, col, select
 
 from app.models.data_source import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
-from tests.helpers.field_jobs import ensure_jobs
 from app.models.site import Site
 from app.models.site_type import SiteType
+from app.models.user import User
 from app.models.user_site import (
     SITE_STATUS_HIDDEN,
     USER_SITE_ROLE_EXHAUSTER,
     UserSite,
 )
-from app.models.user import User
 from app.services.field_service.field_coordinate_filter import CoordinateSampler, LandPolygonFilter
+from app.services.field_service.field_ensure_queue import cell_key
 from app.services.field_service.field_generate import (
     FIELD_SITE_ID_START,
     FieldSiteLazyConfig,
     ensure_field_sites_nearby,
 )
-from app.services.field_service.field_ensure_queue import cell_key
 from app.services.site_common.survey_grid import (
     cell_indices,
     footprint_for_center,
@@ -35,6 +34,7 @@ from app.services.site_common.survey_grid import (
     meters_to_latlon,
     snap_to_cell_center,
 )
+from tests.helpers.field_jobs import ensure_jobs
 
 
 def _archive_site(

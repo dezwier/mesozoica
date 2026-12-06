@@ -5,6 +5,7 @@ from datetime import timedelta
 
 from sqlmodel import Session
 
+from app.features.field.application import ensure_worker as worker
 from app.features.field.application.field_jobs import KIND_ENSURE, KIND_SURVEY, queue
 from app.features.field.application.field_survey_queue import (
     STATUS_DONE,
@@ -14,7 +15,6 @@ from app.features.field.application.field_survey_queue import (
 )
 from app.models.site import Site
 from app.shared.data_sources import DATA_SOURCE_FIELD
-from app.features.field.application import ensure_worker as worker
 from tests.helpers.field_jobs import survey_jobs
 
 

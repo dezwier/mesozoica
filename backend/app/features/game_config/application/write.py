@@ -14,13 +14,13 @@ from app.core.game_config import (
     build_game_config,
     canonical_checksum,
 )
-from app.models.game_config_release import RELEASE_ROW_ID, GameConfigRelease
-from app.models.game_config_revision import GameConfigRevision
 from app.features.game_config.application.locked_paths import (
     GameConfigLocked,
     assert_locked_paths_unchanged,
 )
 from app.features.game_config.application.read import StoredConfig, read_active_config
+from app.models.game_config_release import RELEASE_ROW_ID, GameConfigRelease
+from app.models.game_config_revision import GameConfigRevision
 
 logger = logging.getLogger(__name__)
 

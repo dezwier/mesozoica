@@ -8,11 +8,6 @@ from dataclasses import dataclass, field
 
 from sqlmodel import Session, col, select
 
-from app.models.dinosaur_type import DinosaurType
-from app.shared.data_sources import DATA_SOURCE_ARCHIVE
-from app.models.fossil import Fossil
-from app.models.site import Site
-from app.models.site_type import SiteType
 from app.features.ingestion.public import dino_name_match_clause
 from app.features.sites.application.rules import period_for_ages
 from app.features.sites.application.site_type_fallback import (
@@ -20,6 +15,11 @@ from app.features.sites.application.site_type_fallback import (
     period_to_type_ids,
     pick_site_type_id_for_period,
 )
+from app.models.dinosaur_type import DinosaurType
+from app.models.fossil import Fossil
+from app.models.site import Site
+from app.models.site_type import SiteType
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE
 
 logger = logging.getLogger("site_type_sync")
 

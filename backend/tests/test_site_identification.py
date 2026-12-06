@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from fastapi.testclient import TestClient
 from conftest import register_user
+from fastapi.testclient import TestClient
 from sqlmodel import Session, col, select
 
 from app.models.data_source import DATA_SOURCE_FIELD
@@ -31,8 +31,8 @@ from app.services.site_service.identify import (
     submit_identify_guess,
 )
 from app.services.site_service.list import get_site_by_id
-from app.services.site_service.summary import site_row_to_summary
 from app.services.site_service.site_type_fallback import load_site_types_by_period
+from app.services.site_service.summary import site_row_to_summary
 
 
 def _make_user(session: Session, **kwargs) -> User:

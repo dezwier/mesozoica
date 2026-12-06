@@ -2,21 +2,20 @@ from types import SimpleNamespace
 
 import pytest
 from langchain_core.runnables import RunnableLambda
-from pydantic import BaseModel
-
 from mesozoica_ai.common.config import AiConfig as RagConfig
 from mesozoica_ai.common.errors import CitationError
-from mesozoica_ai.generate import prompt_rag
-from mesozoica_ai.generate import prompt as rag_prompt
+from mesozoica_ai.common.models import CitedOutput, Evidence
+from mesozoica_ai.common.tokens import TokenCounter
 from mesozoica_ai.evaluate import (
     RetrievalCase,
     compare_to_baseline,
     evaluate_retrieval,
 )
 from mesozoica_ai.evaluate.foundry import FoundryRagEvaluator, RagEvaluationRecord
-from mesozoica_ai.common.models import CitedOutput, Evidence
+from mesozoica_ai.generate import prompt as rag_prompt
+from mesozoica_ai.generate import prompt_rag
 from mesozoica_ai.generate.prompt import _coerce_citations, _pack_evidence
-from mesozoica_ai.common.tokens import TokenCounter
+from pydantic import BaseModel
 
 
 class CharacterEncoding:
@@ -84,7 +83,9 @@ class UncitedQuiz(BaseModel):
 
 
 class FakeChat:
-    def __init__(self, output): self.output = output; self.kwargs = None
+    def __init__(self, output):
+        self.output = output
+        self.kwargs = None
     def with_structured_output(self, output_model, **kwargs):
         self.kwargs = kwargs
         return RunnableLambda(lambda prompt: {
@@ -159,7 +160,9 @@ class FakeRuns:
 
 class FakeEvals:
     def __init__(self): self.runs = FakeRuns()
-    def create(self, **kwargs): self.create_kwargs = kwargs; return SimpleNamespace(id="eval-1")
+    def create(self, **kwargs):
+        self.create_kwargs = kwargs
+        return SimpleNamespace(id="eval-1")
 
 
 def test_foundry_adapter_maps_current_rag_evaluators_without_live_calls():

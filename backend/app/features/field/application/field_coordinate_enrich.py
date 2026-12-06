@@ -6,11 +6,11 @@ from dataclasses import dataclass
 
 from sqlmodel import Session
 
+from app.features.sites.public import lookup_country_state
 from app.models.site import (
     HOW_DISCOVERED_VALUES,
     Site,
 )
-from app.features.sites.public import lookup_country_state
 
 
 @dataclass(frozen=True)

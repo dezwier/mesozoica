@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from app.models.fossil import Fossil
 from app.features.ingestion.application.fossil_enrichment.validate import (
     TRACE_SUBCATEGORIES,
     UNKNOWN,
     FossilEnrichmentOutput,
     validate_llm_enrichment,
 )
+from app.models.fossil import Fossil
 
 _TRACE_EVIDENCE_FIELDS: tuple[str, ...] = (
     "feed_pred_traces",

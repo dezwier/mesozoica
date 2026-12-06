@@ -6,7 +6,6 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.models.site_type import SiteType
 from app.features.media.application.curated_images.common import (
     ALLOWED_IMAGE_EXTENSIONS,
     DEFAULT_PRODUCTION_BASE_URL,
@@ -15,11 +14,13 @@ from app.features.media.application.curated_images.common import (
     needs_curated_image_resync,
     normalize_public_base_url,
     remote_curated_image_exists,
-    resolve_local_source_dir_for_sync as _resolve_local_source_dir,
     resolve_public_base_url_for_sync,
     scan_local_image_files,
     upload_curated_image_to_railway,
     version_from_curated_url,
+)
+from app.features.media.application.curated_images.common import (
+    resolve_local_source_dir_for_sync as _resolve_local_source_dir,
 )
 from app.features.media.application.curated_images.versions import (
     VersionedImageFile,
@@ -29,6 +30,7 @@ from app.features.media.application.curated_images.versions import (
     scan_versioned_image_files,
 )
 from app.features.media.infrastructure.image_generation.prompting import site_type_image_prompt_template
+from app.models.site_type import SiteType
 
 CURATED_MEDIA_PATH = "/media/site-types/"
 

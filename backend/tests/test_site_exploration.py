@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from fastapi.testclient import TestClient
 from conftest import register_user
+from fastapi.testclient import TestClient
 from sqlmodel import Session, col, select
 
 from app.models.data_source import DATA_SOURCE_FIELD
@@ -21,9 +21,9 @@ from app.schemas.site import SiteExplorationEntry, SiteExplorationUpdateRequest
 from app.services.level_service import get_skill_xp
 from app.services.site_exploration_service import apply_site_exploration_update
 from app.services.site_service.dimension_display import (
+    SiteDimensionKey,
     apply_documentation_progress,
     build_site_dimension_bands,
-    SiteDimensionKey,
 )
 from app.services.site_service.summary import SiteRow, site_row_to_summary
 

@@ -10,7 +10,6 @@ from datetime import datetime, timezone
 from sqlmodel import Session, select
 
 from app.core.config import settings
-from app.models.dinosaur_type import DinosaurType
 from app.features.ingestion.catalog_sources import group_rank, select_catalog_groups
 from app.features.ingestion.infrastructure.wikipedia.category import (
     CategoryMember,
@@ -23,6 +22,7 @@ from app.features.ingestion.infrastructure.wikipedia.content_hash import (
 )
 from app.features.ingestion.infrastructure.wikipedia.metadata import fetch_page_metadata
 from app.features.ingestion.infrastructure.wikipedia.parser import parse_article_html
+from app.models.dinosaur_type import DinosaurType
 
 logger = logging.getLogger("wikipedia_sync")
 

@@ -2,7 +2,6 @@
 
 from app.features.tools.application.actions.tool_session.aerial import (
     cancel_session,
-    cancel_session as cancel_aerial_session,
     flight_duration_s,
     flight_ends_at,
     flight_started_at,
@@ -13,6 +12,9 @@ from app.features.tools.application.actions.tool_session.aerial import (
     promote_pending_sessions,
     session_route_dicts,
     start_aerial_session,
+)
+from app.features.tools.application.actions.tool_session.aerial import (
+    cancel_session as cancel_aerial_session,
 )
 from app.features.tools.application.actions.tool_session.budget import (
     allocate_remaining_for_start,

@@ -9,7 +9,6 @@ from typing import Any
 from urllib.parse import quote
 
 from bs4 import BeautifulSoup, NavigableString, Tag
-
 from mesozoica_ai.common.errors import SourceFetchError
 from mesozoica_ai.common.models import Document
 from mesozoica_ai.sources.helpers import with_metadata

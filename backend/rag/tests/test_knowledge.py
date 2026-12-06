@@ -1,8 +1,7 @@
-from types import SimpleNamespace
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
 import pytest
-
 from mesozoica_ai.common import (
     begin_embedding,
     begin_indexing,
@@ -21,6 +20,17 @@ from mesozoica_ai.common.errors import (
     IndexCompatibilityError,
     InsufficientEvidenceError,
 )
+from mesozoica_ai.common.models import (
+    ChunkState,
+    EmbeddedChunk,
+    EvidencePolicy,
+    KnowledgeDocument,
+    RetrievalMode,
+    RetrievalRequest,
+    RetrievedChunk,
+)
+from mesozoica_ai.common.tokens import TokenCounter, TokenizerError, load_encoding
+from mesozoica_ai.index import api as knowledge_api
 from mesozoica_ai.index import (
     chunk_documents,
     embed_chunks,
@@ -34,7 +44,6 @@ from mesozoica_ai.index import (
     sync_documents,
     sync_embedded_chunks,
 )
-from mesozoica_ai.index import api as knowledge_api
 from mesozoica_ai.index.chunking import RecursiveChunker
 from mesozoica_ai.index.embeddings import Embedder
 from mesozoica_ai.index.schema import AzureKnowledgeIndex
@@ -43,16 +52,6 @@ from mesozoica_ai.index.store import (
     _payload_batches,
     build_filter,
 )
-from mesozoica_ai.common.models import (
-    ChunkState,
-    EmbeddedChunk,
-    EvidencePolicy,
-    KnowledgeDocument,
-    RetrievalMode,
-    RetrievalRequest,
-    RetrievedChunk,
-)
-from mesozoica_ai.common.tokens import TokenCounter, TokenizerError, load_encoding
 
 
 class CharacterEncoding:
@@ -462,7 +461,9 @@ def test_payload_batching_respects_estimated_bytes_as_well_as_count():
 )
 def test_azure_store_executes_each_mode_without_fallback(mode, uses_text, uses_vector):
     class Client:
-        def search(self, **kwargs): self.kwargs = kwargs; return []
+        def search(self, **kwargs):
+            self.kwargs = kwargs
+            return []
 
     client = Client()
     store = AzureSearchKnowledgeStore(query_client=client, write_client=None)

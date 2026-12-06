@@ -1,19 +1,18 @@
-import httpx
-import pytest
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
-from mesozoica_ai.common.errors import RateLimitedError, SourceFetchError
+import httpx
+import pytest
 from mesozoica_ai.common import (
     acquisition_needed,
     begin_acquisition,
     complete_acquisition,
     fail_acquisition,
 )
+from mesozoica_ai.common.errors import RateLimitedError, SourceFetchError
+from mesozoica_ai.sources.http import RetryingJsonClient, _retry_after_seconds
 from mesozoica_ai.sources.openalex import _retrieve as retrieve_openalex_with_client
 from mesozoica_ai.sources.openalex import _retrieve_documents as retrieve_openalex_documents
-from mesozoica_ai.sources.http import RetryingJsonClient
-from mesozoica_ai.sources.http import _retry_after_seconds
 
 
 class StubJsonClient:

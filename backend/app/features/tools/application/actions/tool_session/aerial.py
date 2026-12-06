@@ -10,7 +10,37 @@ from typing import Any
 from sqlmodel import Session, col, select
 
 from app.core.exceptions import NotFoundError, ValidationError
-from app.shared.data_sources import DATA_SOURCE_FIELD
+from app.features.field.public import (
+    STATUS_PENDING,
+    STATUS_RUNNING,
+    FieldSiteLazyConfig,
+    enqueue_field_site_ensure,
+    get_field_ensure_job,
+)
+from app.features.tools.application.actions.aerial_action_keys import (
+    config_for_action_key,
+    is_aerial_action_key,
+    kind_for_action_key,
+    kind_for_tool_name,
+)
+from app.features.tools.application.actions.discover_session import discover_site_from_aerial
+from app.features.tools.application.actions.route_geometry import (
+    RoutePoint,
+    cells_along_route,
+    point_to_route_distance_km,
+    prefix_up_to_fraction,
+    route_length_km,
+)
+from app.features.tools.application.actions.tool_session.budget import (
+    _parse_iso,
+    allocate_remaining_for_start,
+    remaining_minutes_for_route,
+)
+from app.features.tools.application.actions.tool_session.lifecycle import (
+    close_session,
+    ensure_exclusive_tool_session,
+)
+from app.features.tools.application.catalog.collect import resolve_owned_tool_selection
 from app.models.site import Site
 from app.models.tool_session import (
     AERIAL_ACTION_KEYS,
@@ -36,38 +66,8 @@ from app.models.tool_session_event import (
 from app.models.tool_type import ToolType
 from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
 from app.models.user_tool import USER_TOOL_ACTION_DEPLOYED, UserTool
-from app.features.field.public import (
-    get_field_ensure_job,
-    STATUS_PENDING,
-    STATUS_RUNNING,
-    enqueue_field_site_ensure,
-)
-from app.features.field.public import FieldSiteLazyConfig
+from app.shared.data_sources import DATA_SOURCE_FIELD
 from app.shared.geography.geo_utils import haversine_km
-from app.features.tools.application.actions.aerial_action_keys import (
-    config_for_action_key,
-    is_aerial_action_key,
-    kind_for_action_key,
-    kind_for_tool_name,
-)
-from app.features.tools.application.actions.discover_session import discover_site_from_aerial
-from app.features.tools.application.actions.route_geometry import (
-    RoutePoint,
-    cells_along_route,
-    point_to_route_distance_km,
-    prefix_up_to_fraction,
-    route_length_km,
-)
-from app.features.tools.application.actions.tool_session.budget import (
-    allocate_remaining_for_start,
-    remaining_minutes_for_route,
-    _parse_iso,
-)
-from app.features.tools.application.actions.tool_session.lifecycle import (
-    close_session,
-    ensure_exclusive_tool_session,
-)
-from app.features.tools.application.catalog.collect import resolve_owned_tool_selection
 
 logger = logging.getLogger("tool_session.aerial")
 

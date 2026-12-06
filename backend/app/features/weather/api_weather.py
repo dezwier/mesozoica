@@ -7,6 +7,8 @@ from sqlmodel import Session
 
 from app.core.database import get_session
 from app.core.security import get_current_user
+from app.features.weather.infrastructure.persist import weather_series
+from app.features.weather.infrastructure.service import cell_for, get_weather
 from app.models.user import User
 from app.schemas.weather import (
     WeatherCellInfo,
@@ -14,8 +16,6 @@ from app.schemas.weather import (
     WeatherHourPoint,
     WeatherStatusResponse,
 )
-from app.features.weather.infrastructure.persist import weather_series
-from app.features.weather.infrastructure.service import cell_for, get_weather
 
 router = APIRouter(prefix="/weather", tags=["weather"])
 

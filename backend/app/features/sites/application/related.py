@@ -7,7 +7,6 @@ import hashlib
 from sqlmodel import Session, col, select
 
 from app.core.exceptions import NotFoundError
-from app.shared.data_sources import DATA_SOURCE_FIELD
 from app.models.dinosaur_type import DinosaurType
 from app.models.fossil import Fossil
 from app.models.site import Site
@@ -19,7 +18,8 @@ from app.models.user_fossil import (
     role_to_status,
 )
 from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
-from app.schemas.site import SiteDinosaurThumb, SiteDinoFossilGroup, SiteFossilThumb
+from app.schemas.site import SiteDinoFossilGroup, SiteDinosaurThumb, SiteFossilThumb
+from app.shared.data_sources import DATA_SOURCE_FIELD
 
 
 def _ensure_site_exists(session: Session, site_id: int) -> Site:

@@ -9,16 +9,17 @@ from datetime import datetime
 from typing import Literal
 
 from sqlalchemy import func, or_
-from sqlmodel import Session, col, func as sqlmodel_func, select
+from sqlmodel import Session, col, select
+from sqlmodel import func as sqlmodel_func
 
 from app.core.exceptions import NotFoundError, ValidationError
+from app.features.media.public import TOOL_CURATED_MEDIA_PATH as CURATED_MEDIA_PATH
+from app.features.media.public import resolve_tool_card_image_url
+from app.features.tools.application.catalog.collect import ownership_levels_for_tool_types
+from app.features.tools.application.catalog.params import base_params_for_tool_type, effective_params_for_instance
 from app.models.tool import Tool
 from app.models.tool_type import ToolType
 from app.models.user_tool import USER_TOOL_ACTION_OWNED, UserTool
-from app.features.media.public import resolve_tool_card_image_url
-from app.features.media.public import TOOL_CURATED_MEDIA_PATH as CURATED_MEDIA_PATH
-from app.features.tools.application.catalog.collect import ownership_levels_for_tool_types
-from app.features.tools.application.catalog.params import base_params_for_tool_type, effective_params_for_instance
 
 SortOption = Literal["name", "random", "category", "spawn_date"]
 ListMode = Literal["inventory", "catalog"]
@@ -436,13 +437,15 @@ def tool_to_summary(
     session: Session | None = None,
 ):
     """Build ToolSummary with optional ownership level (imported lazily to avoid cycles)."""
-    from app.models.tool import Tool
-    from app.schemas.tool import OwnedOccurrenceThumb, ToolSummary
     from app.features.media.public import ORIGINAL_VERSION, run_date_for_version
     from app.features.tools.application.actions.tool_session.budget import (
         remaining_duration_s as compute_remaining,
+    )
+    from app.features.tools.application.actions.tool_session.budget import (
         total_duration_s_for_instance,
     )
+    from app.models.tool import Tool
+    from app.schemas.tool import OwnedOccurrenceThumb, ToolSummary
 
     thumbs: list[OwnedOccurrenceThumb] = []
     if owned_occurrences:
@@ -498,8 +501,8 @@ def owned_occurrences_for_tool_types(
     viewer_user_id: int | None,
 ) -> dict[int, list]:
     """Owned occurrence thumbs keyed by tool type id for the viewer."""
-    from app.schemas.tool import OwnedOccurrenceThumb
     from app.features.media.public import ORIGINAL_VERSION, run_date_for_version
+    from app.schemas.tool import OwnedOccurrenceThumb
 
     if viewer_user_id is None or not type_ids:
         return {}

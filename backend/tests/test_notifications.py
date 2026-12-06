@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from fastapi.testclient import TestClient
 from conftest import register_user
+from fastapi.testclient import TestClient
 
 from app.features.accounts.infrastructure import push
 

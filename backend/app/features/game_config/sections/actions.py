@@ -5,12 +5,13 @@ from __future__ import annotations
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.features.game_config.sections.modifiers import (
+    VALID_WEATHER_TIMES,
     ModifiesMainParams,
     ParamModifier,
-    VALID_WEATHER_TIMES,
     WeatherTimePeriod,
     _clamp_unit_interval,
 )
+
 
 class AerialActionConfig(BaseModel):
     model_config = {"frozen": True}

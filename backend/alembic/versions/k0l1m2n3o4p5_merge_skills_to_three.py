@@ -12,8 +12,8 @@ import json
 from typing import Sequence, Union
 
 import sqlalchemy as sa
-from alembic import op
 
+from alembic import op
 from app.services.level_service.skill_merge import (
     merge_skill_breakdown,
     merge_skill_xp,

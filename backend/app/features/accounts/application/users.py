@@ -2,18 +2,17 @@
 
 from __future__ import annotations
 
+from lfd_account import delete_user as delete_firebase_user
 from sqlalchemy import delete, func
 from sqlalchemy.orm.attributes import flag_modified
 from sqlmodel import Session, col, select
-from lfd_account import delete_user as delete_firebase_user
 
+from app.features.progression.public import empty_skill_xp, sync_career_from_skills
 from app.models.user import User
 from app.models.user_dinosaur import UserDinosaur
 from app.models.user_fossil import UserFossil
 from app.models.user_site import UserSite
 from app.schemas.auth import UserListEntry, UserProfileResponse, UserResponse
-from app.features.progression.public import sync_career_from_skills
-from app.features.progression.public import empty_skill_xp
 
 
 def collection_counts(session: Session, user_id: int) -> dict[str, int]:
@@ -41,8 +40,8 @@ def collection_counts(session: Session, user_id: int) -> dict[str, int]:
 
 
 def user_to_response(user: User) -> UserResponse:
-    from app.schemas.auth import CareerState, SkillState
     from app.features.progression.public import all_skill_states, career_state
+    from app.schemas.auth import CareerState, SkillState
 
     display = user.display_name or user.full_name or user.username
     career = career_state(user)
@@ -140,11 +139,10 @@ def delete_user_account(session: Session, user: User) -> None:
 
     Firebase goes first (SPEC.md): if it fails, nothing is deleted and the user can retry.
     """
-    from app.features.accounts.infrastructure.push import device_tokens
     from app.features.accounts.application.notification_enrichment import inbox
     from app.features.accounts.application.relationships import relationships
-
     from app.features.accounts.application.user_images import delete_user_image_file
+    from app.features.accounts.infrastructure.push import device_tokens
 
     delete_firebase_user(user.firebase_uid)
     from app.core.llm import get_llm

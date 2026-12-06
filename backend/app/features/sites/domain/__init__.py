@@ -5,9 +5,9 @@
 ``app.features.sites.domain.discovery_params`` directly.
 """
 
+from app.features.sites.domain.labels import site_display_title
 from app.shared.geography.constants import FIELD_SITE_ID_START
 from app.shared.geography.geo_utils import haversine_km
-from app.features.sites.domain.labels import site_display_title
 
 __all__ = [
     "FIELD_SITE_ID_START",

@@ -11,15 +11,6 @@ import httpx
 from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, delete, select
 
-from app.shared.data_sources import DATA_SOURCE_FIELD
-from app.models.site import Site
-from app.models.user_site import (
-    SITE_STATUS_EXHAUSTED,
-    SITE_STATUS_HIDDEN,
-    UserSite,
-    role_to_status,
-)
-from app.models.weather import Weather
 from app.features.sites.public import (
     latest_user_site_join_condition,
     latest_user_site_subquery,
@@ -29,6 +20,15 @@ from app.features.weather.infrastructure.service import (
     cell_for,
     weather_type_from_wmo,
 )
+from app.models.site import Site
+from app.models.user_site import (
+    SITE_STATUS_EXHAUSTED,
+    SITE_STATUS_HIDDEN,
+    UserSite,
+    role_to_status,
+)
+from app.models.weather import Weather
+from app.shared.data_sources import DATA_SOURCE_FIELD
 
 logger = logging.getLogger(__name__)
 

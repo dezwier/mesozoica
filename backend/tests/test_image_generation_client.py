@@ -3,11 +3,12 @@
 import io
 from unittest.mock import patch
 
+from lfd_llm import LLMError, LLMUnavailable, Result, Usage
+from PIL import Image
+
 from app.features.media.infrastructure.image_generation.runner import (
     generate_with_retries,
 )
-from lfd_llm import LLMError, LLMUnavailable, Result, Usage
-from PIL import Image
 
 _RUNNER = "app.features.media.infrastructure.image_generation.runner"
 

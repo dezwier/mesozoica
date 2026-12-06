@@ -13,14 +13,14 @@ import httpx
 from sqlalchemy import case, update
 from sqlmodel import Session, col, func, select
 
-from app.models.dinosaur_type import DinosaurType
-from app.shared.data_sources import DATA_SOURCE_ARCHIVE
-from app.models.fossil import Fossil
-from app.features.media.public import latest_fossil_image_version
-from app.features.media.public import DINOSAUR_CURATED_MEDIA_PATH as CURATED_MEDIA_PATH
-from app.features.ingestion.public import dino_name_match_clause
 from app.features.ingestion.infrastructure.pbdb.client import PbdbClient
 from app.features.ingestion.infrastructure.wikipedia.category import is_wikipedia_list_title
+from app.features.ingestion.public import dino_name_match_clause
+from app.features.media.public import DINOSAUR_CURATED_MEDIA_PATH as CURATED_MEDIA_PATH
+from app.features.media.public import latest_fossil_image_version
+from app.models.dinosaur_type import DinosaurType
+from app.models.fossil import Fossil
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE
 
 logger = logging.getLogger("fossil_pbdb_sync")
 
@@ -69,7 +69,6 @@ def _parse_decimal(raw: Any, *, precision: int, scale: int) -> Decimal | None:
     except (InvalidOperation, ValueError, TypeError):
         return None
     quant = Decimal(10) ** -scale
-    max_digits = precision - scale
     try:
         return value.quantize(quant)
     except InvalidOperation:

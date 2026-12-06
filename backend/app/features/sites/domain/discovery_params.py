@@ -7,17 +7,17 @@ from dataclasses import dataclass
 from sqlmodel import Session
 
 from app.core.game_config import get_game_config
-from app.models.site import Site
-from app.models.tool_session import GLOBAL_BUFF_ACTION_KEYS, GUIDANCE_ACTION_KEYS
 from app.features.progression.public import (
+    get_skill_xp,
+    level_for_xp,
     resolve_site_discovery_main_params,
     tool_mods_from_session_params,
 )
-from app.features.progression.public import get_skill_xp
-from app.features.progression.public import level_for_xp
-from app.shared.geography.geo_utils import haversine_km
 from app.features.sites.application.nearby import list_discoverable_sites_in_radius
 from app.features.weather.public import period_at
+from app.models.site import Site
+from app.models.tool_session import GLOBAL_BUFF_ACTION_KEYS, GUIDANCE_ACTION_KEYS
+from app.shared.geography.geo_utils import haversine_km
 
 
 @dataclass(frozen=True)
@@ -87,11 +87,9 @@ def resolve_site_discovery_params(
     """
     # Lazy import: tool_session → site nearby → discover → this module.
     from app.features.tools.public import (
-        get_active_timed_session,
-    )
-    from app.features.tools.public import (
         auto_stop_buff_if_period_left,
         buff_mods_allowed_for_period,
+        get_active_timed_session,
     )
 
     skill_level = _skill_level_for_user(session, user_id)

@@ -41,6 +41,8 @@ for _noisy in (
 
 logger = logging.getLogger("embed")
 
+from mesozoica_ai.common import JobSummary, log_knowledge_counts
+from mesozoica_ai.index import embed_knowledge
 from sqlmodel import Session
 
 from app.core.database import engine
@@ -48,8 +50,6 @@ from app.features.ingestion.application.dinosaur_knowledge.repository import (
     dinosaur_knowledge_repo,
 )
 from app.features.ingestion.public import parse_dino_names
-from mesozoica_ai.common import JobSummary, log_knowledge_counts
-from mesozoica_ai.index import embed_knowledge
 
 
 def run(

@@ -5,9 +5,9 @@ from __future__ import annotations
 from sqlmodel import Session, col, select
 
 from app.core.exceptions import NotFoundError
-from app.shared.data_sources import DATA_SOURCE_FIELD
 from app.models.fossil import Fossil
 from app.models.user_fossil import UserFossil
+from app.shared.data_sources import DATA_SOURCE_FIELD
 
 
 def discard_fossil_for_user(

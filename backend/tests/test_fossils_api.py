@@ -450,6 +450,7 @@ def test_get_fossil_not_found(client):
 
 def test_list_fossils_filter_by_dinosaur_id(client, session):
     tyrannosaurus = _seed_tyrannosaurus(session)
+    _seed_hell_creek_site(session, _seed_site_type(session))
     hell_creek = _seed_hell_creek_fossil(session, tyrannosaurus)
 
     brachiosaurus = DinosaurType(

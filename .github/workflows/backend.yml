@@ -1,28 +1,19 @@
-# Backend tests (SQLite, see tests/conftest.py), RAG package tests, and the architecture check.
+# Calls the shared backend CI (learnfromdata shared/ci/SPEC.md).
 name: Backend
 
 on:
   push:
     branches: [main]
     paths: ["backend/**", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["backend/**", ".github/workflows/backend.yml"]
   workflow_dispatch:
 
-concurrency:
-  group: backend-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-          cache: pip
-          cache-dependency-path: backend/requirements*.txt
-      - run: pip install -r backend/requirements.txt -r backend/requirements-dev.txt && pip install -e 'backend/rag[test]'
-      - run: python3 backend/scripts/check_architecture.py
-      - working-directory: backend
-        run: python -m pytest -q tests/ rag/tests/
+  backend:
+    uses: dezwier/learnfromdata/.github/workflows/app-backend.yml@main
+    with:
+      directory: backend
+      install: pip install -q -r requirements.txt -r requirements-dev.txt -e 'rag[test]'
+      checks: python scripts/check_architecture.py
+      pytest-args: tests/ rag/tests/

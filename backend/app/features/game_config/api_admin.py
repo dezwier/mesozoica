@@ -17,17 +17,6 @@ from app.core.database import get_session
 from app.core.game_config import DOCUMENT_IDS
 from app.core.game_config_docs import DOCUMENT_SPECS, LOCKED_PATHS
 from app.core.security import get_current_admin_user
-from app.models.user import User
-from app.schemas.game_config import (
-    GameConfigDocMeta,
-    GameConfigDocumentPatchRequest,
-    GameConfigPublishRequest,
-    GameConfigResponse,
-    GameConfigRevisionSummary,
-    GameConfigRollbackRequest,
-    GameConfigSchemaResponse,
-    GameConfigValidateResponse,
-)
 from app.features.game_config.application import (
     GameConfigConflict,
     GameConfigLocked,
@@ -38,6 +27,17 @@ from app.features.game_config.application import (
     read_revision,
     rollback_to_version,
     validate_documents,
+)
+from app.models.user import User
+from app.schemas.game_config import (
+    GameConfigDocMeta,
+    GameConfigDocumentPatchRequest,
+    GameConfigPublishRequest,
+    GameConfigResponse,
+    GameConfigRevisionSummary,
+    GameConfigRollbackRequest,
+    GameConfigSchemaResponse,
+    GameConfigValidateResponse,
 )
 
 router = APIRouter(

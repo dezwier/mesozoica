@@ -8,6 +8,7 @@ from typing import Any
 from sqlmodel import Session, col, select
 
 from app.core.exceptions import ValidationError
+from app.features.tools.application.catalog.params import effective_params_for_instance
 from app.models.tool import Tool
 from app.models.tool_session import (
     AERIAL_ACTION_KEYS,
@@ -17,7 +18,6 @@ from app.models.tool_session import (
     ToolSession,
 )
 from app.models.tool_type import ToolType
-from app.features.tools.application.catalog.params import effective_params_for_instance
 
 
 def _utcnow() -> datetime:

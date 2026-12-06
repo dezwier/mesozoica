@@ -6,6 +6,7 @@ from typing import Any
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+
 class LevelingSkillConfig(BaseModel):
     model_config = {"frozen": True}
 

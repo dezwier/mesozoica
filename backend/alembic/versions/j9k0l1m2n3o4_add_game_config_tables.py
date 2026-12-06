@@ -12,6 +12,7 @@ cron job (``make run-game-config-seed``), matching how tool/site data is loaded.
 from typing import Sequence, Union
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "j9k0l1m2n3o4"

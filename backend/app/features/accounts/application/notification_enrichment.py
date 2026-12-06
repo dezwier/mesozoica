@@ -8,10 +8,10 @@ from __future__ import annotations
 from lfd_notifications import Inbox
 from sqlmodel import Session, select
 
+from app.features.accounts.infrastructure.push import device_tokens
 from app.models.site import Site
 from app.models.user import User
 from app.models.user_notification import UserNotification
-from app.features.accounts.infrastructure.push import device_tokens
 
 
 def describe(session: Session, rows: list) -> list[dict]:

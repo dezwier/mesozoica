@@ -9,9 +9,6 @@ from dataclasses import dataclass, field
 from sqlalchemy import delete, update
 from sqlmodel import Session, col
 
-from app.models.fossil import Fossil
-from app.shared.data_sources import DATA_SOURCE_ARCHIVE
-from app.models.site import Site
 from app.features.sites.application.build import (
     apply_site_draft,
     build_site_draft,
@@ -19,6 +16,9 @@ from app.features.sites.application.build import (
     linkable_fossils,
     site_members,
 )
+from app.models.fossil import Fossil
+from app.models.site import Site
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE
 
 logger = logging.getLogger("site_sync")
 

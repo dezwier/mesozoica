@@ -6,18 +6,18 @@ from sqlmodel import Session, select
 
 from app.core.database import get_session
 from app.core.security import get_current_user
-from app.models.user import User
-from app.schemas.auth import (
-    AuthResponse,
-    AvailabilityResponse,
-    UpdateProfileRequest,
-)
 from app.features.accounts.application.user_images import (
     delete_user_image_file,
     process_user_profile_image,
     save_user_image,
 )
 from app.features.accounts.application.users import user_to_response
+from app.models.user import User
+from app.schemas.auth import (
+    AuthResponse,
+    AvailabilityResponse,
+    UpdateProfileRequest,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 

@@ -8,7 +8,6 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-
 _WHITESPACE_RE = re.compile(r"\s+")
 _TOKEN_RE = re.compile(r"[a-z0-9]+", re.IGNORECASE)
 

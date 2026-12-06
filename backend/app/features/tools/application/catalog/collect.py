@@ -7,9 +7,6 @@ from datetime import datetime, timezone
 from sqlmodel import Session, col, select
 
 from app.core.exceptions import NotFoundError, ValidationError
-from app.models.tool import Tool
-from app.models.tool_type import ToolType
-from app.models.user_tool import USER_TOOL_ACTION_OWNED, UserTool
 from app.features.media.public import (
     is_version_dir_name,
     latest_tool_image_version,
@@ -17,6 +14,9 @@ from app.features.media.public import (
     normalize_version_name,
 )
 from app.features.tools.application.catalog.params import base_params_for_tool_type
+from app.models.tool import Tool
+from app.models.tool_type import ToolType
+from app.models.user_tool import USER_TOOL_ACTION_OWNED, UserTool
 
 
 def _utc_now() -> datetime:

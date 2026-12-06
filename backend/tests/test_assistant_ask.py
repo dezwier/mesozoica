@@ -5,12 +5,12 @@ from __future__ import annotations
 from unittest.mock import MagicMock, patch
 
 import pytest
-
-from app.features.assistant.application.ask import ask_question, select_references
-from app.features.assistant.schemas import SourceLink
 from mesozoica_ai.common.metadata import SourceMetadata
 from mesozoica_ai.common.models import RetrievedChunk
 from mesozoica_ai.generate import GroundedAnswer
+
+from app.features.assistant.application.ask import ask_question, select_references
+from app.features.assistant.schemas import SourceLink
 
 
 def _chunk(

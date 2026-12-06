@@ -14,8 +14,8 @@ import httpx
 from sqlmodel import Session, col, select
 
 from app.core.database import engine
-from app.models.weather import Weather
 from app.features.weather.domain_solar import period_at
+from app.models.weather import Weather
 
 logger = logging.getLogger(__name__)
 

@@ -49,11 +49,6 @@ for _noisy in (
 
 logger = logging.getLogger("answer")
 
-from sqlmodel import Session
-
-from app.core.database import engine
-from app.features.ingestion.public import parse_dino_names
-from app.features.specimens.public import list_dinosaur_knowledge_subjects
 from mesozoica_ai.common import AiConfig
 from mesozoica_ai.common.batch import DEFAULT_NAMESPACE
 from mesozoica_ai.common.models import RetrievalMode
@@ -66,6 +61,11 @@ from mesozoica_ai.generate import (
 )
 from mesozoica_ai.index import embed_query, retrieve_chunks
 from mesozoica_ai.index.runtime import build_store
+from sqlmodel import Session
+
+from app.core.database import engine
+from app.features.ingestion.public import parse_dino_names
+from app.features.specimens.public import list_dinosaur_knowledge_subjects
 
 ANSWER_INSTRUCTIONS = (
     "Answer the question using only the supplied evidence. "

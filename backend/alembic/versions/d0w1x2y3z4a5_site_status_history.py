@@ -9,6 +9,7 @@ Create Date: 2026-07-19 11:00:00.000000
 from typing import Sequence, Union
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "d0w1x2y3z4a5"
@@ -110,7 +111,7 @@ def downgrade() -> None:
         sa.text(
             """
             INSERT INTO site_status__old (site_id, timestamp, status)
-            SELECT site_id, MAX(timestamp), 
+            SELECT site_id, MAX(timestamp),
                    (SELECT s2.status FROM site_status s2
                     WHERE s2.site_id = site_status.site_id
                     ORDER BY s2.timestamp DESC, s2.id DESC LIMIT 1)

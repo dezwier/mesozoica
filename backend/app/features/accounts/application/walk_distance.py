@@ -7,9 +7,9 @@ from datetime import datetime, timezone
 from fastapi import HTTPException, status
 from sqlmodel import Session
 
+from app.features.accounts.application.users import user_to_profile_response
 from app.models.user import User
 from app.schemas.auth import UpdateDistanceRequest, UserProfileResponse
-from app.features.accounts.application.users import user_to_profile_response
 
 # Cap reported growth vs last sync (~200 km/day) to blunt trivial tampering.
 _MAX_METERS_PER_DAY = 200_000.0
@@ -87,8 +87,8 @@ def apply_distance_update(
     from app.features.progression.public import (
         award_distance_xp,
         passive_meters,
-        whole_100m,
         whole_10m,
+        whole_100m,
     )
 
     prev_active_batches = whole_100m(previous_active)

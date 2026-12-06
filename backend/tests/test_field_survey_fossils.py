@@ -9,17 +9,15 @@ from sqlmodel import Session, col, select
 
 from app.core.game_config import get_game_config
 from app.core.security import create_access_token
+from app.features.field.application.field_jobs import queue as field_queue
 from app.models.data_source import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
 from app.models.dinosaur_type import DinosaurType
-from app.features.field.application.field_jobs import queue as field_queue
-from tests.helpers.field_jobs import survey_jobs
 from app.models.fossil import Fossil
 from app.models.site import Site
 from app.models.site_type import SiteType
 from app.models.user import User
 from app.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
 from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
-from app.services.site_service.discover import discover_site
 from app.services.field_service.field_fossil_generate import (
     FIELD_FOSSIL_ID_START,
     count_field_fossils_for_site,
@@ -33,7 +31,9 @@ from app.services.field_service.field_survey_queue import (
     STATUS_PENDING,
     enqueue_field_survey,
 )
+from app.services.site_service.discover import discover_site
 from app.workers.field_ensure_worker import survey_step
+from tests.helpers.field_jobs import survey_jobs
 
 
 def _auth_headers(

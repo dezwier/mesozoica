@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-
 from app.core.config import settings
 from app.features.media.application.curated_images.common import file_content_version
 from app.features.media.application.curated_images.versions import (
@@ -12,6 +11,8 @@ from app.features.media.application.curated_images.versions import (
 )
 from app.features.media.application.site_type_images.sync import (
     CURATED_MEDIA_PATH as SITE_TYPE_MEDIA_PATH,
+)
+from app.features.media.application.site_type_images.sync import (
     site_type_image_key,
 )
 from app.features.media.application.tool_images.sync import CURATED_MEDIA_PATH as TOOL_MEDIA_PATH

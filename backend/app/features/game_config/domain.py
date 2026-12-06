@@ -33,6 +33,7 @@ from app.features.game_config.sections.modifiers import *  # noqa: F403
 from app.features.game_config.sections.site_generation import *  # noqa: F403
 from app.features.game_config.sections.tool_actions import *  # noqa: F403
 
+
 class GameConfig(BaseModel):
     model_config = {"frozen": True}
 
@@ -69,6 +70,8 @@ from app.features.game_config.loader import (
     load_yaml_documents,
     resolve_game_config_dir,
 )
+
+
 def _clear_game_config_cache() -> None:
     from app.features.game_config.provider import invalidate_game_config_cache
 

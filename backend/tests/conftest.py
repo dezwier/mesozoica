@@ -3,8 +3,9 @@
 import os
 import tempfile
 
-if os.environ.get("USE_POSTGRES_FOR_TESTS", "") != "1":
-    os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
+# Postgres when TEST_DATABASE_URL is set (CI, learnfromdata shared/ci); SQLite otherwise.
+_POSTGRES_URL = os.environ.get("TEST_DATABASE_URL", "").replace("postgres://", "postgresql://", 1)
+os.environ.setdefault("DATABASE_URL", _POSTGRES_URL or "sqlite:///:memory:")
 os.environ.setdefault("SECRET_KEY", "test-secret-key-for-pytest")
 os.environ.setdefault("ENVIRONMENT", "development")
 # Default the suite to the bundled YAML control board so tests stay independent
@@ -13,11 +14,8 @@ os.environ.setdefault("GAME_CONFIG_SOURCE", "yaml")
 
 import app.core.config as _config  # noqa: E402
 
-if os.environ.get("USE_POSTGRES_FOR_TESTS", "") == "1":
-    pg_url = os.environ.get("DATABASE_URL", "")
-    if not pg_url:
-        raise RuntimeError("USE_POSTGRES_FOR_TESTS requires DATABASE_URL")
-    _config.settings.database_url = pg_url.replace("postgres://", "postgresql://", 1)
+if _POSTGRES_URL:
+    _config.settings.database_url = _POSTGRES_URL
 else:
     _test_db = os.path.join(tempfile.gettempdir(), "mesozoica_test.db")
     if os.path.exists(_test_db):
@@ -29,7 +27,7 @@ else:
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
-from sqlmodel import SQLModel, Session  # noqa: E402
+from sqlmodel import Session, SQLModel  # noqa: E402
 
 from app.core.database import engine, init_db  # noqa: E402
 from app.main import app  # noqa: E402

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json
 
+from app.features.media.public import fossil_to_enrichment_prompt_dict
 from app.models.dinosaur_type import DinosaurType
 from app.models.fossil import Fossil
-from app.features.media.public import fossil_to_enrichment_prompt_dict
 
 _SYSTEM_INSTRUCTION = """You are a paleontology data assistant.
 Read the fossil occurrence record and return ONLY valid JSON (no markdown, no explanations).

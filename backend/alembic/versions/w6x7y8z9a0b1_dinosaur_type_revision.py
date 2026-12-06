@@ -14,6 +14,7 @@ import re
 from typing import Any, Sequence, Union
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "w6x7y8z9a0b1"

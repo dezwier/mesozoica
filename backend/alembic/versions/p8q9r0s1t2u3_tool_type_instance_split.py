@@ -9,6 +9,7 @@ Create Date: 2026-07-28 10:30:00.000000
 from typing import Sequence, Union
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "p8q9r0s1t2u3"
@@ -219,8 +220,6 @@ def downgrade() -> None:
     _drop_fks_to_table("user_tool", "tool")
     _drop_fks_to_table("tool_mission", "tool")
     _drop_fks_to_table("guidance_session", "tool")
-
-    connection = op.get_bind()
 
     # Restore catalog ids on missions/sessions before reshaping user_tool.
     op.execute(

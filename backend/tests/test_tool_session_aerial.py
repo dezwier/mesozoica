@@ -9,10 +9,8 @@ from sqlmodel import Session, select
 from app.core.game_config import get_game_config
 from app.core.security import create_access_token
 from app.models.data_source import DATA_SOURCE_FIELD
-from tests.helpers.field_jobs import ensure_jobs, finish_all
 from app.models.site import Site
 from app.models.tool import Tool
-from app.models.tool_type import ToolType
 from app.models.tool_session import (
     ACTION_KEY_AERIAL_RECON,
     ACTION_KEY_AERIAL_SCOUT,
@@ -30,6 +28,7 @@ from app.models.tool_session_event import (
     EVENT_TYPE_DISCOVER_SITE,
     ToolSessionEvent,
 )
+from app.models.tool_type import ToolType
 from app.models.user import User
 from app.models.user_tool import USER_TOOL_ACTION_OWNED, UserTool
 from app.services.tool_action_service.tool_session import (
@@ -38,6 +37,8 @@ from app.services.tool_action_service.tool_session import (
     promote_pending_sessions,
     start_aerial_session,
 )
+from tests.helpers.field_jobs import ensure_jobs, finish_all
+from tests.helpers.parents import seed_sites
 
 
 def _auth_headers(user: User) -> dict[str, str]:
@@ -644,6 +645,7 @@ def test_cancel_active_truncates_and_skips_pending(client, session: Session):
     session.commit()
     session.refresh(row)
 
+    seed_sites(session, 9201, 9202)
     session.add(
         ToolSessionEvent(
             session_id=int(row.id),

@@ -16,15 +16,6 @@ from sqlmodel import Session, col, select
 
 from app.core.database import engine
 from app.core.game_config import SiteGenerationConfig, get_game_config
-
-from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.models.user_site import (
-    SITE_STATUS_EXHAUSTED,
-    UserSite,
-    role_to_status,
-)
 from app.features.field.application.field_coordinate_filter import (
     CoordinateSampleConfig,
     CoordinateSampler,
@@ -40,21 +31,27 @@ from app.features.field.application.field_distributions import (
     sample_pair,
 )
 from app.features.media.public import latest_site_type_image_version
-from app.shared.geography import FIELD_SITE_ID_START
 from app.features.sites.public import (
+    SiteRow,
     count_sites_in_cell,
+    latest_user_site_join_condition,
+    latest_user_site_subquery,
     list_sites_in_cell,
 )
+from app.models.site import Site
+from app.models.site_type import SiteType
+from app.models.user_site import (
+    SITE_STATUS_EXHAUSTED,
+    UserSite,
+    role_to_status,
+)
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
 from app.shared.geography import (
+    FIELD_SITE_ID_START,
     cell_indices,
     cell_latlon_bbox,
     snap_to_cell_center,
 )
-from app.features.sites.public import (
-    latest_user_site_join_condition,
-    latest_user_site_subquery,
-)
-from app.features.sites.public import SiteRow
 
 logger = logging.getLogger("field_site_generate")
 

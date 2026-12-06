@@ -6,10 +6,6 @@ from dataclasses import dataclass
 
 from sqlmodel import Session, col, select
 
-from app.shared.data_sources import DATA_SOURCE_FIELD
-from app.models.fossil import Fossil
-from app.models.site import Site
-from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
 from app.features.field.application.field_fossil_generate import count_field_fossils_for_site
 from app.features.field.application.field_survey_queue import (
     STATUS_DONE,
@@ -20,6 +16,10 @@ from app.features.field.application.field_survey_queue import (
     survey_state,
 )
 from app.features.sites.public import SiteRow, get_site_by_id
+from app.models.fossil import Fossil
+from app.models.site import Site
+from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+from app.shared.data_sources import DATA_SOURCE_FIELD
 
 
 @dataclass(frozen=True)
@@ -181,8 +181,8 @@ def award_surface_locate_to_user(
         return surface_ids
 
     if not discoverer.locate_in_situ_awarded:
-        from app.models.user import User
         from app.features.progression.public import award_fossil_discover_xp
+        from app.models.user import User
 
         user = session.get(User, user_id)
         if user is not None:
@@ -253,8 +253,8 @@ def surface_fossil_summaries(
     if not fossil_ids:
         return []
     # Lazy imports avoid circular dependency with fossil_service.list.
-    from app.features.specimens.public import fossil_row_to_summary, get_fossil_by_id
     from app.features.sites.public import load_site_types_by_period
+    from app.features.specimens.public import fossil_row_to_summary, get_fossil_by_id
 
     types_by_period = load_site_types_by_period(session)
     summaries = []

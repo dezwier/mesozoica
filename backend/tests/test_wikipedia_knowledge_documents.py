@@ -3,13 +3,13 @@
 from datetime import datetime, timezone
 
 import pytest
+from mesozoica_ai.common.errors import SourceFetchError
 from sqlmodel import Session
 
 from app.features.ingestion.application.dinosaur_knowledge.wikipedia_documents import (
     wikipedia_documents_from_article,
 )
 from app.features.specimens.public import get_latest_dinosaur_wikipedia_article
-from mesozoica_ai.common.errors import SourceFetchError
 from tests.helpers.dinosaur_fixtures import seed_dinosaur_type
 
 

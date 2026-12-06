@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from lfd_jobs.queue import Job
 from sqlalchemy import select, update
 from sqlmodel import Session
 
@@ -12,7 +13,6 @@ from app.features.field.application.field_jobs import (
     LfdJobs,
     SurveyJobView,
 )
-from lfd_jobs.queue import Job
 
 
 def _jobs(session: Session, kind: str) -> list[Job]:

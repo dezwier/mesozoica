@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from mesozoica_ai.common import Document, SourceMetadata
+
 from app.features.assistant.application.list_sources import list_subject_sources
 from app.features.assistant.application.list_subjects import list_indexed_subjects
 from app.features.assistant.schemas import (
@@ -14,7 +16,6 @@ from app.features.ingestion.models import (
     KNOWLEDGE_STATUS_SUCCEEDED,
     DinosaurKnowledgeSource,
 )
-from mesozoica_ai.common import Document, SourceMetadata
 
 
 def test_list_indexed_subjects_distinct_succeeded_only(session) -> None:

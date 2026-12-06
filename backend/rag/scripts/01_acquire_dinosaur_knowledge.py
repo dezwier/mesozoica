@@ -50,6 +50,19 @@ for _noisy in (
     logging.getLogger(_noisy).setLevel(logging.WARNING)
 logger = logging.getLogger("acquire")
 
+from mesozoica_ai.common import (
+    Document,
+    JobSummary,
+    RateLimitedError,
+    SourceFetchError,
+    SqlModelKnowledgeRepository,
+    log_knowledge_counts,
+    needs_acquisition,
+    store_documents,
+    subject_metadata,
+)
+from mesozoica_ai.sources import retrieve_openalex
+from mesozoica_ai.sources.openalex import paper_inventory
 from sqlmodel import Session
 
 from app.core.config import settings
@@ -65,19 +78,6 @@ from app.features.specimens.public import (
     get_latest_dinosaur_wikipedia_article,
     list_dinosaur_knowledge_subjects,
 )
-from mesozoica_ai.common import (
-    Document,
-    JobSummary,
-    RateLimitedError,
-    SourceFetchError,
-    SqlModelKnowledgeRepository,
-    log_knowledge_counts,
-    needs_acquisition,
-    store_documents,
-    subject_metadata,
-)
-from mesozoica_ai.sources import retrieve_openalex
-from mesozoica_ai.sources.openalex import paper_inventory
 
 
 def run(

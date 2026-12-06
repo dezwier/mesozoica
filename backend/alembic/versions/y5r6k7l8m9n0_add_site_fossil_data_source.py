@@ -9,6 +9,7 @@ Create Date: 2026-07-17 19:30:00.000000
 from typing import Sequence, Union
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision: str = "y5r6k7l8m9n0"

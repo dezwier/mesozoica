@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 import pytest
@@ -14,8 +15,6 @@ from app.services.dinosaur_enrichment_service.sync import (
     enrich_exit_code,
     reset_llm_enriched_flags,
 )
-from datetime import datetime, timezone
-
 from tests.helpers.dinosaur_fixtures import seed_dinosaur_type
 
 

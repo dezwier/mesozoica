@@ -7,14 +7,6 @@ from typing import Any
 
 from sqlmodel import Session, col, select
 
-from app.models.tool import Tool
-from app.models.tool_session import LIVE_STATUSES, ToolSession
-from app.models.tool_type import ToolType
-from app.models.user_tool import (
-    USER_TOOL_ACTION_DEPLOYED,
-    USER_TOOL_ACTION_USED,
-    UserTool,
-)
 from app.features.tools.application.actions.tool_session.budget import (
     remaining_duration_s,
     total_duration_s_for_instance,
@@ -24,6 +16,14 @@ from app.features.tools.application.actions.tool_session.lifecycle import expire
 from app.features.tools.application.actions.tool_session.serialize import (
     discovered_site_ids_by_session,
     tool_session_response,
+)
+from app.models.tool import Tool
+from app.models.tool_session import LIVE_STATUSES, ToolSession
+from app.models.tool_type import ToolType
+from app.models.user_tool import (
+    USER_TOOL_ACTION_DEPLOYED,
+    USER_TOOL_ACTION_USED,
+    UserTool,
 )
 
 # Usage is represented by tool_session rows; skip these user_tool mirrors.

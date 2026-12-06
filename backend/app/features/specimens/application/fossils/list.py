@@ -8,19 +8,20 @@ from decimal import Decimal
 from typing import Literal
 
 from sqlalchemy import func, or_
-from sqlmodel import Session, col, func as sqlmodel_func, select
+from sqlmodel import Session, col, select
+from sqlmodel import func as sqlmodel_func
 
 from app.core.exceptions import NotFoundError, ValidationError
-from app.models.dinosaur_type import DinosaurType
-from app.models.fossil import Fossil
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.shared.data_sources import normalize_data_source
 from app.features.media.public import (
     DINOSAUR_CURATED_MEDIA_PATH,
     FOSSIL_CURATED_MEDIA_PATH,
 )
 from app.features.sites.public import effective_site_type
+from app.models.dinosaur_type import DinosaurType
+from app.models.fossil import Fossil
+from app.models.site import Site
+from app.models.site_type import SiteType
+from app.shared.data_sources import normalize_data_source
 
 SortOption = Literal["name", "random"]
 _MAX_SEED_LEN = 64
@@ -89,8 +90,8 @@ def list_fossils(
         dinosaur_id=dinosaur_id,
         data_source=normalized_data_source,
     )
-    from app.shared.data_sources import DATA_SOURCE_FIELD
     from app.models.user_fossil import UserFossil
+    from app.shared.data_sources import DATA_SOURCE_FIELD
 
     # Field fossils are collection-gated for all viewers unless an admin
     # explicitly requests include_hidden (site/dino card admin peek).
@@ -307,8 +308,7 @@ def _fossil_site_main_image_url(
     )
     if effective is None:
         return None
-    from app.features.media.public import resolve_site_type_card_image_url
-    from app.features.media.public import ORIGINAL_VERSION
+    from app.features.media.public import ORIGINAL_VERSION, resolve_site_type_card_image_url
 
     return resolve_site_type_card_image_url(
         period=effective.period,
@@ -340,8 +340,7 @@ def fossil_row_to_summary(
     payload = {
         name: _fossil_field_value(fossil, name) for name in Fossil.model_fields
     }
-    from app.features.media.public import resolve_fossil_card_image_url
-    from app.features.media.public import ORIGINAL_VERSION
+    from app.features.media.public import ORIGINAL_VERSION, resolve_fossil_card_image_url
 
     payload["main_image_url"] = resolve_fossil_card_image_url(
         fossil_id=int(fossil.id),

@@ -13,6 +13,7 @@ from app.services.field_service.field_fossil_generate import (
     tier_from_cdf,
 )
 
+
 def test_clamp_odd_clamps_and_defaults_missing() -> None:
     rng = random.Random(0)
     assert clamp_odd(None, 0.0, rng=rng) == 0.5

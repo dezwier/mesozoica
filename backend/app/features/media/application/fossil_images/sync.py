@@ -13,11 +13,13 @@ from app.features.media.application.curated_images.common import (
     needs_curated_image_resync,
     normalize_public_base_url,
     remote_curated_image_exists,
-    resolve_local_source_dir_for_sync as _resolve_local_source_dir,
     resolve_public_base_url_for_sync,
     scan_local_image_files,
     upload_curated_image_to_railway,
     version_from_curated_url,
+)
+from app.features.media.application.curated_images.common import (
+    resolve_local_source_dir_for_sync as _resolve_local_source_dir,
 )
 from app.features.media.application.curated_images.versions import (
     VersionedImageFile,

@@ -12,7 +12,10 @@ from app.core.security import (
     get_current_user,
     get_optional_current_user,
 )
-from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
+from app.features.sites.public import load_site_types_by_period
+from app.features.specimens.application.fossils.discard import discard_fossil_for_user
+from app.features.specimens.application.fossils.list import fossil_row_to_summary, get_fossil_by_id, list_fossils
+from app.features.specimens.application.fossils.set_status import set_fossil_status
 from app.models.user import User
 from app.models.user_fossil import UserFossil
 from app.schemas.fossil import (
@@ -20,10 +23,7 @@ from app.schemas.fossil import (
     FossilSummary,
     SetFossilStatusRequest,
 )
-from app.features.specimens.application.fossils.discard import discard_fossil_for_user
-from app.features.specimens.application.fossils.list import fossil_row_to_summary, get_fossil_by_id, list_fossils
-from app.features.specimens.application.fossils.set_status import set_fossil_status
-from app.features.sites.public import load_site_types_by_period
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
 
 router = APIRouter(prefix="/fossils", tags=["fossils"])
 
