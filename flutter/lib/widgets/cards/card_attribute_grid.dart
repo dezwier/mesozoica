@@ -83,7 +83,7 @@ class _AttributeRow extends StatelessWidget {
         for (var i = 0; i < items.length; i++) ...[
           if (i > 0) const SizedBox(width: 7),
           Expanded(
-            child: _AttributeBadge(item: items[i], theme: theme),
+            child: _AttributeBadge(item: items[i], theme: theme, fitHeight: stretch),
           ),
         ],
       ],
@@ -94,10 +94,51 @@ class _AttributeRow extends StatelessWidget {
 }
 
 class _AttributeBadge extends StatelessWidget {
-  const _AttributeBadge({required this.item, required this.theme});
+  const _AttributeBadge({required this.item, required this.theme, required this.fitHeight});
 
   final CardAttributeItem item;
   final DinoCardTheme theme;
+
+  /// The row has a fixed height: scale the text down to fit it. Otherwise the row
+  /// sizes to its content under IntrinsicHeight, where a LayoutBuilder may not be used.
+  final bool fitHeight;
+
+  Widget _textBlock() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          item.label.toUpperCase(),
+          softWrap: true,
+          style: theme
+              .statLabelStyle(fontSize: 7.5)
+              .copyWith(
+                fontFamily: DinoCardTheme.titleFontFamily,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 1.15,
+                height: 1.05,
+                color: theme.museumTileLabel,
+              ),
+        ),
+        const SizedBox(height: 1),
+        Text(
+          item.value,
+          softWrap: true,
+          style: theme
+              .titleStyle(
+                fontSize: 13,
+                color: theme.museumTileInk,
+              )
+              .copyWith(
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.02,
+                height: 1.15,
+              ),
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -150,55 +191,19 @@ class _AttributeBadge extends StatelessWidget {
                 _AttributeIcon(label: item.label, gold: gold),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, textConstraints) {
-                      final block = Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.label.toUpperCase(),
-                            softWrap: true,
-                            style: theme
-                                .statLabelStyle(fontSize: 7.5)
-                                .copyWith(
-                                  fontFamily: DinoCardTheme.titleFontFamily,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 1.15,
-                                  height: 1.05,
-                                  color: theme.museumTileLabel,
-                                ),
-                          ),
-                          const SizedBox(height: 1),
-                          Text(
-                            item.value,
-                            softWrap: true,
-                            style: theme
-                                .titleStyle(
-                                  fontSize: 13,
-                                  color: theme.museumTileInk,
-                                )
-                                .copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.02,
-                                  height: 1.15,
-                                ),
-                          ),
-                        ],
-                      );
-                      if (!textConstraints.hasBoundedHeight) {
-                        return block;
-                      }
-                      return FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: SizedBox(
-                          width: textConstraints.maxWidth,
-                          child: block,
+                  child: !fitHeight
+                      ? _textBlock()
+                      : LayoutBuilder(
+                          builder: (context, textConstraints) {
+                            final block = _textBlock();
+                            if (!textConstraints.hasBoundedHeight) return block;
+                            return FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: SizedBox(width: textConstraints.maxWidth, child: block),
+                            );
+                          },
                         ),
-                      );
-                    },
-                  ),
                 ),
               ],
             ),

@@ -38,16 +38,18 @@ void main() {
     });
 
     test('mid accuracy yields different seeded ranges per site', () {
+      // 0.8: the band (width 0.2, centre within 0.5 ± 0.09) never reaches an edge,
+      // where clamping could give two sites the same band.
       final a = resolveSiteDimensionDisplay(
         dimension: SiteDimensionKey.fossil,
         trueValue: 0.5,
-        accuracy: 0.4,
+        accuracy: 0.8,
         siteId: 1,
       );
       final b = resolveSiteDimensionDisplay(
         dimension: SiteDimensionKey.fossil,
         trueValue: 0.5,
-        accuracy: 0.4,
+        accuracy: 0.8,
         siteId: 2,
       );
       expect(a.rangeWidth, greaterThan(0.0));
