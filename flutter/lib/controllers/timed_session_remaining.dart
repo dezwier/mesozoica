@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/tool_session.dart';
@@ -33,4 +35,64 @@ bool syncTimedSessionRemaining({
     remainingListenable.value = left;
   }
   return false;
+}
+
+/// The countdown of a timed tool session: [remainingListenable] for HUDs, ticking every
+/// 250 ms while the session runs and stopping it locally when time is up.
+mixin TimedSessionCountdown on ChangeNotifier {
+  Timer? _countdownTimer;
+
+  /// Countdown for HUD / tool cards — does not trigger [notifyListeners].
+  final ValueNotifier<Duration?> remainingListenable = ValueNotifier<Duration?>(
+    null,
+  );
+
+  Duration? get remaining => remainingListenable.value;
+
+  /// The session being counted down.
+  ToolSession? get countdownSession;
+
+  bool get isActive;
+
+  Future<void> stop({bool notifyServer = true});
+
+  /// Called on each tick while the session is still active.
+  @protected
+  void onCountdownTick() {}
+
+  @protected
+  void startCountdown() {
+    _countdownTimer?.cancel();
+    _syncCountdown();
+    _countdownTimer = Timer.periodic(const Duration(milliseconds: 250), (_) {
+      if (_syncCountdown()) return;
+      if (!isActive) {
+        unawaited(stop(notifyServer: false));
+        return;
+      }
+      onCountdownTick();
+    });
+  }
+
+  @protected
+  void stopCountdown() {
+    _countdownTimer?.cancel();
+    _countdownTimer = null;
+  }
+
+  /// Returns true when the session expired and local cleanup was started.
+  bool _syncCountdown() {
+    return syncTimedSessionRemaining(
+      session: countdownSession,
+      remainingListenable: remainingListenable,
+      onExpired: () => unawaited(stop(notifyServer: false)),
+    );
+  }
+
+  @override
+  void dispose() {
+    _countdownTimer?.cancel();
+    remainingListenable.dispose();
+    super.dispose();
+  }
 }

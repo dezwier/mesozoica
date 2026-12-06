@@ -16,7 +16,8 @@ import '../utils/guidance_math.dart';
 import 'timed_session_remaining.dart';
 
 /// Active timed site-guidance session (direction range / distance overlays).
-class GuidanceSessionController extends ChangeNotifier {
+class GuidanceSessionController extends ChangeNotifier
+    with TimedSessionCountdown {
   GuidanceSessionController({ToolService? toolService})
     : _toolService = toolService ?? ToolService();
 
@@ -47,18 +48,16 @@ class GuidanceSessionController extends ChangeNotifier {
   DateTime? _hintPeriodStarted;
   bool _showRetargetBadge = false;
   Timer? _badgeTimer;
-  Timer? _tickTimer;
-
-  /// Countdown for HUD / tool cards — does not trigger [notifyListeners].
-  final ValueNotifier<Duration?> remainingListenable = ValueNotifier<Duration?>(
-    null,
-  );
 
   /// Needle / distance chrome animation tick — does not trigger [notifyListeners].
   final ValueNotifier<int> displayTickListenable = ValueNotifier<int>(0);
 
+  @override
   bool get isActive =>
       _session != null && _session!.isActive && !_session!.isExpired;
+
+  @override
+  ToolSession? get countdownSession => _session;
   ToolSession? get session => _session;
   GuidanceToolKind? get kind => _kind;
   ToolSummary? get tool => _tool;
@@ -76,8 +75,6 @@ class GuidanceSessionController extends ChangeNotifier {
 
   bool get showNeedle => _kind?.showNeedle == true && isActive;
   bool get showDistance => _kind?.showDistance == true && isActive;
-
-  Duration? get remaining => remainingListenable.value;
 
   /// Full arc width in degrees for the direction glow.
   double get rangeWidthDeg {
@@ -147,7 +144,7 @@ class GuidanceSessionController extends ChangeNotifier {
       if (_session?.sessionId == session.sessionId && isActive) {
         // Same session already loaded — refresh expiry fields only.
         _session = session;
-        _ensureTickTimer();
+        startCountdown();
         _recomputeTarget(announceRetarget: false);
         return;
       }
@@ -156,7 +153,7 @@ class GuidanceSessionController extends ChangeNotifier {
       _tool = null;
       _resetHint();
       _recomputeTarget(announceRetarget: false);
-      _ensureTickTimer();
+      startCountdown();
       _message = '${_kind?.toolName ?? 'Guidance'} active';
       notifyListeners();
     } catch (error) {
@@ -184,7 +181,7 @@ class GuidanceSessionController extends ChangeNotifier {
       _requestShowOnMap = true;
       _resetHint();
       _recomputeTarget(announceRetarget: false);
-      _ensureTickTimer();
+      startCountdown();
       _message = '${kind.toolName} active';
     } catch (error) {
       _message = error.toString();
@@ -194,10 +191,10 @@ class GuidanceSessionController extends ChangeNotifier {
     }
   }
 
+  @override
   Future<void> stop({bool notifyServer = true}) async {
     _badgeTimer?.cancel();
-    _tickTimer?.cancel();
-    _tickTimer = null;
+    stopCountdown();
     _showRetargetBadge = false;
     final hadSession = _session != null;
     if (notifyServer && hadSession) {
@@ -228,27 +225,10 @@ class GuidanceSessionController extends ChangeNotifier {
     _bumpDisplayTick();
   }
 
-  void _ensureTickTimer() {
-    _tickTimer?.cancel();
-    _syncRemaining();
-    _tickTimer = Timer.periodic(const Duration(milliseconds: 250), (_) {
-      if (_syncRemaining()) return;
-      if (!isActive) {
-        unawaited(stop(notifyServer: false));
-        return;
-      }
-      _updateHintInterpolation();
-      _bumpDisplayTick();
-    });
-  }
-
-  /// Returns true when the session expired and local cleanup was started.
-  bool _syncRemaining() {
-    return syncTimedSessionRemaining(
-      session: _session,
-      remainingListenable: remainingListenable,
-      onExpired: () => unawaited(stop(notifyServer: false)),
-    );
+  @override
+  void onCountdownTick() {
+    _updateHintInterpolation();
+    _bumpDisplayTick();
   }
 
   void _bumpDisplayTick() {
@@ -377,9 +357,7 @@ class GuidanceSessionController extends ChangeNotifier {
   @override
   void dispose() {
     _badgeTimer?.cancel();
-    _tickTimer?.cancel();
     _unbindListeners();
-    remainingListenable.dispose();
     displayTickListenable.dispose();
     super.dispose();
   }

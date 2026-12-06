@@ -12,7 +12,8 @@ import 'timed_session_remaining.dart';
 ///
 /// Sessions are mutually exclusive server-side, so one controller covers all
 /// members of the buff family.
-class MainParamBuffController extends ChangeNotifier {
+class MainParamBuffController extends ChangeNotifier
+    with TimedSessionCountdown {
   MainParamBuffController({ToolService? toolService})
     : _toolService = toolService ?? ToolService();
 
@@ -24,23 +25,19 @@ class MainParamBuffController extends ChangeNotifier {
   bool _activating = false;
   String? _message;
   bool _requestShowOnMap = false;
-  Timer? _tickTimer;
 
-  /// Countdown for HUD / tool cards — does not trigger [notifyListeners].
-  final ValueNotifier<Duration?> remainingListenable = ValueNotifier<Duration?>(
-    null,
-  );
-
+  @override
   bool get isActive =>
       _session != null && _session!.isActive && !_session!.isExpired;
+
+  @override
+  ToolSession? get countdownSession => _session;
   ToolSession? get session => _session;
   ToolSummary? get tool => _tool;
   MainParamBuffKind? get kind => _kind;
   bool get isActivating => _activating;
   String? get message => _message;
   bool get requestShowOnMap => _requestShowOnMap;
-
-  Duration? get remaining => remainingListenable.value;
 
   bool get isRidgeGlassActive =>
       isActive && _kind?.actionKey == MainParamBuffKind.ridgeGlass.actionKey;
@@ -90,13 +87,13 @@ class MainParamBuffController extends ChangeNotifier {
       if (_session?.sessionId == session.sessionId && isActive) {
         _session = session;
         _kind = kind;
-        _ensureTickTimer();
+        startCountdown();
         return;
       }
       _session = session;
       _kind = kind;
       _tool = null;
-      _ensureTickTimer();
+      startCountdown();
       _message = '${kind.toolName} active';
       notifyListeners();
     } catch (error) {
@@ -126,7 +123,7 @@ class MainParamBuffController extends ChangeNotifier {
       _tool = tool;
       _kind = MainParamBuffKind.tryParseActionKey(session.actionKey) ?? kind;
       _requestShowOnMap = true;
-      _ensureTickTimer();
+      startCountdown();
       _message = '${_kind!.toolName} active';
     } catch (error) {
       _message = error.toString();
@@ -136,9 +133,9 @@ class MainParamBuffController extends ChangeNotifier {
     }
   }
 
+  @override
   Future<void> stop({bool notifyServer = true}) async {
-    _tickTimer?.cancel();
-    _tickTimer = null;
+    stopCountdown();
     final hadSession = _session != null;
     if (notifyServer && hadSession) {
       try {
@@ -167,38 +164,4 @@ class MainParamBuffController extends ChangeNotifier {
     if (isLiveForWeatherTime(weatherTime)) return;
     await stop(notifyServer: true);
   }
-
-  void _ensureTickTimer() {
-    _tickTimer?.cancel();
-    _syncRemaining();
-    _tickTimer = Timer.periodic(const Duration(milliseconds: 250), (_) {
-      if (_syncRemaining()) return;
-      if (!isActive) {
-        unawaited(stop(notifyServer: false));
-      }
-    });
-  }
-
-  /// Returns true when the session expired and local cleanup was started.
-  bool _syncRemaining() {
-    return syncTimedSessionRemaining(
-      session: _session,
-      remainingListenable: remainingListenable,
-      onExpired: () => unawaited(stop(notifyServer: false)),
-    );
-  }
-
-  @override
-  void dispose() {
-    _tickTimer?.cancel();
-    remainingListenable.dispose();
-    super.dispose();
-  }
 }
-
-/// Back-compat: prefer [MainParamBuffController] directly.
-@Deprecated('Use MainParamBuffController')
-typedef RidgeGlassController = MainParamBuffController;
-
-@Deprecated('Use MainParamBuffController')
-typedef ExpeditionDrivetrainController = MainParamBuffController;

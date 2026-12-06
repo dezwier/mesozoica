@@ -20,7 +20,8 @@ import 'timed_session_remaining.dart';
 ///
 /// Subclasses name the tool and say what differs: the discovery radius, where to ensure
 /// field sites, and whether moving refreshes the overlay.
-abstract class TimedToolSessionController extends ChangeNotifier {
+abstract class TimedToolSessionController extends ChangeNotifier
+    with TimedSessionCountdown {
   TimedToolSessionController({ToolService? toolService, SiteService? siteService})
     : toolService = toolService ?? ToolService(),
       _siteService = siteService ?? SiteService();
@@ -39,14 +40,8 @@ abstract class TimedToolSessionController extends ChangeNotifier {
   bool _activating = false;
   String? _message;
   bool _requestShowOnMap = false;
-  Timer? _tickTimer;
   LatLng? _lastOrigin;
   int _sitesRevision = 0;
-
-  /// Countdown for HUD / tool cards — does not trigger [notifyListeners].
-  final ValueNotifier<Duration?> remainingListenable = ValueNotifier<Duration?>(
-    null,
-  );
 
   // ---------------------------------------------------------------- per tool
 
@@ -76,8 +71,12 @@ abstract class TimedToolSessionController extends ChangeNotifier {
 
   // ---------------------------------------------------------------- state
 
+  @override
   bool get isActive =>
       _session != null && _session!.isActive && !_session!.isExpired;
+
+  @override
+  ToolSession? get countdownSession => _session;
   ToolSession? get session => _session;
   ToolSummary? get tool => _tool;
   bool get isActivating => _activating;
@@ -86,8 +85,6 @@ abstract class TimedToolSessionController extends ChangeNotifier {
 
   /// Bumps when discoverable sites or the overlay origin change.
   int get sitesRevision => _sitesRevision;
-
-  Duration? get remaining => remainingListenable.value;
 
   double get accuracy => _session?.accuracy ?? configAccuracy;
 
@@ -133,13 +130,13 @@ abstract class TimedToolSessionController extends ChangeNotifier {
       }
       if (_session?.sessionId == session.sessionId && isActive) {
         _session = session;
-        _ensureTickTimer();
+        startCountdown();
         await _syncDiscoveryRadius(forceRefresh: false);
         return;
       }
       _session = session;
       _tool = null;
-      _ensureTickTimer();
+      startCountdown();
       await _syncDiscoveryRadius(forceRefresh: true);
       if (ensureOnRestore) unawaited(_ensureFieldSites());
       _message = '$toolName active';
@@ -166,7 +163,7 @@ abstract class TimedToolSessionController extends ChangeNotifier {
       _session = session;
       _tool = tool;
       _requestShowOnMap = true;
-      _ensureTickTimer();
+      startCountdown();
       await _syncDiscoveryRadius(forceRefresh: true);
       unawaited(_ensureFieldSites());
       _message = '$toolName active';
@@ -179,9 +176,9 @@ abstract class TimedToolSessionController extends ChangeNotifier {
     }
   }
 
+  @override
   Future<void> stop({bool notifyServer = true}) async {
-    _tickTimer?.cancel();
-    _tickTimer = null;
+    stopCountdown();
     final hadSession = _session != null;
     if (notifyServer && hadSession) {
       try {
@@ -269,26 +266,6 @@ abstract class TimedToolSessionController extends ChangeNotifier {
     }
   }
 
-  void _ensureTickTimer() {
-    _tickTimer?.cancel();
-    _syncRemaining();
-    _tickTimer = Timer.periodic(const Duration(milliseconds: 250), (_) {
-      if (_syncRemaining()) return;
-      if (!isActive) {
-        unawaited(stop(notifyServer: false));
-      }
-    });
-  }
-
-  /// Returns true when the session expired and local cleanup was started.
-  bool _syncRemaining() {
-    return syncTimedSessionRemaining(
-      session: _session,
-      remainingListenable: remainingListenable,
-      onExpired: () => unawaited(stop(notifyServer: false)),
-    );
-  }
-
   void _bumpSitesRevision() {
     _sitesRevision++;
   }
@@ -306,9 +283,7 @@ abstract class TimedToolSessionController extends ChangeNotifier {
 
   @override
   void dispose() {
-    _tickTimer?.cancel();
     _unbindListeners();
-    remainingListenable.dispose();
     super.dispose();
   }
 }

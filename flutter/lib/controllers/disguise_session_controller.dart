@@ -9,7 +9,8 @@ import '../services/tool_service.dart';
 import 'timed_session_remaining.dart';
 
 /// Active timed disguise cover, or map pick-mode before deploy.
-class DisguiseSessionController extends ChangeNotifier {
+class DisguiseSessionController extends ChangeNotifier
+    with TimedSessionCountdown {
   DisguiseSessionController({ToolService? toolService})
     : _toolService = toolService ?? ToolService();
 
@@ -22,14 +23,13 @@ class DisguiseSessionController extends ChangeNotifier {
   bool _pickMode = false;
   bool _requestShowOnMap = false;
   String? _message;
-  Timer? _tickTimer;
 
-  final ValueNotifier<Duration?> remainingListenable = ValueNotifier<Duration?>(
-    null,
-  );
-
+  @override
   bool get isActive =>
       _session != null && _session!.isActive && !_session!.isExpired;
+
+  @override
+  ToolSession? get countdownSession => _session;
   bool get isPickMode => _pickMode;
   bool get requestShowOnMap => _requestShowOnMap;
   ToolSession? get session => _session;
@@ -43,8 +43,6 @@ class DisguiseSessionController extends ChangeNotifier {
     if (raw is num) return raw.toInt();
     return null;
   }
-
-  Duration? get remaining => remainingListenable.value;
 
   void consumeShowOnMapRequest() {
     _requestShowOnMap = false;
@@ -87,14 +85,14 @@ class DisguiseSessionController extends ChangeNotifier {
         if (_session?.sessionId == session.sessionId && isActive) {
           _session = session;
           _kind = kind;
-          _ensureTickTimer();
+          startCountdown();
           return;
         }
         _session = session;
         _tool = null;
         _kind = kind;
         _pickMode = false;
-        _ensureTickTimer();
+        startCountdown();
         _message = '${kind.toolName} active';
         notifyListeners();
         return;
@@ -124,7 +122,7 @@ class DisguiseSessionController extends ChangeNotifier {
       _session = session;
       _tool = tool;
       _kind = kind;
-      _ensureTickTimer();
+      startCountdown();
       _message = '${kind.toolName} covering site $siteId';
     } catch (error) {
       _message = error.toString();
@@ -134,9 +132,9 @@ class DisguiseSessionController extends ChangeNotifier {
     }
   }
 
+  @override
   Future<void> stop({bool notifyServer = true}) async {
-    _tickTimer?.cancel();
-    _tickTimer = null;
+    stopCountdown();
     final hadSession = _session != null;
     final wasPicking = _pickMode;
     if (notifyServer && hadSession) {
@@ -160,30 +158,4 @@ class DisguiseSessionController extends ChangeNotifier {
     unawaited(stop(notifyServer: false));
   }
 
-  void _ensureTickTimer() {
-    _tickTimer?.cancel();
-    _syncRemaining();
-    _tickTimer = Timer.periodic(const Duration(milliseconds: 250), (_) {
-      if (_syncRemaining()) return;
-      if (!isActive) {
-        unawaited(stop(notifyServer: false));
-      }
-    });
-  }
-
-  /// Returns true when the session expired and local cleanup was started.
-  bool _syncRemaining() {
-    return syncTimedSessionRemaining(
-      session: _session,
-      remainingListenable: remainingListenable,
-      onExpired: () => unawaited(stop(notifyServer: false)),
-    );
-  }
-
-  @override
-  void dispose() {
-    _tickTimer?.cancel();
-    remainingListenable.dispose();
-    super.dispose();
-  }
 }
