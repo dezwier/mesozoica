@@ -5,15 +5,11 @@ from __future__ import annotations
 import io
 from pathlib import Path
 
-import pytest
-from PIL import Image as PILImage
-
-from app.services.image_generation_service.postprocess import (
-    crop_to_portrait_3_4,
+from app.features.media.infrastructure.image_generation.postprocess import (
     process_image_bytes,
-    resize_portrait_cap,
     save_processed_png,
 )
+from PIL import Image as PILImage
 
 
 def _make_image(width: int, height: int, color: str = "red") -> bytes:
@@ -23,26 +19,21 @@ def _make_image(width: int, height: int, color: str = "red") -> bytes:
     return buffer.getvalue()
 
 
-def test_crop_to_portrait_3_4_from_square():
-    img = PILImage.open(io.BytesIO(_make_image(1024, 1024)))
-    cropped = crop_to_portrait_3_4(img)
-    width, height = cropped.size
-    assert abs((width / height) - (3 / 4)) < 0.02
-    assert width == 768
-    assert height == 1024
+def _size(data: bytes) -> tuple[int, int]:
+    return PILImage.open(io.BytesIO(data)).size
 
 
-def test_crop_to_portrait_3_4_from_landscape():
-    img = PILImage.open(io.BytesIO(_make_image(1600, 900)))
-    cropped = crop_to_portrait_3_4(img)
-    width, height = cropped.size
+def test_square_becomes_a_capped_3_4_portrait():
+    assert _size(process_image_bytes(_make_image(1024, 1024))) == (768, 1024)
+
+
+def test_landscape_is_cropped_to_3_4():
+    width, height = _size(process_image_bytes(_make_image(1600, 900)))
     assert abs((width / height) - (3 / 4)) < 0.02
 
 
-def test_resize_portrait_cap_does_not_upscale():
-    img = PILImage.new("RGB", (300, 400), color="blue")
-    resized = resize_portrait_cap(img)
-    assert resized.size == (300, 400)
+def test_small_images_are_not_upscaled():
+    assert _size(process_image_bytes(_make_image(300, 400))) == (300, 400)
 
 
 def test_process_image_bytes_returns_png():

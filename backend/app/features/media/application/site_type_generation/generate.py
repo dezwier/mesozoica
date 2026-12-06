@@ -6,16 +6,19 @@ import logging
 import time
 from dataclasses import dataclass
 
+from lfd_images import short_error
 from sqlalchemy import func
 from sqlmodel import Session, col, select
 
 from app.core.config import settings
-from app.models.site import Site
-from app.models.site_type import SiteType
 from app.features.media.application.curated_images.versions import (
     ensure_version_meta,
     require_generation_version,
     version_dir,
+)
+from app.features.media.application.site_type_images.sync import (
+    resolve_local_source_dir_for_sync,
+    site_type_image_key,
 )
 from app.features.media.infrastructure.image_generation.batch_types import (
     GENERATION_ATTEMPTS,
@@ -24,7 +27,6 @@ from app.features.media.infrastructure.image_generation.batch_types import (
     GenerateSummary,
     generate_exit_code,
 )
-from app.features.media.infrastructure.image_generation.client import short_generation_error
 from app.features.media.infrastructure.image_generation.local_files import (
     has_local_image,
     output_png_path,
@@ -34,11 +36,11 @@ from app.features.media.infrastructure.image_generation.prompting import (
     build_site_type_image_prompt,
     site_type_image_prompt_template,
 )
-from app.features.media.infrastructure.image_generation.runner import generate_with_retries
-from app.features.media.application.site_type_images.sync import (
-    resolve_local_source_dir_for_sync,
-    site_type_image_key,
+from app.features.media.infrastructure.image_generation.runner import (
+    generate_with_retries,
 )
+from app.models.site import Site
+from app.models.site_type import SiteType
 
 logger = logging.getLogger("site_type_image_generate")
 
@@ -205,7 +207,10 @@ def generate_site_type_images(
                 logger.info("%s · OK -> %s/%s", label, version_name, output_path.name)
         else:
             counters.failed += 1
-            logger.error("%s · FAIL · %s", label, short_generation_error(outcome.error))
+            logger.error("%s · FAIL · %s", label, short_error(outcome.error))
+            if outcome.unavailable:
+                logger.error("Stopping: image generation is unavailable (no key, no credit or over a limit)")
+                break
 
     elapsed = time.monotonic() - start
     summary = GenerateSummary(

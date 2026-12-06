@@ -5,23 +5,23 @@ from __future__ import annotations
 import logging
 import time
 
+from lfd_images import short_error
 from sqlmodel import Session, col, select
 
 from app.core.config import settings
-from app.models.tool_type import ToolType
 from app.features.media.application.curated_images.versions import (
     ensure_version_meta,
     require_generation_version,
     version_dir,
 )
+from app.features.media.application.tool_images.sync import (
+    resolve_local_source_dir_for_sync,
+)
 from app.features.media.infrastructure.image_generation.batch_types import (
+    INTER_GENERATION_DELAY_SECONDS,
     GenerateCounters,
     GenerateSummary,
     generate_exit_code,
-)
-from app.features.media.infrastructure.image_generation.client import (
-    INTER_GENERATION_DELAY_SECONDS,
-    short_generation_error,
 )
 from app.features.media.infrastructure.image_generation.local_files import (
     has_local_image,
@@ -32,8 +32,10 @@ from app.features.media.infrastructure.image_generation.prompting import (
     build_tool_image_prompt,
     tool_image_prompt_template,
 )
-from app.features.media.infrastructure.image_generation.runner import generate_with_retries
-from app.features.media.application.tool_images.sync import resolve_local_source_dir_for_sync
+from app.features.media.infrastructure.image_generation.runner import (
+    generate_with_retries,
+)
+from app.models.tool_type import ToolType
 
 logger = logging.getLogger("tool_image_generate")
 
@@ -188,7 +190,10 @@ def generate_tool_images(
                 time.sleep(INTER_GENERATION_DELAY_SECONDS)
         else:
             counters.failed += 1
-            logger.error('%s · FAIL · %s', label, short_generation_error(outcome.error))
+            logger.error('%s · FAIL · %s', label, short_error(outcome.error))
+            if outcome.unavailable:
+                logger.error('Stopping: image generation is unavailable (no key, no credit or over a limit)')
+                break
 
     elapsed = time.monotonic() - start
     summary = GenerateSummary(

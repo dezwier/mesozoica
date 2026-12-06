@@ -28,3 +28,4 @@ pyogrio>=0.7.0
 reverse-geocoder>=1.5.1
 lfd-errors @ https://github.com/dezwier/learnfromdata/archive/c7f1d7c44f8179a3829d9e003f7a24661b0a5ded.tar.gz#subdirectory=shared/errors/python
 lfd-media[fastapi] @ https://github.com/dezwier/learnfromdata/archive/4070e6f3a77cb8859393e2b439f59c6f2e95b160.tar.gz#subdirectory=shared/media/python
+lfd-images @ https://github.com/dezwier/learnfromdata/archive/f31fbc6e5dcd6ce1345dfe7ac4e787cf4e69f3a9.tar.gz#subdirectory=shared/images/python

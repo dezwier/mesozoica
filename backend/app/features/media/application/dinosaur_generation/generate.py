@@ -6,21 +6,23 @@ import logging
 import time
 from dataclasses import dataclass
 
+from lfd_images import short_error
 from sqlalchemy import func
 from sqlmodel import Session, col, select
 
 from app.core.config import settings
-from app.models.dinosaur_type import DinosaurType
-from app.models.fossil import Fossil
-from app.shared.data_sources import DATA_SOURCE_ARCHIVE
+from app.features.ingestion.public import dino_name_match_clause
 from app.features.media.application.curated_images.versions import (
     ensure_version_meta,
     require_generation_version,
     version_dir,
 )
-from app.features.media.application.dinosaur_images.sync import resolve_local_source_dir_for_sync
-from app.features.ingestion.public import dino_name_match_clause
-from app.features.media.infrastructure.image_generation.article_text import extract_article_text
+from app.features.media.application.dinosaur_images.sync import (
+    resolve_local_source_dir_for_sync,
+)
+from app.features.media.infrastructure.image_generation.article_text import (
+    extract_article_text,
+)
 from app.features.media.infrastructure.image_generation.batch_types import (
     GENERATION_ATTEMPTS,
     GENERATION_RETRY_BACKOFF_SECONDS,
@@ -28,7 +30,6 @@ from app.features.media.infrastructure.image_generation.batch_types import (
     GenerateSummary,
     generate_exit_code,
 )
-from app.features.media.infrastructure.image_generation.client import short_generation_error
 from app.features.media.infrastructure.image_generation.local_files import (
     has_local_image,
     output_png_path,
@@ -38,7 +39,12 @@ from app.features.media.infrastructure.image_generation.prompting import (
     build_dinosaur_image_prompt,
     dinosaur_image_prompt_template,
 )
-from app.features.media.infrastructure.image_generation.runner import generate_with_retries
+from app.features.media.infrastructure.image_generation.runner import (
+    generate_with_retries,
+)
+from app.models.dinosaur_type import DinosaurType
+from app.models.fossil import Fossil
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE
 
 logger = logging.getLogger("dinosaur_image_generate")
 
@@ -209,7 +215,10 @@ def generate_dinosaur_images(
                 logger.info('%s · OK -> %s/%s', label, version_name, output_path.name)
         else:
             counters.failed += 1
-            logger.error('%s · FAIL · %s', label, short_generation_error(outcome.error))
+            logger.error('%s · FAIL · %s', label, short_error(outcome.error))
+            if outcome.unavailable:
+                logger.error('Stopping: image generation is unavailable (no key, no credit or over a limit)')
+                break
 
     elapsed = time.monotonic() - start
     summary = GenerateSummary(

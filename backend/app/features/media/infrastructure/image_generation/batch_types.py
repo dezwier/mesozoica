@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 
 GENERATION_ATTEMPTS = 3
 GENERATION_RETRY_BACKOFF_SECONDS = 1.0
+# Pause between images in a batch.
+INTER_GENERATION_DELAY_SECONDS = 3.0
 
 
 @dataclass
