@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:lfd_feedback/lfd_feedback.dart';
+import 'package:lfd_legal/lfd_legal.dart';
 import 'package:lfd_settings/lfd_settings.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/map_config.dart';
 import '../../controllers/map_appearance.dart';
-import '../../features/legal/legal.dart';
 import '../../services/location_service.dart';
 
 class SettingsAppTab extends StatelessWidget {
@@ -129,52 +129,12 @@ class SettingsAppTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 32),
-          Text(
-            'Legal',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 8),
-          _legalTile(
-            context,
-            label: 'Privacy policy',
-            assetPath: kPrivacyPolicyAsset,
-          ),
-          _legalTile(
-            context,
-            label: 'Terms and conditions',
-            assetPath: kTermsAsset,
-          ),
-          _legalTile(
-            context,
-            label: 'Account deletion policy',
-            assetPath: kDeleteAccountAsset,
-          ),
-          _legalTile(
-            context,
-            label: 'Delete data',
-            assetPath: kDeleteDataAsset,
-          ),
+          const LegalLinks(app: 'mesozoica'),
           SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
         ],
       ),
     );
   }
-}
-
-Widget _legalTile(
-  BuildContext context, {
-  required String label,
-  required String assetPath,
-}) {
-  return ListTile(
-    contentPadding: EdgeInsets.zero,
-    title: Text(label),
-    trailing: const Icon(Icons.chevron_right),
-    onTap: () =>
-        LegalDocumentScreen.open(context, title: label, assetPath: assetPath),
-  );
 }
 
 Future<bool> _confirmBackgroundLocation(BuildContext context) async {

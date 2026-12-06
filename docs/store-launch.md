@@ -35,7 +35,7 @@ Product / marketing URL: https://learnfromdata.ai/mesozoica
 - [ ] Decide the legal name that appears as the seller (your name vs a company).
 - [ ] Replace "the operator of Mesozoica" in the policies with that legal name if you want it public.
 - [ ] Have counsel skim Terms §18 (governing law is Belgium, liability cap EUR 100, 13+).
-- [ ] Confirm `contact@mesozoica.app` receives mail, or change the address in `backend/app/legal/documents/` **and** `flutter/assets/policies/` (they must stay identical).
+- [ ] Confirm `contact@mesozoica.app` receives mail, or change the address in the learnfromdata repo, `website/src/legal/mesozoica/`.
 - [ ] Store consoles should use `https://learnfromdata.ai/mesozoica/...` policy URLs, not the Railway API hostname.
 
 ### 2. Font license

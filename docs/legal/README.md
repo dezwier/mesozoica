@@ -1,8 +1,6 @@
 # Legal documents
 
-Canonical Markdown for public store URLs lives in [`../../backend/app/legal/documents/`](../../backend/app/legal/documents/). Flutter ships identical copies under [`../../flutter/assets/policies/`](../../flutter/assets/policies/). A backend test fails if those two folders drift.
-
-Public HTML is served from the Learn from Data studio site. The API still exposes the old paths and **301s** to these URLs.
+The texts live in the learnfromdata repo, `website/src/legal/mesozoica/`, and are served on the Learn from Data site. The app's App tab opens them there (shared `lfd_legal`, see `shared/legal/SPEC.md` in learnfromdata); nothing is bundled. The API still exposes the old paths and **301s** to these URLs.
 
 | Document | Canonical URL | API redirect |
 | --- | --- | --- |
