@@ -23,7 +23,7 @@ The complete documentation index is [`docs/README.md`](docs/README.md). Product 
 ## Non-negotiable rules
 
 - Preserve public API paths, methods, parameters, status codes, JSON shapes, and authentication behavior unless the task explicitly changes a contract.
-- Do not edit existing Alembic revisions. New persistence changes require a new migration. Pure refactors must leave SQLModel metadata unchanged.
+- Do not edit existing Alembic revisions. New persistence changes require a new migration. Pure refactors must leave SQLModel metadata unchanged. The history up to `d4n5o6p7q8r9` is squashed into one baseline (`baseline_schema.sql`); new revisions chain from it.
 - Backend cross-feature imports go through `app.features.<feature>.public` only.
 - Flutter cross-feature imports go through `features/<feature>/<feature>.dart` where that feature exports a public barrel.
 - Backend dependency direction is `api or entrypoint -> application -> domain`. Infrastructure implements external and persistence details.
