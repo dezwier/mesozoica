@@ -159,7 +159,6 @@ def test_tool_actions_yaml_loads_ridge_glass_knobs() -> None:
     assert cfg.added_discovery_rate is None
     mods = cfg.modifies_main_params
     assert mods is not None
-    assert mods.affects_skill("field_survey")
     assert "visibility_distance_m" in mods.params_for("using", "field_survey")
     assert "discovery_chance" in mods.params_for("using", "field_survey")
     assert "discovery_max_speed_kmh" in mods.params_for("using", "field_survey")
@@ -448,8 +447,6 @@ def test_tool_actions_yaml_loads_expedition_drivetrain_knobs() -> None:
     )
     mods = cfg.modifies_main_params
     assert mods is not None
-    assert mods.affects_skill("field_survey")
-    assert mods.affects_skill("field_survey")
     assert mods.params_for("using", "field_survey")[
         "visibility_distance_m"
     ] == ParamModifier(op="multiply", value=0.9)

@@ -88,20 +88,14 @@ def handle_survey(job: Job) -> dict:
     return {"fossil_count": fossil_count}
 
 
-def _ensure_step():
+def ensure_step():
+    """One worker step: claim and run one ensure job (False when none is due or the cap is full)."""
     return queue_step(queue, {KIND_ENSURE: handle_ensure}, limits={KIND_ENSURE: MAX_CONCURRENT})
 
 
-def _survey_step():
+def survey_step():
+    """One worker step: claim and run one survey job."""
     return queue_step(queue, {KIND_SURVEY: handle_survey}, limits={KIND_SURVEY: MAX_CONCURRENT_SURVEY})
-
-
-def process_one_ensure_job(*, worker_id: str | None = None) -> bool:
-    return bool(_ensure_step()())
-
-
-def process_one_survey_job(*, worker_id: str | None = None) -> bool:
-    return bool(_survey_step()())
 
 
 def process_tool_session_tick() -> bool:
@@ -117,7 +111,7 @@ def run_forever() -> None:
     )
     # Shared loop (learnfromdata shared/jobs): errors are logged, SIGTERM stops cleanly.
     run_worker(
-        [_ensure_step(), _survey_step(), process_tool_session_tick],
+        [ensure_step(), survey_step(), process_tool_session_tick],
         sweeps=[Sweep(60, queue.requeue_stale, "stale jobs"), Sweep(3600, queue.purge, "purge")],
         idle_seconds=POLL_INTERVAL_S,
         name="field_ensure_worker",

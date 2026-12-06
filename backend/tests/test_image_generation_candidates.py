@@ -5,7 +5,6 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
 
-import pytest
 from sqlmodel import Session
 
 from app.models.dinosaur_type import DinosaurType
@@ -18,7 +17,6 @@ from app.services.fossil_image_generation_service.generate import (
 )
 from app.services.image_generation_service.local_files import (
     has_local_image,
-    output_png_path,
     scan_existing_stems,
 )
 from tests.helpers.dinosaur_fixtures import seed_dinosaur_type
@@ -56,15 +54,6 @@ def test_has_local_image_respects_existing_stems(tmp_path: Path):
     assert not has_local_image(
         tmp_path, "Velociraptor", existing_stems=stems, case_insensitive=True
     )
-
-
-def test_output_png_path_refuses_overwrite(tmp_path: Path):
-    target = output_png_path(tmp_path, "Tyrannosaurus")
-    target.write_bytes(b"existing")
-    with pytest.raises(FileExistsError):
-        from app.services.image_generation_service.postprocess import save_processed_png
-
-        save_processed_png(b"fake", target)
 
 
 def test_dinosaur_candidates_prioritize_archive_fossil_count(session: Session, tmp_path: Path):

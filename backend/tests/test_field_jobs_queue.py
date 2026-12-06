@@ -59,5 +59,5 @@ def test_running_cap_per_kind(session: Session, monkeypatch):
     assert held is not None
     ran = []
     monkeypatch.setattr(worker, "handle_ensure", lambda job: ran.append(job.id))
-    assert worker.process_one_ensure_job() is False  # one running already: the cap holds
+    assert worker.ensure_step()() is False  # one running already: the cap holds
     assert ran == []

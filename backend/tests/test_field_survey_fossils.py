@@ -33,7 +33,7 @@ from app.services.field_service.field_survey_queue import (
     STATUS_PENDING,
     enqueue_field_survey,
 )
-from app.workers.field_ensure_worker import process_one_survey_job
+from app.workers.field_ensure_worker import survey_step
 
 
 def _auth_headers(
@@ -333,7 +333,7 @@ def test_discover_multi_user_lazy_once(session: Session, monkeypatch):
         "app.features.weather.public.get_weather",
         lambda **_: (_ for _ in ()).throw(RuntimeError("weather unavailable")),
     )
-    assert process_one_survey_job(worker_id="test-worker") is True
+    assert survey_step()() is True
 
     fossils = session.exec(
         select(Fossil).where(
@@ -448,7 +448,7 @@ def test_discover_api_and_visibility(client, session: Session, monkeypatch):
     assert body["fossils_ready"] is False
     assert body["job_id"] is not None
 
-    assert process_one_survey_job(worker_id="api-test") is True
+    assert survey_step()() is True
 
     job = client.get(
         f"/api/v1/sites/survey/jobs/{body['job_id']}",

@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 import math
 import random
-import time
 from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -13,7 +12,7 @@ from decimal import Decimal
 
 from sqlalchemy import func, text
 from sqlalchemy.orm import aliased
-from sqlmodel import Session, col, delete, select
+from sqlmodel import Session, col, select
 
 from app.core.database import engine
 from app.core.game_config import SiteGenerationConfig, get_game_config
@@ -41,7 +40,6 @@ from app.features.field.application.field_distributions import (
     sample_pair,
 )
 from app.features.media.public import latest_site_type_image_version
-from app.features.field.application.field_site_logging import log_field_event
 from app.shared.geography import FIELD_SITE_ID_START
 from app.features.sites.public import (
     count_sites_in_cell,
@@ -694,50 +692,4 @@ class _FieldSiteIdAllocator:
         next_id = self._sqlite_next
         self._sqlite_next += 1
         return next_id
-
-
-def _delete_field_sites(session: Session) -> int:
-    existing = list(
-        session.exec(select(Site.site_id).where(col(Site.data_source) == DATA_SOURCE_FIELD)).all()
-    )
-    if not existing:
-        return 0
-    session.exec(delete(Site).where(col(Site.data_source) == DATA_SOURCE_FIELD))
-    session.flush()
-    return len(existing)
-
-
-def _log_progress(
-    counters: FieldSiteGenerateCounters,
-    max_items: int,
-    started: float,
-) -> None:
-    elapsed_s = time.monotonic() - started
-    logger.info(
-        "%s action=progress generated=%d/%d skipped_coords=%d skipped_no_site_type=%d "
-        "elapsed_s=%.1f",
-        "field_site_generate",
-        counters.generated,
-        max_items,
-        counters.skipped_coords,
-        counters.skipped_no_site_type,
-        elapsed_s,
-    )
-
-
-def _write_pending_batch(
-    session: Session,
-    pending_rows: list[Site],
-    *,
-    counters: FieldSiteGenerateCounters,
-    max_items: int,
-    started: float,
-) -> None:
-    if not pending_rows:
-        return
-    session.add_all(pending_rows)
-    session.flush()
-    session.commit()
-    pending_rows.clear()
-    _log_progress(counters, max_items, started)
 

@@ -514,9 +514,9 @@ def test_field_ensure_worker_noops_when_full(client, session: Session, monkeypat
     )
     assert response.status_code == 202
 
-    from app.workers.field_ensure_worker import process_one_ensure_job
+    from app.workers.field_ensure_worker import ensure_step
 
-    assert process_one_ensure_job(worker_id="test-worker") is True
+    assert ensure_step()() is True
 
     field_sites = list(session.exec(select(Site).where(Site.data_source == DATA_SOURCE_FIELD)).all())
     assert len(field_sites) == max_sites
@@ -552,9 +552,9 @@ def test_field_ensure_worker_processes_job(client, session: Session, monkeypatch
     )
     assert response.status_code == 202
 
-    from app.workers.field_ensure_worker import process_one_ensure_job
+    from app.workers.field_ensure_worker import ensure_step
 
-    assert process_one_ensure_job(worker_id="test-worker") is True
+    assert ensure_step()() is True
 
     field_sites = list(session.exec(select(Site).where(Site.data_source == DATA_SOURCE_FIELD)).all())
     assert len(field_sites) == 50

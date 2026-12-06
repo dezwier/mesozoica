@@ -19,13 +19,6 @@ class StoreCounts:
     docs: int
     chunks: int
 
-    def summary_line(self) -> str:
-        return (
-            f"{self.dinosaurs} unique dino(s) | {self.sources} source-row(s) "
-            f"(wiki/openalex) | {self.docs} doc(s) | {self.chunks} chunk(s)"
-        )
-
-
 def sql_store_counts(
     repo: KnowledgeRepository,
     *,
@@ -45,32 +38,6 @@ def sql_store_counts(
         sources=len(sources),
         docs=len(docs),
         chunks=len(chunks),
-    )
-
-
-def azure_store_counts_from_rows(rows: list[dict[str, Any]]) -> StoreCounts:
-    """Count dinosaurs / sources / docs / chunks from Azure inventory hits."""
-    dinosaurs: set[str] = set()
-    sources: set[tuple[str, str]] = set()
-    docs: set[str] = set()
-    for row in rows:
-        subject = str(row.get("subject_id") or "").strip()
-        source = str(row.get("source") or "").strip().casefold()
-        document_id = str(row.get("document_id") or "").strip()
-        source_id = str(row.get("source_id") or "").strip()
-        if subject:
-            dinosaurs.add(subject)
-        if subject and source:
-            sources.add((subject, source))
-        if document_id:
-            docs.add(document_id)
-        elif subject and source and source_id:
-            docs.add(f"{subject}:{source}:{source_id}")
-    return StoreCounts(
-        dinosaurs=len(dinosaurs),
-        sources=len(sources),
-        docs=len(docs),
-        chunks=len(rows),
     )
 
 
@@ -109,15 +76,6 @@ class KnowledgeOverview:
     openalex_papers: int
     openalex_units: int
     unit_label: str = "sections"
-
-    def summary_line(self) -> str:
-        """One-line inventory suitable for script end logs."""
-        return (
-            f"{self.dinosaurs} dino(s) | "
-            f"wiki {self.wikipedia_dinos} dino(s) / {self.wikipedia_units} {self.unit_label} | "
-            f"openalex {self.openalex_dinos} dino(s) / {self.openalex_papers} paper(s) / "
-            f"{self.openalex_units} {self.unit_label}"
-        )
 
     def log(self, logger: logging.Logger, *, prefix: str) -> None:
         """Log totals with one line per source."""

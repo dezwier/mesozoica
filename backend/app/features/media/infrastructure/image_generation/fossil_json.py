@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import json
 from decimal import Decimal
 from typing import Any
 
-from app.core.config import settings
 from app.models.fossil import Fossil
 
 _DEFAULT_STRING_CAP = 400
@@ -91,24 +89,6 @@ def fossil_to_image_prompt_dict(fossil: Fossil) -> dict[str, Any]:
     return payload
 
 
-def fossil_to_image_prompt_json(
-    fossil: Fossil,
-    *,
-    max_chars: int | None = None,
-) -> str:
-    """Compact JSON for fossil image prompts."""
-    cap = (
-        max_chars
-        if max_chars is not None
-        else settings.resolved_image_max_fossil_json_chars
-    )
-    payload = fossil_to_image_prompt_dict(fossil)
-    text = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-    if len(text) <= cap:
-        return text
-    return _truncate_fossil_payload(payload, cap)
-
-
 def _serialize_value(value: Any) -> Any:
     if isinstance(value, Decimal):
         return float(value)
@@ -118,23 +98,3 @@ def _serialize_value(value: Any) -> Any:
         return value
     return value
 
-
-def _truncate_fossil_payload(payload: dict[str, Any], cap: int) -> str:
-    """Progressively drop long text fields until JSON fits the cap."""
-    trimmed = dict(payload)
-    long_keys = sorted(
-        (key for key, value in trimmed.items() if isinstance(value, str) and len(value) > 120),
-        key=lambda key: len(str(trimmed[key])),
-        reverse=True,
-    )
-    for key in long_keys:
-        value = str(trimmed[key])
-        trimmed[key] = value[:120].rstrip() + "..."
-        text = json.dumps(trimmed, ensure_ascii=False, separators=(",", ":"))
-        if len(text) <= cap:
-            return text
-
-    text = json.dumps(trimmed, ensure_ascii=False, separators=(",", ":"))
-    if len(text) <= cap:
-        return text
-    return text[: cap - 3].rstrip() + "..."

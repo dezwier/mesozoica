@@ -223,9 +223,6 @@ class ModifiesMainParams(BaseModel):
         bucket = self.owning if when == "owning" else self.using
         return dict(bucket.get(skill_id, {}))
 
-    def affects_skill(self, skill_id: str) -> bool:
-        return skill_id in self.owning or skill_id in self.using
-
     def skill_ids(self) -> set[str]:
         return set(self.owning) | set(self.using)
 

@@ -324,8 +324,6 @@ def test_modifies_main_params_multi_skill() -> None:
             },
         }
     )
-    assert mods.affects_skill("field_survey")
-    assert mods.affects_skill("bone_quarry")
     assert mods.params_for("owning", "field_survey")[
         "discovery_chance"
     ].value == pytest.approx(0.05)

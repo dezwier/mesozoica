@@ -2,8 +2,8 @@
 
 from app.features.field.application.ensure_worker import (  # noqa: F401
     main,
-    process_one_ensure_job,
-    process_one_survey_job,
+    ensure_step,
+    survey_step,
     run_forever,
 )
 

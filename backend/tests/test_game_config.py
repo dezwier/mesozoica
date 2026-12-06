@@ -163,7 +163,6 @@ def test_load_game_config_structure() -> None:
     tools = config.tool_actions
     assert tools.geo_compass.modifies_main_params is not None
     geo_mods = tools.geo_compass.modifies_main_params
-    assert geo_mods.affects_skill("field_survey")
     assert "discovery_chance" in geo_mods.params_for("using", "field_survey")
     assert geo_mods.owning == {}
     nav_mods = tools.site_navigator.modifies_main_params
@@ -180,7 +179,6 @@ def test_load_game_config_structure() -> None:
     assert ridge.added_visibility_range_m is None
     assert ridge.added_discovery_rate is None
     assert ridge.modifies_main_params is not None
-    assert ridge.modifies_main_params.affects_skill("field_survey")
 
     for key in (
         "expedition_drivetrain",

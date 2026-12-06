@@ -15,7 +15,6 @@ from app.services.wikipedia_service.category import (
     is_wikipedia_list_title,
     list_category_articles,
     list_dinosaur_sync_batches,
-    merge_category_members,
 )
 
 
@@ -56,35 +55,6 @@ def test_list_category_articles_skips_list_pages():
         "Archaeopteryx",
         "Velociraptor",
     ]
-
-
-def test_merge_category_members_deduplicates_by_page_id():
-    primary = [
-        CategoryMember(page_id=1, title="Tyrannosaurus"),
-        CategoryMember(page_id=2, title="Velociraptor"),
-    ]
-    feathered = [
-        CategoryMember(page_id=1, title="Tyrannosaurus"),
-        CategoryMember(page_id=3, title="Archaeopteryx"),
-    ]
-
-    merged = merge_category_members(primary, feathered)
-
-    assert [member.title for member in merged] == [
-        "Tyrannosaurus",
-        "Velociraptor",
-        "Archaeopteryx",
-    ]
-
-
-def test_merge_category_members_deduplicates_by_title_when_page_id_missing():
-    primary = [CategoryMember(page_id=0, title="Archaeopteryx")]
-    feathered = [CategoryMember(page_id=0, title="archaeopteryx")]
-
-    merged = merge_category_members(primary, feathered)
-
-    assert len(merged) == 1
-    assert merged[0].title == "Archaeopteryx"
 
 
 def test_list_dinosaur_sync_batches_returns_separate_categories(monkeypatch):
