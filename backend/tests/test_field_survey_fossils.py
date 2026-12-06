@@ -11,7 +11,8 @@ from app.core.game_config import get_game_config
 from app.core.security import create_access_token
 from app.models.data_source import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
 from app.models.dinosaur_type import DinosaurType
-from app.models.field_survey_job import FieldSurveyJob
+from app.features.field.application.field_jobs import queue as field_queue
+from tests.helpers.field_jobs import survey_jobs
 from app.models.fossil import Fossil
 from app.models.site import Site
 from app.models.site_type import SiteType
@@ -30,7 +31,6 @@ from app.services.field_service.field_fossil_onboard import (
 )
 from app.services.field_service.field_survey_queue import (
     STATUS_PENDING,
-    claim_next_survey_job,
     enqueue_field_survey,
 )
 from app.workers.field_ensure_worker import process_one_survey_job
@@ -205,12 +205,13 @@ def test_ensure_field_fossils_zero_dino_stays_done(session: Session, monkeypatch
 
     from app.services.field_service.field_survey_queue import (
         STATUS_DONE,
-        mark_survey_job_done,
+        mark_site_surveyed,
+        survey_state,
     )
 
-    _, job = enqueue_field_survey(session, site_id=field_site.site_id, user_id=user.id)
-    mark_survey_job_done(session, job, fossil_count=0)
-    session.refresh(job)
+    # An intentionally empty survey: the site records 0 fossils.
+    mark_site_surveyed(session, field_site.site_id, 0)
+    job = survey_state(session, field_site.site_id)
     assert job.status == STATUS_DONE
     assert job.fossil_count == 0
 
@@ -219,9 +220,10 @@ def test_ensure_field_fossils_zero_dino_stays_done(session: Session, monkeypatch
     )
     assert onboard.fossils_ready is True
     assert onboard.job_status == STATUS_DONE
-    session.refresh(job)
+    job = survey_state(session, field_site.site_id)
     assert job.status == STATUS_DONE
     assert job.fossil_count == 0
+    assert survey_jobs(session) == []  # nothing was queued
     assert count_field_fossils_for_site(session, field_site.site_id) == 0
 
 
@@ -320,7 +322,7 @@ def test_discover_multi_user_lazy_once(session: Session, monkeypatch):
     ).all()
     assert {row.user_id for row in discoverers} == {user_a.id, user_b.id}
 
-    jobs = session.exec(select(FieldSurveyJob)).all()
+    jobs = survey_jobs(session)
     assert len(jobs) == 1
     assert jobs[0].status == STATUS_PENDING
 
@@ -407,9 +409,9 @@ def test_enqueue_onboards_active_job(session: Session):
     assert accepted_b is False
     assert job_a.id == job_b.id
 
-    claimed = claim_next_survey_job(session, worker_id="w1")
+    claimed = field_queue.claim(kinds=["field_survey"])
     assert claimed is not None
-    assert claimed.id == job_a.id
+    assert int(claimed.id) == job_a.id
 
 
 def test_discover_api_and_visibility(client, session: Session, monkeypatch):

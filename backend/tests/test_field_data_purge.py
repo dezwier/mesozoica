@@ -9,8 +9,8 @@ from sqlmodel import Session, col, select
 from app.core.security import create_access_token
 from app.models.data_source import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
 from app.models.dinosaur_type import DinosaurType
-from app.models.field_ensure_job import FieldEnsureJob
-from app.models.field_survey_job import FieldSurveyJob
+from app.features.field.application.field_jobs import queue as field_queue
+from tests.helpers.field_jobs import ensure_jobs, survey_jobs
 from app.models.fossil import Fossil
 from app.models.site import Site
 from app.models.site_type import SiteType
@@ -111,22 +111,11 @@ def _seed_field_world(session: Session) -> tuple[Site, Fossil, User]:
             role=USER_FOSSIL_ROLE_IN_SITU,
         )
     )
-    session.add(
-        FieldSurveyJob(
-            site_id=field.site_id,
-            initiated_by_user_id=user.id,
-            status="done",
-        )
-    )
-    session.add(
-        FieldEnsureJob(
-            cell_key="cell-1",
-            lat=40.0,
-            lon=-100.0,
-            radius_km=1.0,
-            status="done",
-        )
-    )
+    session.commit()
+    field_queue.enqueue("field_survey", {"site_id": field.site_id, "user_id": user.id},
+                        subject=f"site:{field.site_id}", job_id="1")
+    field_queue.enqueue("field_ensure", {"cell_key": "cell-1", "lat": 40.0, "lon": -100.0, "radius_km": 1.0},
+                        subject="cell:cell-1", job_id="2")
     tool_type = ToolType(
         name="Scout Chopper",
         category="Aircraft",
@@ -191,8 +180,8 @@ def test_purge_all_field_data_service(session: Session):
     assert session.get(Site, field_site_id) is None
     assert session.get(Fossil, 100) is not None
     assert session.get(Fossil, field_fossil_id) is None
-    assert session.exec(select(FieldSurveyJob)).all() == []
-    assert session.exec(select(FieldEnsureJob)).all() == []
+    assert survey_jobs(session) == []
+    assert ensure_jobs(session) == []
     assert session.exec(select(ToolSessionEvent)).all() == []
     assert session.exec(select(ToolSession)).all() == []
     assert (
@@ -245,8 +234,8 @@ def test_purge_user_progress_only(session: Session):
         ).all()
         == []
     )
-    assert session.exec(select(FieldSurveyJob)).all() != []
-    assert session.exec(select(FieldEnsureJob)).all() != []
+    assert survey_jobs(session) != []
+    assert ensure_jobs(session) != []
     assert session.exec(select(ToolSessionEvent)).all() != []
     assert session.exec(select(ToolSession)).all() != []
 

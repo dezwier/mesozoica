@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from sqlmodel import Session, col, select
 
 from app.shared.data_sources import DATA_SOURCE_FIELD
-from app.models.field_survey_job import FieldSurveyJob
 from app.models.fossil import Fossil
 from app.models.site import Site
 from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
@@ -17,6 +16,8 @@ from app.features.field.application.field_survey_queue import (
     STATUS_PENDING,
     enqueue_field_survey,
     get_field_survey_job,
+    requeue_field_survey,
+    survey_state,
 )
 from app.features.sites.public import SiteRow, get_site_by_id
 
@@ -98,9 +99,7 @@ def ensure_fossils_on_site_discovery(
         surface_ids = award_surface_locate_to_user(
             session, site_id=site_id, user_id=user_id
         )
-        job = session.exec(
-            select(FieldSurveyJob).where(col(FieldSurveyJob.site_id) == site_id)
-        ).first()
+        job = survey_state(session, site_id)
         site_row = get_site_by_id(
             session,
             site_id,
@@ -126,16 +125,7 @@ def ensure_fossils_on_site_discovery(
         and live_fossil_count == 0
         and (job.fossil_count is None or job.fossil_count > 0)
     ):
-        job.status = STATUS_PENDING
-        job.initiated_by_user_id = user_id
-        job.fossil_count = None
-        job.worker_id = None
-        job.error_message = None
-        job.started_at = None
-        job.finished_at = None
-        session.add(job)
-        session.commit()
-        session.refresh(job)
+        _, job = requeue_field_survey(session, site_id=site_id, user_id=user_id)
         accepted = True
         live_fossil_count = 0
 

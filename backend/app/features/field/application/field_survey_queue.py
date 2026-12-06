@@ -1,19 +1,64 @@
-"""Postgres-backed field survey job enqueue (lazy fossil generation per site)."""
+"""Field survey jobs on the shared lfd-jobs queue (lazy fossil generation per site).
+
+The job row holds the work; the site records the outcome (`Site.survey_fossil_count`), so a
+surveyed site stays surveyed after its job is purged.
+"""
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from sqlmodel import Session
 
-from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, col, func, select, text
+from app.features.field.application.field_jobs import (
+    KIND_SURVEY,
+    STATUS_DONE,
+    STATUS_FAILED,
+    STATUS_PENDING,
+    STATUS_RUNNING,
+    SurveyJobView,
+    active_job,
+    count_running,
+    enqueue_job,
+    get_job,
+    latest_job,
+)
+from app.models.site import Site
 
-from app.core.database import engine
-from app.models.field_survey_job import FieldSurveyJob
+__all__ = [
+    "STATUS_DONE",
+    "STATUS_FAILED",
+    "STATUS_PENDING",
+    "STATUS_RUNNING",
+    "count_running_survey_jobs",
+    "enqueue_field_survey",
+    "get_field_survey_job",
+    "mark_site_surveyed",
+    "requeue_field_survey",
+    "survey_state",
+]
 
-STATUS_PENDING = "pending"
-STATUS_RUNNING = "running"
-STATUS_DONE = "done"
-STATUS_FAILED = "failed"
+
+def _subject(site_id: int) -> str:
+    return f"site:{site_id}"
+
+
+def survey_state(session: Session, site_id: int) -> SurveyJobView | None:
+    """The site's survey: its active job, else done (when the site was surveyed), else its
+    latest job (failed), else None."""
+    conn = session.connection()
+    job = active_job(conn, kind=KIND_SURVEY, subject=_subject(site_id))
+    if job is not None:
+        return SurveyJobView.of(job)
+    latest = latest_job(conn, kind=KIND_SURVEY, subject=_subject(site_id))
+    site = session.get(Site, site_id)
+    if site is not None and site.survey_fossil_count is not None:
+        return SurveyJobView(
+            id=int(latest.id) if latest is not None else None,
+            site_id=site_id,
+            status=STATUS_DONE,
+            fossil_count=site.survey_fossil_count,
+            error_message=None,
+        )
+    return SurveyJobView.of(latest) if latest is not None else None
 
 
 def enqueue_field_survey(
@@ -21,155 +66,58 @@ def enqueue_field_survey(
     *,
     site_id: int,
     user_id: int,
-) -> tuple[bool, FieldSurveyJob]:
+) -> tuple[bool, SurveyJobView]:
     """Enqueue or onboard a survey fossil-generation job for ``site_id``.
 
     Returns ``(accepted, job)``. ``accepted`` is False when the site already has
-    a pending/running job (caller still gets that job for onboarding).
+    a pending/running job or was surveyed (caller still gets that state for onboarding).
+    A failed survey is queued again.
     """
-    job = session.exec(
-        select(FieldSurveyJob).where(col(FieldSurveyJob.site_id) == site_id)
-    ).first()
+    state = survey_state(session, site_id)
+    if state is not None and state.status in (STATUS_PENDING, STATUS_RUNNING, STATUS_DONE):
+        return False, state
+    return requeue_field_survey(session, site_id=site_id, user_id=user_id)
 
-    if job is not None:
-        if job.status in (STATUS_PENDING, STATUS_RUNNING):
-            return False, job
 
-        # Fossils already generated (or prior failure) — reset only if failed;
-        # done jobs stay done and are not re-enqueued by this helper.
-        if job.status == STATUS_DONE:
-            return False, job
-
-        job.initiated_by_user_id = user_id
-        job.status = STATUS_PENDING
-        job.fossil_count = None
-        job.worker_id = None
-        job.error_message = None
-        job.started_at = None
-        job.finished_at = None
-        session.add(job)
-        session.commit()
-        session.refresh(job)
-        return True, job
-
-    job = FieldSurveyJob(
-        site_id=site_id,
-        initiated_by_user_id=user_id,
-        status=STATUS_PENDING,
-        created_at=datetime.now(timezone.utc),
+def requeue_field_survey(session: Session, *, site_id: int, user_id: int) -> tuple[bool, SurveyJobView]:
+    """Survey the site (again): forget an earlier outcome and queue a job."""
+    site = session.get(Site, site_id)
+    if site is not None and site.survey_fossil_count is not None:
+        site.survey_fossil_count = None
+        session.add(site)
+        session.flush()
+    accepted, job_id = enqueue_job(
+        session.connection(),
+        KIND_SURVEY,
+        {"site_id": site_id, "user_id": user_id},
+        subject=_subject(site_id),
+        owner=str(user_id),
     )
-    session.add(job)
-    try:
-        session.commit()
-        session.refresh(job)
-    except IntegrityError:
-        session.rollback()
-        existing = session.exec(
-            select(FieldSurveyJob).where(col(FieldSurveyJob.site_id) == site_id)
-        ).first()
-        if existing is None:
-            raise
-        return False, existing
+    session.commit()
+    job = get_job(session.connection(), job_id, kind=KIND_SURVEY)
+    assert job is not None
+    return accepted, SurveyJobView.of(job)
 
-    return True, job
+
+def mark_site_surveyed(session: Session, site_id: int, fossil_count: int) -> None:
+    site = session.get(Site, site_id)
+    if site is None:
+        return
+    site.survey_fossil_count = fossil_count
+    session.add(site)
+    session.commit()
 
 
 def count_running_survey_jobs(session: Session) -> int:
-    return int(
-        session.exec(
-            select(func.count())
-            .select_from(FieldSurveyJob)
-            .where(col(FieldSurveyJob.status) == STATUS_RUNNING)
-        ).one()
-    )
+    return count_running(session.connection(), KIND_SURVEY)
 
 
-def recover_stale_running_survey_jobs(
-    session: Session,
-    *,
-    stale_after: timedelta = timedelta(minutes=30),
-) -> int:
-    cutoff = datetime.now(timezone.utc) - stale_after
-    stale_jobs = session.exec(
-        select(FieldSurveyJob).where(
-            col(FieldSurveyJob.status) == STATUS_RUNNING,
-            col(FieldSurveyJob.started_at).is_not(None),
-            col(FieldSurveyJob.started_at) < cutoff,
-        )
-    ).all()
-    for job in stale_jobs:
-        job.status = STATUS_PENDING
-        job.worker_id = None
-        job.started_at = None
-        session.add(job)
-    if stale_jobs:
-        session.commit()
-    return len(stale_jobs)
-
-
-def claim_next_survey_job(
-    session: Session, *, worker_id: str
-) -> FieldSurveyJob | None:
-    if engine.dialect.name == "postgresql":
-        row = session.exec(
-            text(
-                """
-                SELECT id
-                FROM field_survey_job
-                WHERE status = :pending
-                ORDER BY created_at
-                FOR UPDATE SKIP LOCKED
-                LIMIT 1
-                """
-            ).bindparams(pending=STATUS_PENDING)
-        ).first()
-        if row is None:
-            return None
-        job_id = row[0] if isinstance(row, tuple) else row.id
-        job = session.get(FieldSurveyJob, job_id)
-    else:
-        job = session.exec(
-            select(FieldSurveyJob)
-            .where(col(FieldSurveyJob.status) == STATUS_PENDING)
-            .order_by(col(FieldSurveyJob.created_at))
-        ).first()
-
+def get_field_survey_job(session: Session, job_id: int) -> SurveyJobView | None:
+    job = get_job(session.connection(), job_id, kind=KIND_SURVEY)
     if job is None:
         return None
-
-    job.status = STATUS_RUNNING
-    job.worker_id = worker_id
-    job.started_at = datetime.now(timezone.utc)
-    job.attempts += 1
-    session.add(job)
-    session.commit()
-    session.refresh(job)
-    return job
-
-
-def mark_survey_job_done(
-    session: Session,
-    job: FieldSurveyJob,
-    *,
-    fossil_count: int,
-) -> None:
-    job.status = STATUS_DONE
-    job.finished_at = datetime.now(timezone.utc)
-    job.error_message = None
-    job.fossil_count = fossil_count
-    session.add(job)
-    session.commit()
-
-
-def mark_survey_job_failed(
-    session: Session, job: FieldSurveyJob, error_message: str
-) -> None:
-    job.status = STATUS_FAILED
-    job.finished_at = datetime.now(timezone.utc)
-    job.error_message = error_message[:2000]
-    session.add(job)
-    session.commit()
-
-
-def get_field_survey_job(session: Session, job_id: int) -> FieldSurveyJob | None:
-    return session.get(FieldSurveyJob, job_id)
+    view = SurveyJobView.of(job)
+    if view.status == STATUS_DONE and view.fossil_count is None:
+        site = session.get(Site, view.site_id)
+        view.fossil_count = site.survey_fossil_count if site is not None else None
+    return view

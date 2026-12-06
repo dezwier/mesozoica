@@ -12,7 +12,7 @@ from shapely.geometry import box
 from sqlmodel import Session, col, select
 
 from app.models.data_source import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
-from app.models.field_ensure_job import FieldEnsureJob
+from tests.helpers.field_jobs import ensure_jobs
 from app.models.site import Site
 from app.models.site_type import SiteType
 from app.models.user_site import (
@@ -400,7 +400,7 @@ def test_field_ensure_api_enqueues_job(client, session: Session):
     assert payload["missing"] is None
     assert payload["existing_in_radius"] is None
 
-    jobs = list(session.exec(select(FieldEnsureJob)).all())
+    jobs = ensure_jobs(session)
     assert len(jobs) == 1
     assert jobs[0].status == "pending"
     assert jobs[0].cell_key == cell_key(40.0, -100.0, cell_size_m=500.0)
@@ -415,7 +415,7 @@ def test_field_ensure_api_enqueues_job(client, session: Session):
     assert duplicate.status_code == 202
     assert duplicate.json()["accepted"] is False
     assert duplicate.json()["job_id"] == payload["job_id"]
-    assert len(list(session.exec(select(FieldEnsureJob)).all())) == 1
+    assert len(ensure_jobs(session)) == 1
 
 
 def test_field_ensure_api_enqueues_even_when_full(
@@ -467,7 +467,7 @@ def test_field_ensure_api_enqueues_even_when_full(
         and "enqueued=True" in record.message
         for record in caplog.records
     )
-    jobs = list(session.exec(select(FieldEnsureJob)).all())
+    jobs = ensure_jobs(session)
     assert len(jobs) == 1
     assert jobs[0].status == "pending"
 
@@ -522,7 +522,7 @@ def test_field_ensure_worker_noops_when_full(client, session: Session, monkeypat
     field_sites = list(session.exec(select(Site).where(Site.data_source == DATA_SOURCE_FIELD)).all())
     assert len(field_sites) == max_sites
 
-    job = session.exec(select(FieldEnsureJob)).first()
+    job = ensure_jobs(session)[0]
     assert job is not None
     assert job.status == "done"
     assert job.generated_count == 0
@@ -560,7 +560,7 @@ def test_field_ensure_worker_processes_job(client, session: Session, monkeypatch
     field_sites = list(session.exec(select(Site).where(Site.data_source == DATA_SOURCE_FIELD)).all())
     assert len(field_sites) == 50
 
-    job = session.exec(select(FieldEnsureJob)).first()
+    job = ensure_jobs(session)[0]
     assert job is not None
     assert job.status == "done"
     assert job.generated_count == 50

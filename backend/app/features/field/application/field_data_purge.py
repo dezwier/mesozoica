@@ -9,8 +9,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from sqlmodel import Session, col, select
 
 from app.shared.data_sources import DATA_SOURCE_FIELD
-from app.models.field_ensure_job import FieldEnsureJob
-from app.models.field_survey_job import FieldSurveyJob
+from app.features.field.application.field_jobs import KIND_ENSURE, KIND_SURVEY, LfdJobs
 from app.models.fossil import Fossil
 from app.models.site import Site
 from app.models.tool_session import ToolSession
@@ -137,16 +136,8 @@ def purge_all_field_data(
             session.exec(
                 delete(Site).where(col(Site.data_source) == DATA_SOURCE_FIELD)
             )
-        survey_jobs_deleted = int(
-            session.exec(select(func.count()).select_from(FieldSurveyJob)).one()
-        )
-        if survey_jobs_deleted:
-            session.exec(delete(FieldSurveyJob))
-        ensure_jobs_deleted = int(
-            session.exec(select(func.count()).select_from(FieldEnsureJob)).one()
-        )
-        if ensure_jobs_deleted:
-            session.exec(delete(FieldEnsureJob))
+        survey_jobs_deleted = _delete_jobs(session, KIND_SURVEY)
+        ensure_jobs_deleted = _delete_jobs(session, KIND_ENSURE)
 
     users_xp_cleared = 0
     cleared_xp = 0
@@ -214,3 +205,8 @@ def _count_user_sites(session: Session, site_ids: list[int]) -> int:
 
 
 __all__ = ["FieldDataPurgeResult", "purge_all_field_data"]
+
+
+def _delete_jobs(session: Session, kind: str) -> int:
+    """Delete every field job of a kind (lfd_jobs rows); return how many."""
+    return int(session.connection().execute(LfdJobs.delete().where(LfdJobs.c.kind == kind)).rowcount or 0)

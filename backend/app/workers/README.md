@@ -1,6 +1,6 @@
 # Field ensure worker
 
-Always-on Railway service that drains `field_ensure_job` rows and runs `ensure_field_sites_nearby` for each claimed cell.
+Always-on Railway service that drains field jobs from the shared lfd-jobs queue (`lfd_jobs`, kinds `field_ensure` and `field_survey`; see learnfromdata `shared/jobs/SPEC.md`). Ensure jobs run `ensure_field_sites_nearby` for one cell; survey jobs generate a site's fossils and record the count on `site.survey_fossil_count`. Each kind is capped at `FIELD_ENSURE_MAX_CONCURRENT` / `FIELD_SURVEY_MAX_CONCURRENT` running jobs across workers; a job whose worker vanished goes back to the queue after its 30-minute lease, and finished jobs are purged after 7 days.
 
 ## Run locally (Railway Postgres)
 
@@ -53,6 +53,6 @@ After deploy, confirm in field-generate logs:
 - `Opened OSM land filter` and `Opened OSM water exclusion filter` (first boot after an update: `Converted ... .gpkg`)
 - **Never** `falling back to Natural Earth land`
 - `field_ensure_worker: coordinate masks ready`
-- Jobs move from `pending` → `done` in `field_ensure_job`
+- Jobs move from `pending` → `done` (`completed` on the `lfd_jobs` row; the API says `done`)
 
 If the worker crash-loops, verify the volume is mounted, `FETCH_OSM_COORDINATE_MASKS=true` on first boot, and at least 1 GB of memory is available for the one-time conversion.

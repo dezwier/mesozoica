@@ -9,7 +9,7 @@ from sqlmodel import Session, select
 from app.core.game_config import get_game_config
 from app.core.security import create_access_token
 from app.models.data_source import DATA_SOURCE_FIELD
-from app.models.field_ensure_job import FieldEnsureJob
+from tests.helpers.field_jobs import ensure_jobs, finish_all
 from app.models.site import Site
 from app.models.tool import Tool
 from app.models.tool_type import ToolType
@@ -221,7 +221,7 @@ def test_aerial_session_accepts_and_enqueues_ensure(client, session: Session):
     assert params["flight_discovery_distance_m"] == cfg.flight_discovery_distance_m
     job_ids = rows[0].state_json.get("ensure_job_ids") or []
     assert len(job_ids) >= 1
-    jobs = list(session.exec(select(FieldEnsureJob)).all())
+    jobs = ensure_jobs(session)
     assert len(jobs) >= 1
 
 
@@ -418,10 +418,7 @@ def test_promote_schedules_events_in_route_order(session: Session):
     )
     session.commit()
 
-    for job in session.exec(select(FieldEnsureJob)).all():
-        job.status = "done"
-        session.add(job)
-    session.commit()
+    finish_all(session)
 
     promoted = promote_pending_sessions(session)
     assert promoted == 1

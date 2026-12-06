@@ -11,7 +11,6 @@ from sqlmodel import Session, col, select
 
 from app.core.exceptions import NotFoundError, ValidationError
 from app.shared.data_sources import DATA_SOURCE_FIELD
-from app.models.field_ensure_job import FieldEnsureJob
 from app.models.site import Site
 from app.models.tool_session import (
     AERIAL_ACTION_KEYS,
@@ -38,6 +37,7 @@ from app.models.tool_type import ToolType
 from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
 from app.models.user_tool import USER_TOOL_ACTION_DEPLOYED, UserTool
 from app.features.field.public import (
+    get_field_ensure_job,
     STATUS_PENDING,
     STATUS_RUNNING,
     enqueue_field_site_ensure,
@@ -378,7 +378,7 @@ def _ensure_jobs_ready(session: Session, row: ToolSession) -> bool:
 
     pending = 0
     for job_id in job_ids:
-        job = session.get(FieldEnsureJob, int(job_id))
+        job = get_field_ensure_job(session, int(job_id))
         if job is None:
             continue
         if job.status in (STATUS_PENDING, STATUS_RUNNING):

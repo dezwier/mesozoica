@@ -6,8 +6,6 @@ Alembic imports this module to detect schema changes.
 
 from app.models.dinosaur import Dinosaur
 from app.models.dinosaur_type import DinosaurType
-from app.models.field_ensure_job import FieldEnsureJob
-from app.models.field_survey_job import FieldSurveyJob
 from app.models.fossil import Fossil
 from app.models.game_config_release import GameConfigRelease
 from app.models.game_config_revision import GameConfigRevision
@@ -30,8 +28,6 @@ from app.models.weather import Weather
 __all__ = [
     "Dinosaur",
     "DinosaurType",
-    "FieldEnsureJob",
-    "FieldSurveyJob",
     "Fossil",
     "GameConfigRelease",
     "GameConfigRevision",

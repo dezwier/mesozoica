@@ -7,13 +7,12 @@ from app.features.accounts.models.user import User
 from app.features.accounts.models.user_device_token import UserDeviceToken
 from app.features.accounts.models.user_notification import UserNotification
 from app.features.accounts.models.user_user import UserUser
-from app.features.field.models.field_ensure_job import FieldEnsureJob
-from app.features.field.models.field_survey_job import FieldSurveyJob
 from app.features.game_config.models_release import GameConfigRelease
 from app.features.game_config.models_revision import GameConfigRevision
 from app.features.ingestion.models.dinosaur_knowledge_chunk import DinosaurKnowledgeChunk
 from app.features.ingestion.models.dinosaur_knowledge_doc import DinosaurKnowledgeDoc
 from app.features.ingestion.models.dinosaur_knowledge_source import DinosaurKnowledgeSource
+from app.features.field.models.lfd_jobs import LfdJobs
 from app.features.sites.models.site import Site
 from app.features.sites.models.site_type import SiteType
 from app.features.sites.models.user_site import UserSite
@@ -32,14 +31,13 @@ from app.features.weather.models import Weather
 __all__ = [
     "Dinosaur",
     "DinosaurType",
-    "FieldEnsureJob",
-    "FieldSurveyJob",
     "Fossil",
     "GameConfigRelease",
     "GameConfigRevision",
     "DinosaurKnowledgeChunk",
     "DinosaurKnowledgeDoc",
     "DinosaurKnowledgeSource",
+    "LfdJobs",
     "Site",
     "SiteType",
     "Tool",

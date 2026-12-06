@@ -8,7 +8,7 @@ from sqlmodel import Session, select
 from app.core.exceptions import ValidationError
 from app.core.game_config import get_game_config
 from app.core.security import create_access_token
-from app.models.field_ensure_job import FieldEnsureJob
+from tests.helpers.field_jobs import ensure_jobs
 from app.models.tool import Tool
 from app.models.tool_session import (
     ACTION_KEY_FORMATION_MAP,
@@ -147,7 +147,7 @@ def test_start_formation_map_snaps_center_once(client, session: Session) -> None
     assert sum(1 for r in rows if r.status == SESSION_STATUS_CANCELLED) == 1
     assert sum(1 for r in rows if r.status == SESSION_STATUS_ACTIVE) == 1
 
-    jobs = list(session.exec(select(FieldEnsureJob)).all())
+    jobs = ensure_jobs(session)
     assert len(jobs) == 1
     assert jobs[0].reason == ACTION_KEY_FORMATION_MAP
 
