@@ -30,8 +30,7 @@ import 'package:mesozoica/widgets/map/map_rotate_site_card_overlay.dart';
 import 'package:mesozoica/widgets/map/mapbox_aerial_annotations.dart';
 import 'package:mesozoica/widgets/map/mapbox_basemap_config.dart';
 import 'package:mesozoica/widgets/map/mapbox_camera_coordinator.dart';
-import 'package:mesozoica/widgets/map/mapbox_formation_map_overlay.dart';
-import 'package:mesozoica/widgets/map/mapbox_orbit_survey_overlay.dart';
+import 'package:mesozoica/widgets/map/mapbox_mosaic_overlay.dart';
 import 'package:mesozoica/widgets/map/mapbox_site_annotations.dart';
 import 'package:mesozoica/widgets/map/mapbox_viewport_native.dart';
 import 'package:mesozoica/widgets/map/mosaic_raster.dart';
@@ -156,10 +155,10 @@ class _MapboxFieldMapState extends State<MapboxFieldMap>
   MapboxSiteAnnotations? get _annotations => _annotationBundle.site;
   MapboxAerialAnnotations? get _aerialReconAnnotations =>
       _annotationBundle.aerial;
-  final MapboxOrbitSurveyOverlay _orbitSurveyOverlay =
-      MapboxOrbitSurveyOverlay();
-  final MapboxFormationMapOverlay _formationMapOverlay =
-      MapboxFormationMapOverlay();
+  final MapboxMosaicOverlay _orbitSurveyOverlay =
+      MapboxMosaicOverlay.orbitSurvey();
+  final MapboxMosaicOverlay _formationMapOverlay =
+      MapboxMosaicOverlay.formationMap();
   MapboxMap? _map;
   int _lastOrbitSurveySitesRevision = -1;
   int _lastFormationMapSitesRevision = -1;
