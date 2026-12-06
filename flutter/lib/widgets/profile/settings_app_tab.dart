@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:lfd_feedback/lfd_feedback.dart';
 import 'package:lfd_legal/lfd_legal.dart';
 import 'package:lfd_settings/lfd_settings.dart';
@@ -129,7 +129,14 @@ class SettingsAppTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 32),
-          const LegalLinks(app: 'mesozoica'),
+          const LegalLinks(
+            app: 'mesozoica',
+            titles: {
+              LegalPage.privacy: 'Privacy policy',
+              LegalPage.terms: 'Terms and conditions',
+              LegalPage.deleteAccount: 'Account deletion policy',
+            },
+          ),
           SizedBox(height: MediaQuery.of(context).padding.bottom + 24),
         ],
       ),
