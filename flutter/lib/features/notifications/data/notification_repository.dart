@@ -1,42 +1,19 @@
-import 'package:mesozoica/models/user_notification.dart';
+import 'package:lfd_notifications/inbox.dart';
 import 'package:mesozoica/core/networking/api_client.dart';
 import 'package:mesozoica/core/networking/api_transport.dart';
 
-class NotificationsResult {
-  const NotificationsResult({required this.items});
-
-  final List<UserNotificationItem> items;
-}
-
+/// The `/api/v1/notifications` endpoints for the shared inbox
+/// (learnfromdata/shared/notifications/SPEC.md).
 class NotificationService {
   NotificationService({ApiTransport? transport})
     : _transport = transport ?? ApiClient.instance;
 
   final ApiTransport _transport;
 
-  Future<NotificationsResult> getNotifications() async {
-    try {
-      final data = await _transport.get('/api/v1/notifications');
-      final list = data['notifications'] as List<dynamic>? ?? const [];
-      final items = list
-          .map(
-            (entry) =>
-                UserNotificationItem.fromJson(entry as Map<String, dynamic>),
-          )
-          .where((item) => item.isInAppBellItem)
-          .toList();
-      return NotificationsResult(items: items);
-    } catch (_) {
-      return const NotificationsResult(items: []);
-    }
-  }
-
-  Future<bool> markRead(int notificationId) async {
-    try {
-      await _transport.patch('/api/v1/notifications/$notificationId/read');
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
+  InboxApi get api => InboxApi(
+    get: (path) => _transport.get(path),
+    patch: (path) => _transport.patch(path),
+    post: (path) => _transport.post(path),
+    path: '/api/v1/notifications',
+  );
 }

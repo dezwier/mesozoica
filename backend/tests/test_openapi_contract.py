@@ -6,7 +6,7 @@ import json
 from app.main import app
 
 
-OPENAPI_SHA256 = "6b0ea5e823c0e67e89d7beab82677b077cc6b081528e232d1cf5283d69f280eb"
+OPENAPI_SHA256 = "69b63c4859b0b159c04e3cebc8fb90ac0764c820b31f1a7ba9d9fd9a69d92c56"
 
 
 def test_openapi_contract_is_unchanged() -> None:

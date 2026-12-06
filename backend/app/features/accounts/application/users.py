@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import delete, func, update
+from sqlalchemy import delete, func
 from sqlalchemy.orm.attributes import flag_modified
 from sqlmodel import Session, col, select
 from lfd_account import delete_user as delete_firebase_user
@@ -141,7 +141,7 @@ def delete_user_account(session: Session, user: User) -> None:
     Firebase goes first (SPEC.md): if it fails, nothing is deleted and the user can retry.
     """
     from app.features.accounts.infrastructure.push import device_tokens
-    from app.models.user_notification import UserNotification
+    from app.features.accounts.application.notification_enrichment import inbox
     from app.features.accounts.application.relationships import relationships
 
     from app.features.accounts.application.user_images import delete_user_image_file
@@ -153,12 +153,7 @@ def delete_user_account(session: Session, user: User) -> None:
     image_url = user.image_url
     delete_user_data(session, user)
     device_tokens.delete_for_user(session, user.id)
-    session.exec(delete(UserNotification).where(col(UserNotification.user_id) == user.id))
-    session.exec(
-        update(UserNotification)
-        .where(col(UserNotification.actor_user_id) == user.id)
-        .values(actor_user_id=None)
-    )
+    inbox.delete_for_user(session, user.id)
     relationships.delete_for_user(session, user.id)
     session.delete(user)
     session.commit()

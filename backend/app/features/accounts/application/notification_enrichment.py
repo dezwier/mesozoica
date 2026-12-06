@@ -1,52 +1,26 @@
-"""Build notification API payloads from notification rows."""
+"""The in-app inbox on the shared lfd-notifications (learnfromdata/shared/notifications/SPEC.md).
+
+Mesozoica adds the site to each item.
+"""
 
 from __future__ import annotations
 
+from lfd_notifications import Inbox
 from sqlmodel import Session, select
 
 from app.models.site import Site
 from app.models.user import User
 from app.models.user_notification import UserNotification
-from app.schemas.notification import UserNotificationResponse
-from app.features.sites.public import site_display_title
+from app.features.accounts.infrastructure.push import device_tokens
 
 
-def notifications_to_response(
-    session: Session, notifications: list[UserNotification]
-) -> list[UserNotificationResponse]:
-    if not notifications:
-        return []
+def describe(session: Session, rows: list) -> list[dict]:
+    """Site id and title per notification."""
+    from app.features.sites.public import site_display_title
 
-    actor_ids = {n.actor_user_id for n in notifications if n.actor_user_id is not None}
-    actors: dict[int, User] = {}
-    if actor_ids:
-        rows = session.exec(select(User).where(User.id.in_(actor_ids))).all()
-        actors = {u.id: u for u in rows if u.id is not None}
+    ids = {n.site_id for n in rows if n.site_id is not None}
+    sites = {s.site_id: s for s in session.exec(select(Site).where(Site.site_id.in_(ids))).all()} if ids else {}
+    return [{"site_id": n.site_id, "site_label": site_display_title(sites.get(n.site_id))} for n in rows]
 
-    site_ids = {n.site_id for n in notifications if n.site_id is not None}
-    sites: dict[int, Site] = {}
-    if site_ids:
-        site_rows = session.exec(select(Site).where(Site.site_id.in_(site_ids))).all()
-        sites = {s.site_id: s for s in site_rows}
 
-    result: list[UserNotificationResponse] = []
-    for notification in notifications:
-        actor = (
-            actors.get(notification.actor_user_id)
-            if notification.actor_user_id is not None
-            else None
-        )
-        site = sites.get(notification.site_id) if notification.site_id is not None else None
-        result.append(
-            UserNotificationResponse(
-                id=notification.id,  # type: ignore[arg-type]
-                type=notification.type,
-                actor_user_id=notification.actor_user_id,
-                actor_username=actor.username if actor else "",
-                site_id=notification.site_id,
-                site_label=site_display_title(site),
-                read=notification.read,
-                created_at=notification.created_at,
-            )
-        )
-    return result
+inbox = Inbox(UserNotification, User, describe=describe, tokens=device_tokens)

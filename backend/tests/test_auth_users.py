@@ -441,4 +441,5 @@ def test_delete_account_removes_user_and_rows(client: TestClient, session: Sessi
     assert _progress_counts(session, b_id) == (2, 1, 1)
     assert session.exec(select(UserDeviceToken)).all() == []
     remaining = session.exec(select(UserNotification)).all()
-    assert [(n.user_id, n.actor_user_id) for n in remaining] == [(b_id, None)]
+    # Notifications the deleted user caused (e.g. their friend request) go too.
+    assert remaining == []

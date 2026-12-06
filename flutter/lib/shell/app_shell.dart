@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:lfd_push/lfd_push.dart';
+import 'package:lfd_notifications/lfd_notifications.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';

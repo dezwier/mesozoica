@@ -723,12 +723,12 @@ packages:
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
-  lfd_push:
+  lfd_notifications:
     dependency: "direct main"
     description:
-      path: "shared/push/flutter"
+      path: "shared/notifications/flutter"
       ref: HEAD
-      resolved-ref: "7b35fa9d1281bd0530c43e062c3924ec2ea2018c"
+      resolved-ref: "eb268f695cc79a7bb0d7f2101d0b5a75e2a6fb75"
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"

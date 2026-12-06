@@ -4,7 +4,7 @@ import 'package:lfd_account/lfd_account.dart';
 import '../models/profile.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
-import 'package:lfd_push/lfd_push.dart';
+import 'package:lfd_notifications/lfd_notifications.dart';
 
 import '../services/push.dart';
 import '../utils/xp_source_labels.dart';

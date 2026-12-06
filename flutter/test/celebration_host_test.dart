@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lfd_notifications/inbox.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mesozoica/controllers/notification_controller.dart';
@@ -14,10 +15,12 @@ class _NotificationService extends NotificationService {
   final List<int> marked = [];
 
   @override
-  Future<bool> markRead(int notificationId) async {
-    marked.add(notificationId);
-    return true;
-  }
+  InboxApi get api => InboxApi(
+    get: (path) async => {'notifications': <Object?>[]},
+    patch: (path) async => marked.add(int.parse(path.split('/')[1])),
+    post: (path) async {},
+    path: '',
+  );
 }
 
 class _MemoryCache implements ResponseCache {

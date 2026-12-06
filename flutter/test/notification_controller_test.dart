@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lfd_notifications/inbox.dart';
 import 'package:mesozoica/controllers/notification_controller.dart';
 import 'package:mesozoica/models/user_notification.dart';
 import 'package:mesozoica/services/api_response_cache.dart';
@@ -29,19 +30,24 @@ class _SeededNotificationService extends NotificationService {
   int failuresRemaining;
 
   @override
-  Future<NotificationsResult> getNotifications() async {
-    return NotificationsResult(items: List.of(items));
-  }
-
-  @override
-  Future<bool> markRead(int notificationId) async {
-    markedIds.add(notificationId);
-    if (failuresRemaining > 0) {
-      failuresRemaining--;
-      return false;
-    }
-    return true;
-  }
+  InboxApi get api => InboxApi(
+    get: (path) async => {
+      'notifications': [for (final item in items) item.toJson()],
+    },
+    patch: (path) async {
+      markedIds.add(int.parse(path.split('/')[1]));
+      if (failuresRemaining > 0) {
+        failuresRemaining--;
+        throw StateError('offline');
+      }
+    },
+    post: (path) async {
+      for (var i = 0; i < items.length; i++) {
+        items[i] = items[i].copyWith(read: true);
+      }
+    },
+    path: '',
+  );
 }
 
 class _MemoryResponseCache implements ResponseCache {

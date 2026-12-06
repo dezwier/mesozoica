@@ -1,4 +1,6 @@
-class UserNotificationItem {
+import 'package:lfd_notifications/inbox.dart';
+
+class UserNotificationItem implements InboxEntry {
   const UserNotificationItem({
     required this.id,
     required this.type,
@@ -10,12 +12,14 @@ class UserNotificationItem {
     required this.createdAt,
   });
 
+  @override
   final int id;
   final String type;
   final int? actorUserId;
   final String actorUsername;
   final int? siteId;
   final String siteLabel;
+  @override
   final bool read;
   final DateTime createdAt;
 

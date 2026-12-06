@@ -1,11 +1,11 @@
 """
 Mesozoica's push notifications: what to send and to whom. Device tokens and FCM are the
-shared lfd-push (learnfromdata/shared/push); nothing is sent when Firebase is not configured.
+shared lfd-notifications (learnfromdata/shared/notifications); nothing is sent when Firebase is not configured.
 """
 
 from __future__ import annotations
 
-from lfd_push import DeviceTokens
+from lfd_notifications import DeviceTokens
 from sqlmodel import Session, select
 
 from app.features.accounts.models.user_device_token import UserDeviceToken
@@ -22,12 +22,6 @@ def _get_unread_notification_badge_count(session: Session, user_id: int) -> int:
         .where(UserNotification.read == False)  # noqa: E712
     ).all()
     return len(rows)
-
-
-def sync_unread_badge(session: Session, user_id: int) -> None:
-    """Push the current unread notification count to the device app-icon badge."""
-    if device_tokens.for_user(session, user_id):
-        device_tokens.sync_badge(session, user_id, _get_unread_notification_badge_count(session, user_id))
 
 
 def send_site_celebration_push(

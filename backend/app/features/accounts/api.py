@@ -10,7 +10,7 @@ from app.features.accounts.infrastructure.push import device_tokens
 from app.core.database import get_session
 from app.core.security import get_current_user
 
-# POST /auth/device-token (shared lfd-push)
+# POST /auth/device-token (shared lfd-notifications)
 device_token_router = device_tokens.router(
     current_user=get_current_user, get_session=get_session, path="/auth/device-token"
 )

@@ -28,11 +28,11 @@ dependencies:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/account/flutter
-  # Push notifications; see learnfromdata/shared/push/SPEC.md.
-  lfd_push:
+  # Push and the in-app inbox; see learnfromdata/shared/notifications/SPEC.md.
+  lfd_notifications:
     git:
       url: https://github.com/dezwier/learnfromdata.git
-      path: shared/push/flutter
+      path: shared/notifications/flutter
   # Force update; see learnfromdata/shared/app_update/SPEC.md.
   lfd_app_update:
     git:

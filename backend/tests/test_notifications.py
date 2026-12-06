@@ -100,14 +100,14 @@ def test_mark_notification_read_syncs_unread_badge(client: TestClient, monkeypat
     assert len(items) == 1
     notification_id = items[0]["id"]
 
-    synced: list[int] = []
+    synced: list[tuple[int, int]] = []
 
-    def _fake_sync(session, uid: int) -> None:
-        synced.append(uid)
+    def _fake_sync(session, uid: int, unread: int) -> None:
+        synced.append((uid, unread))
 
-    # Endpoint imports sync_unread_badge at call time from push_service.
+    # The shared inbox sends the badge through the app's device tokens.
     monkeypatch.setattr(
-        "app.services.push_service.sync_unread_badge",
+        "app.features.accounts.infrastructure.push.device_tokens.sync_badge",
         _fake_sync,
     )
 
@@ -116,7 +116,7 @@ def test_mark_notification_read_syncs_unread_badge(client: TestClient, monkeypat
         headers={"Authorization": f"Bearer {token}"},
     )
     assert mark_read.status_code == 200
-    assert synced == [user_id]
+    assert synced == [(user_id, 0)]
 
 
 def test_friend_request_creates_notification_and_accept_notifies_requester(client: TestClient):
