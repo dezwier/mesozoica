@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mesozoica/widgets/map/mosaic_raster.dart';
 import 'package:mesozoica/widgets/map/orbit_survey_raster.dart';
 
 void main() {
@@ -23,7 +24,7 @@ void main() {
     );
 
     final result = buildOrbitSurveyPngIsolate(request.toIsolatePayload());
-    final raster = orbitSurveyResultFromIsolate(result);
+    final raster = MosaicRaster.fromPngPayload(result);
     expect(raster.width, 32);
     expect(raster.height, 32);
     expect(raster.pngBytes, isNotNull);

@@ -34,6 +34,7 @@ import 'package:mesozoica/widgets/map/mapbox_formation_map_overlay.dart';
 import 'package:mesozoica/widgets/map/mapbox_orbit_survey_overlay.dart';
 import 'package:mesozoica/widgets/map/mapbox_site_annotations.dart';
 import 'package:mesozoica/widgets/map/mapbox_viewport_native.dart';
+import 'package:mesozoica/widgets/map/mosaic_raster.dart';
 import 'package:mesozoica/widgets/map/orbit_survey_raster.dart';
 
 import 'mapbox_annotation_bundle.dart';
@@ -633,7 +634,7 @@ class _MapboxFieldMapState extends State<MapboxFieldMap>
       await _orbitSurveyOverlay.clear();
       return;
     }
-    final raster = orbitSurveyResultFromIsolate(isolateResult);
+    final raster = MosaicRaster.fromPngPayload(isolateResult);
     await _orbitSurveyOverlay.sync(raster: raster);
   }
 
@@ -691,7 +692,7 @@ class _MapboxFieldMapState extends State<MapboxFieldMap>
       await _formationMapOverlay.clear();
       return;
     }
-    final raster = formationMapResultFromIsolate(isolateResult);
+    final raster = MosaicRaster.fromPngPayload(isolateResult);
     await _formationMapOverlay.sync(raster: raster);
   }
 

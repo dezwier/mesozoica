@@ -5,7 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 
-import 'formation_map_raster.dart';
+import 'mosaic_raster.dart';
 
 const String formationMapSourceId = 'formation-map-source';
 const String formationMapLayerId = 'formation-map-layer';
@@ -38,7 +38,7 @@ class MapboxFormationMapOverlay {
     }
   }
 
-  Future<void> sync({required FormationMapRasterResult raster}) async {
+  Future<void> sync({required MosaicRaster raster}) async {
     final map = _map;
     if (map == null) return;
     final seq = ++_syncSeq;

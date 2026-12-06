@@ -5,7 +5,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 
-import 'orbit_survey_raster.dart';
+import 'mosaic_raster.dart';
 
 const String orbitSurveySourceId = 'orbit-survey-source';
 const String orbitSurveyLayerId = 'orbit-survey-layer';
@@ -35,7 +35,7 @@ class MapboxOrbitSurveyOverlay {
     }
   }
 
-  Future<void> sync({required OrbitSurveyRasterResult raster}) async {
+  Future<void> sync({required MosaicRaster raster}) async {
     final map = _map;
     if (map == null) return;
     final seq = ++_syncSeq;
