@@ -1,10 +1,7 @@
-import 'dart:async';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:http/http.dart' as http;
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 
 import '../../controllers/aerial_session_controller.dart';
@@ -12,11 +9,10 @@ import '../../models/aerial_action_kind.dart';
 import '../../models/site_map_filters.dart';
 import '../../models/tool_session.dart';
 import '../../services/auth_service.dart';
-import '../../services/token_storage.dart';
+import 'puck_avatar.dart';
 
 const double _scoutPuckLogicalSize = 28;
 const double _scoutPuckPixelRatio = 3;
-const String _scoutPuckFallbackAsset = 'assets/images/logo.png';
 
 /// Active sessions always; past only when [showPastAerialRoutes] and within 24h.
 List<ToolSession> aerialSessionsForMap({
@@ -268,7 +264,7 @@ class MapboxAerialAnnotations {
     if (_cachedPuckPng != null && _cachedPuckKey == key) {
       return _cachedPuckPng!;
     }
-    final avatar = await _loadAvatar(imageUrl);
+    final avatar = await loadPuckAvatar(imageUrl);
     try {
       final png = await _renderScoutPuckPng(avatar: avatar, accent: accent);
       _cachedPuckPng = png;
@@ -278,66 +274,6 @@ class MapboxAerialAnnotations {
       avatar?.dispose();
     }
   }
-}
-
-Future<ui.Image?> _loadAvatar(String imageUrl) async {
-  if (imageUrl.isNotEmpty) {
-    final cached = await _imageFromProvider(
-      CachedNetworkImageProvider(imageUrl),
-    );
-    if (cached != null) return cached;
-    try {
-      final token = await TokenStorage.loadToken();
-      final response = await http.get(
-        Uri.parse(imageUrl),
-        headers: {
-          if (token != null && token.isNotEmpty)
-            'Authorization': 'Bearer $token',
-        },
-      );
-      if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
-        return _decodeUiImage(response.bodyBytes);
-      }
-    } catch (_) {}
-  }
-  try {
-    final data = await rootBundle.load(_scoutPuckFallbackAsset);
-    return _decodeUiImage(data.buffer.asUint8List());
-  } catch (_) {
-    return null;
-  }
-}
-
-Future<ui.Image?> _imageFromProvider(ImageProvider provider) async {
-  final completer = Completer<ui.Image?>();
-  final stream = provider.resolve(ImageConfiguration.empty);
-  late final ImageStreamListener listener;
-  listener = ImageStreamListener(
-    (info, _) {
-      if (!completer.isCompleted) {
-        completer.complete(info.image.clone());
-      }
-      stream.removeListener(listener);
-    },
-    onError: (Object error, StackTrace? stackTrace) {
-      if (!completer.isCompleted) completer.complete(null);
-      stream.removeListener(listener);
-    },
-  );
-  stream.addListener(listener);
-  return completer.future.timeout(
-    const Duration(seconds: 8),
-    onTimeout: () {
-      stream.removeListener(listener);
-      return null;
-    },
-  );
-}
-
-Future<ui.Image> _decodeUiImage(Uint8List bytes) async {
-  final codec = await ui.instantiateImageCodec(bytes);
-  final frame = await codec.getNextFrame();
-  return frame.image;
 }
 
 Future<Uint8List> _renderScoutPuckPng({
@@ -366,32 +302,12 @@ Future<Uint8List> _renderScoutPuckPng({
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, pixelRatio * 1.4),
   );
 
-  final innerRadius = radius - borderWidth / 2;
-  canvas.drawCircle(center, innerRadius, Paint()..color = Colors.white);
-
-  canvas.save();
-  canvas.clipPath(
-    ui.Path()..addOval(Rect.fromCircle(center: center, radius: innerRadius)),
-  );
-  if (avatar != null) {
-    paintImage(
-      canvas: canvas,
-      rect: Rect.fromCircle(center: center, radius: innerRadius),
-      image: avatar,
-      fit: BoxFit.cover,
-      filterQuality: FilterQuality.medium,
-      isAntiAlias: true,
-    );
-  }
-  canvas.restore();
-
-  canvas.drawCircle(
-    center,
-    radius,
-    Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = borderWidth,
+  paintAvatarDisc(
+    canvas,
+    center: center,
+    radius: radius,
+    borderWidth: borderWidth,
+    avatar: avatar,
   );
 
   final height = radius * 0.4;
@@ -419,12 +335,5 @@ Future<Uint8List> _renderScoutPuckPng({
       ..strokeJoin = StrokeJoin.round,
   );
 
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(dim, dim);
-  final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-  image.dispose();
-  if (bytes == null) {
-    throw StateError('Failed to encode aerial recon scout puck PNG');
-  }
-  return bytes.buffer.asUint8List();
+  return encodePuckPng(recorder, dim);
 }

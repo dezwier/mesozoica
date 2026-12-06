@@ -1,23 +1,20 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart';
 
 import '../../config/map_config.dart';
-import '../../services/token_storage.dart';
 import 'map_perf_counters.dart';
 import 'mapbox_site_annotations.dart';
+import 'puck_avatar.dart';
 
 const double _locationPuckLogicalSize = 32;
 const double _locationPuckPixelRatio = 3;
-const String _locationPuckFallbackAsset = 'assets/images/logo.png';
 
 /// Brown pulse matching map chrome earth tones.
 const Color locationPuckPulseBrown = Color(0xFF8D6E63);
@@ -458,7 +455,7 @@ class MapboxCameraCoordinator {
     // should not re-download or re-rasterize the profile image.
     final avatarKey = avatarImageUrl ?? '';
     if (_puckTopImage == null || _puckAvatarUrl != avatarKey) {
-      final avatar = await _loadLocationPuckAvatar(avatarImageUrl);
+      final avatar = await loadPuckAvatar(avatarImageUrl);
       try {
         _puckTopImage = await _renderAvatarLocationPuckPng(
           logicalSize: _locationPuckLogicalSize,
@@ -723,67 +720,6 @@ class MapboxCameraCoordinator {
   return (dim: dim, center: center, radius: radius, borderWidth: borderWidth);
 }
 
-Future<ui.Image?> _loadLocationPuckAvatar(String? imageUrl) async {
-  if (imageUrl != null && imageUrl.isNotEmpty) {
-    final cached = await _imageFromProvider(
-      CachedNetworkImageProvider(imageUrl),
-    );
-    if (cached != null) return cached;
-
-    try {
-      final token = await TokenStorage.loadToken();
-      final response = await http.get(
-        Uri.parse(imageUrl),
-        headers: {
-          if (token != null && token.isNotEmpty)
-            'Authorization': 'Bearer $token',
-        },
-      );
-      if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
-        return _decodeUiImage(response.bodyBytes);
-      }
-    } catch (_) {}
-  }
-  try {
-    final data = await rootBundle.load(_locationPuckFallbackAsset);
-    return _decodeUiImage(data.buffer.asUint8List());
-  } catch (_) {
-    return null;
-  }
-}
-
-Future<ui.Image?> _imageFromProvider(ImageProvider provider) async {
-  final completer = Completer<ui.Image?>();
-  final stream = provider.resolve(ImageConfiguration.empty);
-  late final ImageStreamListener listener;
-  listener = ImageStreamListener(
-    (info, _) {
-      if (!completer.isCompleted) {
-        completer.complete(info.image.clone());
-      }
-      stream.removeListener(listener);
-    },
-    onError: (Object error, StackTrace? stackTrace) {
-      if (!completer.isCompleted) completer.complete(null);
-      stream.removeListener(listener);
-    },
-  );
-  stream.addListener(listener);
-  return completer.future.timeout(
-    const Duration(seconds: 8),
-    onTimeout: () {
-      stream.removeListener(listener);
-      return null;
-    },
-  );
-}
-
-Future<ui.Image> _decodeUiImage(Uint8List bytes) async {
-  final codec = await ui.instantiateImageCodec(bytes);
-  final frame = await codec.getNextFrame();
-  return frame.image;
-}
-
 Future<Uint8List> _renderLocationPuckShadowPng({
   required double logicalSize,
 }) async {
@@ -807,7 +743,7 @@ Future<Uint8List> _renderLocationPuckShadowPng({
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, pixelRatio * 2.2),
   );
 
-  return _encodePng(recorder, dim);
+  return encodePuckPng(recorder, dim);
 }
 
 Future<Uint8List> _renderAvatarLocationPuckPng({
@@ -833,36 +769,15 @@ Future<Uint8List> _renderAvatarLocationPuckPng({
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, pixelRatio * 1.6),
   );
 
-  final innerRadius = radius - borderWidth / 2;
-
-  canvas.drawCircle(center, innerRadius, Paint()..color = Colors.white);
-
-  canvas.save();
-  canvas.clipPath(
-    ui.Path()..addOval(Rect.fromCircle(center: center, radius: innerRadius)),
-  );
-  if (avatar != null) {
-    paintImage(
-      canvas: canvas,
-      rect: Rect.fromCircle(center: center, radius: innerRadius),
-      image: avatar,
-      fit: BoxFit.cover,
-      filterQuality: FilterQuality.medium,
-      isAntiAlias: true,
-    );
-  }
-  canvas.restore();
-
-  canvas.drawCircle(
-    center,
-    radius,
-    Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = borderWidth,
+  paintAvatarDisc(
+    canvas,
+    center: center,
+    radius: radius,
+    borderWidth: borderWidth,
+    avatar: avatar,
   );
 
-  return _encodePng(recorder, dim);
+  return encodePuckPng(recorder, dim);
 }
 
 /// Transparent PNG with a white heading arrow; Mapbox rotates this layer.
@@ -904,16 +819,6 @@ Future<Uint8List> _renderHeadingArrowPng({required double logicalSize}) async {
       ..strokeJoin = StrokeJoin.round,
   );
 
-  return _encodePng(recorder, dim);
+  return encodePuckPng(recorder, dim);
 }
 
-Future<Uint8List> _encodePng(ui.PictureRecorder recorder, int dim) async {
-  final picture = recorder.endRecording();
-  final image = await picture.toImage(dim, dim);
-  final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
-  image.dispose();
-  if (bytes == null) {
-    throw StateError('Failed to encode location puck PNG');
-  }
-  return bytes.buffer.asUint8List();
-}
