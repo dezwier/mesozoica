@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from sqlalchemy import func, or_
-from sqlmodel import Session, select
 
 from app.models.dinosaur_type import DinosaurType
 
@@ -29,7 +28,3 @@ def dino_name_match_clause(dinos: list[str]):
         func.lower(DinosaurType.wikipedia_title).in_(lowered),
     )
 
-
-def find_dinosaurs_by_names(session: Session, dinos: list[str]) -> list[DinosaurType]:
-    stmt = select(DinosaurType).where(dino_name_match_clause(dinos))
-    return list(session.exec(stmt).all())

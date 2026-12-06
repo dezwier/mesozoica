@@ -6,13 +6,11 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from unittest.mock import MagicMock
 
-import pytest
 from sqlmodel import Session, select
 
 from app.models.dinosaur_type import DinosaurType
 from app.models.fossil import Fossil
 from app.services.pbdb_service.sync import (
-    build_fossil_description,
     reset_fossils_insert_time,
     resolve_since,
     sync_exit_code,
@@ -364,18 +362,6 @@ def test_sync_dry_run_counts_unchanged_without_overwrite(session: Session):
 
     assert summary.counters.unchanged == 1
     assert summary.counters.updated == 0
-
-
-def test_build_fossil_description_composes_site_summary():
-    description = build_fossil_description(_tyrannosaurus_record())
-    assert description is not None
-    assert "Huxley" in description
-    assert "Kneehills Tuff" in description
-    assert "Lithology:" in description
-
-
-def test_build_fossil_description_returns_none_without_text():
-    assert build_fossil_description({"occurrence_no": "1"}) is None
 
 
 def test_sync_exit_code_zero_on_success():

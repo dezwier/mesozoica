@@ -89,7 +89,6 @@ def test_tool_actions_yaml_loads_orbit_survey_knobs() -> None:
     assert cfg.range == 0.35
     assert cfg.min_range_m == 200.0
     assert cfg.max_range_m == 2000.0
-    assert abs(cfg.resolved_range_m() - (200 + 0.35 * 1800)) < 1e-6
     assert cfg.base_alpha == 0.48
     assert cfg.range_fade == 0.85
     assert cfg.boundary_blur == 1.0

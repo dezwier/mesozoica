@@ -52,17 +52,6 @@ def album_local_path_for(local_full_path: Path, full_relative_path: str) -> Path
     ).name
 
 
-def is_album_relative_path(relative: str) -> bool:
-    """True for ``Original/album/Name.webp`` style paths."""
-    text = relative.strip().replace("\\", "/")
-    parts = [p for p in text.split("/") if p]
-    return (
-        len(parts) == 3
-        and parts[1] == ALBUM_DIR_NAME
-        and is_allowed_image_filename(parts[2])
-    )
-
-
 def list_local_album_relative_paths(root: Path) -> list[str]:
     """Album thumbs already present under version folders on disk."""
     paths: list[str] = []

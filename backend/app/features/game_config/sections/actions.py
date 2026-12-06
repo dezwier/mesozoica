@@ -153,13 +153,6 @@ class RockTypeColorsConfig(BaseModel):
             for key, color in value.items()
         }
 
-    def for_rock_type(self, rock_type: str | None) -> tuple[int, int, int]:
-        key = (rock_type or "").strip().lower()
-        if key and key in self.formation_map:
-            return self.formation_map[key]
-        return self.formation_map.get("other", (0x88, 0x88, 0x88))
-
-
 class OrbitSurveyActionConfig(BaseModel):
     """Knobs for the Orbit Survey period-mosaic overlay."""
 
@@ -201,12 +194,6 @@ class OrbitSurveyActionConfig(BaseModel):
         if self.max_range_m < self.min_range_m:
             raise ValueError("max_range_m must be >= min_range_m")
         return self
-
-    def resolved_range_m(self) -> float:
-        return float(self.min_range_m) + float(self.range) * (
-            float(self.max_range_m) - float(self.min_range_m)
-        )
-
 
 class FormationMapActionConfig(BaseModel):
     """Knobs for the Formation Map rock-type square mosaic."""
@@ -251,15 +238,6 @@ class FormationMapActionConfig(BaseModel):
         if self.max_wideness_m < self.min_wideness_m:
             raise ValueError("max_wideness_m must be >= min_wideness_m")
         return self
-
-    def resolved_wideness_m(self) -> float:
-        cell = float(self.cell_size_m)
-        lo = max(float(self.min_wideness_m), cell)
-        hi = max(float(self.max_wideness_m), lo)
-        raw = max(lo, min(hi, float(self.wideness_m)))
-        n = max(1, int(round(raw / cell)))
-        return float(n * cell)
-
 
 class TerrainEchoActionConfig(BaseModel):
     """Knobs for the Terrain Echo vintage radar overlay."""
@@ -369,35 +347,23 @@ class MainParamBuffActionConfig(BaseModel):
             return tuple(out)
         raise ValueError("active_weather_times must be a sequence or null")
 
-    def _using_site_discovery_mod(self, param: str) -> ParamModifier | None:
+    def site_discovery_mod(self, param: str) -> ParamModifier | None:
+        """Active ``using`` / ``field_survey`` modifier for ``param``, if any."""
         mods = self.modifies_main_params
         if mods is None:
             return None
         return mods.params_for("using", "field_survey").get(param)
 
-    def site_discovery_mod(self, param: str) -> ParamModifier | None:
-        """Active ``using`` / ``field_survey`` modifier for ``param``, if any."""
-        return self._using_site_discovery_mod(param)
-
-    def is_active_for_weather_time(self, weather_time: str | None) -> bool:
-        """True when buff mods apply for ``weather_time`` (always if unrestricted)."""
-        allowed = self.active_weather_times
-        if allowed is None:
-            return True
-        if weather_time is None:
-            return False
-        return weather_time in allowed
-
     @property
     def added_visibility_range_m(self) -> float | None:
-        mod = self._using_site_discovery_mod("visibility_distance_m")
+        mod = self.site_discovery_mod("visibility_distance_m")
         if mod is None or mod.op != "add":
             return None
         return float(mod.value)
 
     @property
     def added_discovery_rate(self) -> float | None:
-        mod = self._using_site_discovery_mod("discovery_chance")
+        mod = self.site_discovery_mod("discovery_chance")
         if mod is None or mod.op != "add":
             return None
         return float(mod.value)

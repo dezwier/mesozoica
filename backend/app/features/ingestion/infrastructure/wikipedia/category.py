@@ -148,25 +148,6 @@ def list_dinosaur_sync_batches(
     )
 
 
-def list_dinosaur_sync_candidates(
-    client: WikipediaClient,
-    *,
-    category: str | None = None,
-    max_pages: int | None = None,
-    groups: list[CatalogGroup] | None = None,
-    group_id: str | None = None,
-) -> list[CategoryMember]:
-    """Return a flat, deduplicated candidate list (selected categories merged)."""
-    batches = list_dinosaur_sync_batches(
-        client,
-        category=category,
-        max_pages=max_pages,
-        groups=groups,
-        group_id=group_id,
-    )
-    return merge_category_members(*(members for _, members in batches))
-
-
 def list_category_subcategories(
     client: WikipediaClient,
     category: str,

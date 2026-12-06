@@ -373,11 +373,6 @@ def osm_coordinate_masks_available() -> bool:
     return _osm_masks_available_at(resolve_coordinate_data_dir())
 
 
-def osm_geopackage_path(directory: Path) -> Path:
-    """The indexed GeoPackage copy of the shapefile in ``directory`` (same stem)."""
-    return _find_shapefile(directory).with_suffix(".gpkg")
-
-
 def ensure_osm_geopackage(directory: Path) -> Path:
     """Convert the directory's shapefile to a GeoPackage once; return its path.
 
@@ -560,10 +555,3 @@ def ensure_osm_coordinate_masks_on_disk() -> None:
             f"OSM coordinate mask fetch completed but files are still missing under {data_dir}"
         )
 
-
-def clear_coordinate_filter_cache() -> None:
-    """Clear cached polygon filters (mainly for tests)."""
-    resolve_coordinate_data_dir.cache_clear()
-    load_osm_land_filter.cache_clear()
-    load_osm_water_exclusion_filter.cache_clear()
-    load_land_polygon_filter.cache_clear()

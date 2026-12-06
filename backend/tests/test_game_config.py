@@ -13,7 +13,6 @@ from app.core.game_config import (
     build_game_config,
     canonical_checksum,
     get_game_config,
-    load_game_config,
     load_yaml_documents,
     resolve_game_config_dir,
 )
@@ -28,6 +27,7 @@ EXPECTED_SKILL_IDS = (
     "bone_quarry",
     "science_hall",
 )
+from tests.helpers.game_config import load_game_config
 
 
 def test_skill_ids_unchanged() -> None:
@@ -201,18 +201,6 @@ def test_load_game_config_structure() -> None:
     assert nocturne.site_discovery_mod("visibility_distance_m") is not None
     assert nocturne.site_discovery_mod("discovery_chance") is not None
     assert nocturne.site_discovery_mod("discovery_max_speed_kmh") is None
-
-    modifying = {
-        key for key, _ in tools.tools_modifying_skill("field_survey")
-    }
-    assert {
-        "ridge_glass",
-        "trail_striders",
-        "expedition_drivetrain",
-        "canyon_throttle",
-        "overland_chassis",
-        "nocturne_lens",
-    } <= modifying
 
     assert len(config.leveling.skills) == 3
     assert len(config.leveling.career_titles) == 99

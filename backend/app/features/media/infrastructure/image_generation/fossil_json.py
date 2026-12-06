@@ -109,17 +109,6 @@ def fossil_to_image_prompt_json(
     return _truncate_fossil_payload(payload, cap)
 
 
-def fossil_to_prompt_json(
-    fossil: Fossil,
-    *,
-    dinosaur_name: str,
-    max_chars: int | None = None,
-) -> str:
-    """Compact JSON string for fossil image prompts, truncated if needed."""
-    del dinosaur_name
-    return fossil_to_image_prompt_json(fossil, max_chars=max_chars)
-
-
 def _serialize_value(value: Any) -> Any:
     if isinstance(value, Decimal):
         return float(value)

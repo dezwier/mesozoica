@@ -25,7 +25,6 @@ from app.services.field_service.field_coordinate_filter import CoordinateSampler
 from app.services.field_service.field_generate import (
     FIELD_SITE_ID_START,
     FieldSiteLazyConfig,
-    _next_field_site_id,
     ensure_field_sites_nearby,
 )
 from app.services.field_service.field_ensure_queue import cell_key
@@ -515,9 +514,9 @@ def test_field_ensure_worker_noops_when_full(client, session: Session, monkeypat
     )
     assert response.status_code == 202
 
-    from app.workers.field_ensure_worker import process_one_job
+    from app.workers.field_ensure_worker import process_one_ensure_job
 
-    assert process_one_job(worker_id="test-worker") is True
+    assert process_one_ensure_job(worker_id="test-worker") is True
 
     field_sites = list(session.exec(select(Site).where(Site.data_source == DATA_SOURCE_FIELD)).all())
     assert len(field_sites) == max_sites
@@ -553,9 +552,9 @@ def test_field_ensure_worker_processes_job(client, session: Session, monkeypatch
     )
     assert response.status_code == 202
 
-    from app.workers.field_ensure_worker import process_one_job
+    from app.workers.field_ensure_worker import process_one_ensure_job
 
-    assert process_one_job(worker_id="test-worker") is True
+    assert process_one_ensure_job(worker_id="test-worker") is True
 
     field_sites = list(session.exec(select(Site).where(Site.data_source == DATA_SOURCE_FIELD)).all())
     assert len(field_sites) == 50
@@ -565,32 +564,6 @@ def test_field_ensure_worker_processes_job(client, session: Session, monkeypatch
     assert job.status == "done"
     assert job.generated_count == 50
     assert job.total_in_radius == 50
-
-
-def test_next_field_site_id_reads_postgresql_nextval_row(session: Session, monkeypatch):
-    from types import SimpleNamespace
-
-    monkeypatch.setattr(
-        "app.services.field_service.field_generate.engine",
-        SimpleNamespace(dialect=SimpleNamespace(name="postgresql")),
-    )
-
-    class _SeqResult:
-        def __init__(self, value):
-            self._value = value
-
-        def one(self):
-            return (self._value,)
-
-    def fake_exec(stmt):
-        sql = str(stmt)
-        if "nextval" not in sql:
-            raise AssertionError(f"unexpected sql: {sql}")
-        return _SeqResult(FIELD_SITE_ID_START + 7)
-
-    monkeypatch.setattr(session, "exec", fake_exec)
-
-    assert _next_field_site_id(session) == FIELD_SITE_ID_START + 7
 
 
 def test_ensure_uses_fresh_ids_after_existing_field_site(

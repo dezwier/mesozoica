@@ -13,7 +13,6 @@ from app.services.curated_image_service.album_thumb import (
     album_relative_path_for,
     derived_album_relative_paths,
     generate_album_thumb_bytes,
-    is_album_relative_path,
     write_album_thumb,
 )
 from app.services.curated_image_service.versions import ORIGINAL_VERSION
@@ -33,12 +32,6 @@ def test_album_relative_path_for():
     assert album_relative_path_for("Summer 26/foo.JPEG") == (
         "Summer 26/album/foo.webp"
     )
-
-
-def test_is_album_relative_path():
-    assert is_album_relative_path("Original/album/Tyrannosaurus.webp")
-    assert not is_album_relative_path("Original/Tyrannosaurus.png")
-    assert not is_album_relative_path("Original/thumbs/x.webp")
 
 
 def test_generate_album_thumb_bytes_caps_size():

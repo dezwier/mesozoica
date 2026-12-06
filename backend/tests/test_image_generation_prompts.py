@@ -10,7 +10,6 @@ from app.services.image_generation_service.fossil_json import (
     fossil_to_enrichment_prompt_dict,
     fossil_to_image_prompt_dict,
     fossil_to_prompt_dict,
-    fossil_to_prompt_json,
 )
 from app.services.image_generation_service.prompting import (
     build_dinosaur_image_prompt,
@@ -199,18 +198,6 @@ def test_build_fossil_preservation_brief_maps_llm_imp_fields():
     assert "poor" in brief
     assert "trace_only" in brief
     assert "sandstone" in brief
-
-
-def test_fossil_to_prompt_json_respects_max_chars():
-    fossil = Fossil(
-        id=1,
-        dinosaur_id=1,
-        component_comments="x" * 5000,
-        geogcomments="y" * 5000,
-        pres_mode="body",
-    )
-    text = fossil_to_prompt_json(fossil, dinosaur_name="Foo", max_chars=400)
-    assert len(text) <= 400
 
 
 def test_build_site_type_image_prompt_emphasizes_rock_type_and_period():

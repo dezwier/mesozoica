@@ -15,7 +15,6 @@ from app.services.wikipedia_service.category import (
     is_wikipedia_list_title,
     list_category_articles,
     list_dinosaur_sync_batches,
-    list_dinosaur_sync_candidates,
     merge_category_members,
 )
 
@@ -124,34 +123,6 @@ def test_list_dinosaur_sync_batches_returns_separate_categories(monkeypatch):
     ]
 
 
-def test_list_dinosaur_sync_candidates_merges_default_categories(monkeypatch):
-    client = MagicMock()
-    calls: list[str | None] = []
-    group = _dinosaur_group()
-    titles = [category.title for category in group.categories]
-
-    def fake_list_category(_client, category, *, max_pages=None):
-        calls.append(category)
-        if category == titles[0]:
-            return [CategoryMember(page_id=1, title="Tyrannosaurus")]
-        if category == titles[1]:
-            return [
-                CategoryMember(page_id=1, title="Tyrannosaurus"),
-                CategoryMember(page_id=2, title="Archaeopteryx"),
-            ]
-        raise AssertionError(f"unexpected category: {category}")
-
-    monkeypatch.setattr(
-        "app.services.wikipedia_service.category.list_category_articles",
-        fake_list_category,
-    )
-
-    members = list_dinosaur_sync_candidates(client, groups=[group])
-
-    assert calls == titles
-    assert [member.title for member in members] == ["Tyrannosaurus", "Archaeopteryx"]
-
-
 def test_list_dinosaur_sync_batches_honors_explicit_category(monkeypatch):
     client = MagicMock()
 
@@ -181,23 +152,6 @@ def test_list_dinosaur_sync_batches_honors_explicit_category(monkeypatch):
     ]
 
 
-def test_list_dinosaur_sync_candidates_honors_explicit_category(monkeypatch):
-    client = MagicMock()
-
-    monkeypatch.setattr(
-        "app.services.wikipedia_service.category.list_category_articles",
-        lambda *_args, **_kwargs: [CategoryMember(page_id=9, title="OnlyOne")],
-    )
-
-    members = list_dinosaur_sync_candidates(
-        client,
-        category="Category:Custom",
-        max_pages=5,
-    )
-
-    assert [member.title for member in members] == ["OnlyOne"]
-
-
 def test_list_dinosaur_sync_batches_applies_global_max_pages(monkeypatch):
     client = MagicMock()
     group = _dinosaur_group()
@@ -219,29 +173,6 @@ def test_list_dinosaur_sync_batches_applies_global_max_pages(monkeypatch):
     batches = list_dinosaur_sync_batches(client, groups=[group], max_pages=2)
 
     assert [member.title for _, members in batches for member in members] == ["A", "B"]
-
-
-def test_list_dinosaur_sync_candidates_applies_global_max_pages(monkeypatch):
-    client = MagicMock()
-    group = _dinosaur_group()
-    primary = group.categories[0].title
-
-    def fake_list_category(_client, category, *, max_pages=None):
-        if category == primary:
-            return [
-                CategoryMember(page_id=1, title="A"),
-                CategoryMember(page_id=2, title="B"),
-            ]
-        return [CategoryMember(page_id=3, title="C")]
-
-    monkeypatch.setattr(
-        "app.services.wikipedia_service.category.list_category_articles",
-        fake_list_category,
-    )
-
-    members = list_dinosaur_sync_candidates(client, groups=[group], max_pages=2)
-
-    assert [member.title for member in members] == ["A", "B"]
 
 
 def test_default_batches_start_with_registry_dinosaur_categories(monkeypatch):

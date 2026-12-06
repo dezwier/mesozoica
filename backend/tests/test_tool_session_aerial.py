@@ -565,26 +565,6 @@ def test_game_config_loads_aerial_session():
     assert scout.flight_discovery_distance_m == 50
 
 
-def test_point_at_fraction_matches_discovery_timing():
-    from app.services.tool_action_service.route_geometry import (
-        RoutePoint,
-        point_at_fraction,
-        route_length_km,
-    )
-
-    route = [
-        RoutePoint(40.0, -100.0),
-        RoutePoint(40.1, -100.0),
-        RoutePoint(40.1, -99.9),
-    ]
-    length = route_length_km(route)
-    mid = point_at_fraction(route, 0.5)
-    from app.services.site_common.geo_utils import haversine_km
-
-    along = haversine_km(route[0].lat, route[0].lon, mid.lat, mid.lon)
-    assert abs(along / length - 0.5) < 0.05
-
-
 def test_prefix_up_to_fraction():
     from app.services.tool_action_service.route_geometry import (
         RoutePoint,

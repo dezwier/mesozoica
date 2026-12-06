@@ -27,8 +27,7 @@ from app.services.dinosaur_image_service.sync import (
 
 def _stub_meta_and_prune(monkeypatch, sync_module) -> None:
     monkeypatch.setattr(
-        sync_module,
-        "sync_meta_and_prune_remote",
+        "app.features.media.application.curated_images.sync_run.sync_meta_and_prune_remote",
         lambda **kwargs: {
             "meta_uploaded": 0,
             "remote": 0,
@@ -37,8 +36,7 @@ def _stub_meta_and_prune(monkeypatch, sync_module) -> None:
         },
     )
     monkeypatch.setattr(
-        sync_module,
-        "sync_album_thumb_for_image",
+        "app.features.media.application.curated_images.sync_run.sync_album_thumb_for_image",
         lambda **kwargs: False,
     )
 

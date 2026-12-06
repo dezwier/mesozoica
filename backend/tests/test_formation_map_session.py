@@ -89,11 +89,8 @@ def test_tool_actions_yaml_loads_formation_map_knobs() -> None:
     assert cfg.accuracy == 0.75
     assert cfg.cell_size_m == game.site_generation.lazy.cell_size_m == 500.0
     assert cfg.wideness_m == 500.0
-    assert cfg.resolved_wideness_m() == 500.0
     assert cfg.range_fade == 0.0
-    colors = game.rock_type_colors
-    assert colors.for_rock_type("sandstone") == (0xD4, 0xA0, 0x17)
-    assert colors.for_rock_type("unknown_xyz") == (0x88, 0x88, 0x88)
+    assert game.rock_type_colors.formation_map["sandstone"] == (0xD4, 0xA0, 0x17)
 
 
 def test_start_formation_map_snaps_center_once(client, session: Session) -> None:

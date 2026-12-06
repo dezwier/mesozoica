@@ -68,6 +68,3 @@ def canonical_checksum(documents: RawDocuments) -> str:
     payload = json.dumps(documents, sort_keys=True, separators=(",", ":"), default=str)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
-
-def load_game_config(config_dir: Path | None = None) -> GameConfig:
-    return build_game_config(load_yaml_documents(config_dir))

@@ -15,7 +15,7 @@ from mesozoica_ai.evaluate import (
 )
 from mesozoica_ai.evaluate.foundry import FoundryRagEvaluator, RagEvaluationRecord
 from mesozoica_ai.common.models import CitedOutput, Evidence
-from mesozoica_ai.generate.prompt import _coerce_citations, _pack_evidence, _validate_citations
+from mesozoica_ai.generate.prompt import _coerce_citations, _pack_evidence
 from mesozoica_ai.common.tokens import TokenCounter
 
 
@@ -38,15 +38,12 @@ def _chunk(identifier, document_id, text="Evidence"):
     )
 
 
-def test_prompt_budget_and_explicit_citation_validation():
+def test_prompt_budget():
     evidence, included, omitted = _pack_evidence(
         [_chunk("one", "doc-1", "word " * 100), _chunk("two", "doc-2")],
         token_budget=180, token_counter=COUNTER,
     )
     assert "one" in evidence and included == ["one"] and omitted == ["two"]
-    _validate_citations(["one"], ["one"])
-    with pytest.raises(CitationError, match="unknown evidence"):
-        _validate_citations(["missing"], ["one"])
 
 
 def test_coerce_citations_drops_unknown_ids_when_valid_remain():

@@ -332,24 +332,3 @@ class ToolActionsConfig(BaseModel):
             return mapping[action_key]
         except KeyError as exc:
             raise KeyError(f"unknown main-param buff action: {action_key}") from exc
-
-    def tools_modifying_skill(self, skill_id: str) -> list[tuple[str, ModifiesMainParams]]:
-        """Return (action_key, mods) for tools that modify ``skill_id``."""
-        out: list[tuple[str, ModifiesMainParams]] = []
-        for key, cfg in (
-            ("geo_compass", self.geo_compass),
-            ("proximity_scanner", self.proximity_scanner),
-            ("site_navigator", self.site_navigator),
-            ("ridge_glass", self.ridge_glass),
-            ("trail_striders", self.trail_striders),
-            ("expedition_drivetrain", self.expedition_drivetrain),
-            ("canyon_throttle", self.canyon_throttle),
-            ("overland_chassis", self.overland_chassis),
-            ("nocturne_lens", self.nocturne_lens),
-            ("brush_scrim", self.brush_scrim),
-            ("blackout_cover", self.blackout_cover),
-        ):
-            mods = cfg.modifies_main_params
-            if mods is not None and mods.affects_skill(skill_id):
-                out.append((key, mods))
-        return out

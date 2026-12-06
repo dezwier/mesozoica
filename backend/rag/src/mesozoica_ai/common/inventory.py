@@ -8,7 +8,6 @@ from typing import Any
 
 from mesozoica_ai.common.batch import DEFAULT_SUBJECT_KIND
 from mesozoica_ai.common.knowledge_repo import KnowledgeRepository
-from mesozoica_ai.sources.openalex import paper_inventory
 
 
 @dataclass(frozen=True)
@@ -75,15 +74,6 @@ def azure_store_counts_from_rows(rows: list[dict[str, Any]]) -> StoreCounts:
     )
 
 
-def azure_store_counts(*, config: Any | None = None) -> StoreCounts:
-    """Fetch Azure inventory rows and return store counts."""
-    from mesozoica_ai.common.config import AiConfig
-    from mesozoica_ai.index.runtime import build_store
-
-    store = build_store(config or AiConfig(), write_enabled=False)
-    return azure_store_counts_from_rows(store.inventory_rows())
-
-
 def log_knowledge_counts(
     logger: logging.Logger,
     repo: KnowledgeRepository,
@@ -145,46 +135,6 @@ class KnowledgeOverview:
             self.openalex_units,
             self.unit_label,
         )
-
-    def log_lines(self, *, title: str) -> list[str]:
-        return [
-            f"=== {title} ===",
-            self.summary_line(),
-        ]
-
-
-def overview_drift_lines(
-    left: KnowledgeOverview,
-    right: KnowledgeOverview,
-    *,
-    left_name: str = "SQL",
-    right_name: str = "Azure",
-) -> list[str]:
-    """Compare two overviews on dinosaurs/papers (unit counts may differ by design)."""
-    lines = [f"=== Drift ({left_name} vs {right_name}) ==="]
-    checks = [
-        ("dinosaurs", left.dinosaurs, right.dinosaurs),
-        ("wikipedia dinos", left.wikipedia_dinos, right.wikipedia_dinos),
-        ("openalex dinos", left.openalex_dinos, right.openalex_dinos),
-        ("openalex papers", left.openalex_papers, right.openalex_papers),
-    ]
-    drifted = False
-    for label, a, b in checks:
-        if a == b:
-            lines.append(f"{label}: ok ({a})")
-        else:
-            drifted = True
-            lines.append(f"{label}: {left_name}={a} {right_name}={b}")
-    if not drifted:
-        lines.append(
-            f"note: {left.unit_label} vs {right.unit_label} counts may differ by design"
-        )
-    else:
-        lines.append(
-            f"{right_name} is behind {left_name} — re-ingest will sync missing papers/chunks"
-        )
-    return lines
-
 
 def sql_knowledge_overview(
     repo: KnowledgeRepository,
@@ -266,74 +216,6 @@ def sql_embedded_overview(
             openalex_chunks += 1
             if provenance:
                 papers.add((subject_id, provenance))
-
-    return KnowledgeOverview(
-        dinosaurs=len(subjects),
-        wikipedia_dinos=len(wiki_subjects),
-        wikipedia_units=wiki_chunks,
-        openalex_dinos=len(openalex_subjects),
-        openalex_papers=len(papers),
-        openalex_units=openalex_chunks,
-        unit_label="chunks",
-    )
-
-
-def knowledge_overview_from_sql_rows(rows: list[Any]) -> KnowledgeOverview:
-    """Compatibility helper for tests using fake document-bearing rows."""
-    subjects: set[str] = set()
-    wiki_subjects: set[str] = set()
-    openalex_subjects: set[str] = set()
-    wiki_sections = 0
-    openalex_sections = 0
-    openalex_papers = 0
-
-    for row in rows:
-        subjects.add(str(row.subject_id))
-        docs = list(getattr(row, "documents", None) or [])
-        if row.source == "wikipedia":
-            wiki_subjects.add(str(row.subject_id))
-            wiki_sections += len(docs)
-        elif row.source == "openalex":
-            openalex_subjects.add(str(row.subject_id))
-            openalex_sections += len(docs)
-            openalex_papers += len(paper_inventory(docs))
-
-    return KnowledgeOverview(
-        dinosaurs=len(subjects),
-        wikipedia_dinos=len(wiki_subjects),
-        wikipedia_units=wiki_sections,
-        openalex_dinos=len(openalex_subjects),
-        openalex_papers=openalex_papers,
-        openalex_units=openalex_sections,
-        unit_label="sections",
-    )
-
-
-def knowledge_overview_from_embedded_rows(rows: list[Any]) -> KnowledgeOverview:
-    """Compatibility helper for tests using fake embedded_chunks rows."""
-    subjects: set[str] = set()
-    wiki_subjects: set[str] = set()
-    openalex_subjects: set[str] = set()
-    papers: set[tuple[str, str]] = set()
-    wiki_chunks = 0
-    openalex_chunks = 0
-
-    for row in rows:
-        subject = str(row.subject_id)
-        source = str(row.source or "").casefold()
-        chunks = list(getattr(row, "embedded_chunks", None) or [])
-        subjects.add(subject)
-        if source == "wikipedia":
-            wiki_subjects.add(subject)
-            wiki_chunks += len(chunks)
-        elif source == "openalex":
-            openalex_subjects.add(subject)
-            openalex_chunks += len(chunks)
-            for chunk in chunks:
-                metadata = chunk.get("metadata") or {}
-                source_id = str(metadata.get("source_id") or "").strip()
-                if subject and source_id:
-                    papers.add((subject, source_id))
 
     return KnowledgeOverview(
         dinosaurs=len(subjects),

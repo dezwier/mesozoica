@@ -137,9 +137,6 @@ def test_tool_actions_yaml_loads_nocturne_lens_knobs() -> None:
     assert cfg.site_discovery_mod("visibility_distance_m") is not None
     assert cfg.site_discovery_mod("discovery_chance") is not None
     assert cfg.site_discovery_mod("discovery_max_speed_kmh") is None
-    assert cfg.is_active_for_weather_time("night")
-    assert not cfg.is_active_for_weather_time("dusk")
-    assert not cfg.is_active_for_weather_time("day")
 
 
 def test_start_nocturne_rejects_off_night(

@@ -76,8 +76,7 @@ def test_run_sync_clears_curated_url_when_local_file_missing(
     from scripts import sync_site_type_images as sync_module
 
     monkeypatch.setattr(
-        sync_module,
-        "sync_meta_and_prune_remote",
+        "app.features.media.application.curated_images.sync_run.sync_meta_and_prune_remote",
         lambda **kwargs: {
             "meta_uploaded": 0,
             "remote": 0,
@@ -86,8 +85,7 @@ def test_run_sync_clears_curated_url_when_local_file_missing(
         },
     )
     monkeypatch.setattr(
-        sync_module,
-        "sync_album_thumb_for_image",
+        "app.features.media.application.curated_images.sync_run.sync_album_thumb_for_image",
         lambda **kwargs: False,
     )
 

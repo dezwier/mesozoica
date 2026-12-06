@@ -94,27 +94,6 @@ def _parse_optional_int(raw: Any) -> int | None:
         return None
 
 
-def build_fossil_description(record: dict[str, Any]) -> str | None:
-    """Compose a readable narrative from PBDB location and stratigraphy notes."""
-    parts: list[str] = []
-
-    geog = _parse_optional_str(record.get("geogcomments"), max_len=3000)
-    if geog:
-        parts.append(geog)
-
-    strat = _parse_optional_str(record.get("stratcomments"), max_len=2000)
-    if strat:
-        parts.append(strat)
-
-    lith = _parse_optional_str(record.get("lithdescript"), max_len=500)
-    if lith:
-        parts.append(f"Lithology: {lith}")
-
-    if not parts:
-        return None
-    return " — ".join(parts)[:4000]
-
-
 def _is_bird_record(record: dict[str, Any]) -> bool:
     primary = str(record.get("primary_name") or "").strip()
     accepted = str(record.get("accepted_name") or "").strip()

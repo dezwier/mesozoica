@@ -7,7 +7,7 @@ import copy
 import pytest
 from pydantic import ValidationError
 
-from app.core.game_config import build_game_config, load_game_config, load_yaml_documents
+from app.core.game_config import build_game_config, load_yaml_documents
 from app.models.game_config_revision import GameConfigRevision
 from app.services.game_config_service import (
     GameConfigConflict,
@@ -22,6 +22,7 @@ from app.services.game_config_service import (
 )
 from app.services.game_config_service.prune import prune_revisions
 from sqlmodel import select
+from tests.helpers.game_config import load_game_config
 
 
 def test_seed_creates_version_one(session) -> None:

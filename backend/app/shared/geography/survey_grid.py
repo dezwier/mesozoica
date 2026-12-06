@@ -77,17 +77,6 @@ def cell_latlon_bbox(
     return min(lats), max(lats), min(lons), max(lons)
 
 
-def point_in_cell(
-    lat: float,
-    lon: float,
-    *,
-    ix: int,
-    iy: int,
-    cell_size_m: float,
-) -> bool:
-    return cell_indices(lat, lon, cell_size_m=cell_size_m) == (ix, iy)
-
-
 def snap_to_cell_center(
     lat: float,
     lon: float,

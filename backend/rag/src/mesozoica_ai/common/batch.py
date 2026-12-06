@@ -30,12 +30,6 @@ class BatchSummary(BaseModel):
         else:
             self.skipped += 1
 
-    def print_exit(self) -> int:
-        """Print JSON summary and return the process exit code."""
-        print(self.model_dump_json(indent=2))
-        return self.exit_code
-
-
 # Backward-compatible alias used by callers/tests.
 JobSummary = BatchSummary
 

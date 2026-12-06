@@ -111,11 +111,6 @@ def process_tool_session_tick() -> bool:
         return tick(session)
 
 
-def process_one_job(*, worker_id: str | None = None) -> bool:
-    """Process one ensure, survey, or tool-session tick; prefer ensure then survey."""
-    return process_one_ensure_job() or process_one_survey_job() or process_tool_session_tick()
-
-
 def run_forever() -> None:
     log_field_event(
         "worker_start", service="worker", max_concurrent=MAX_CONCURRENT, poll_s=POLL_INTERVAL_S,

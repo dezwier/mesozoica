@@ -18,12 +18,21 @@ from app.services.field_service.field_coordinate_filter import (
     WaterExclusionFilter,
     build_coordinate_filter,
     build_osm_coordinate_filter,
-    clear_coordinate_filter_cache,
     load_land_polygon_filter,
     resolve_land_mask_path,
     warm_coordinate_filter_cache,
 )
 
+
+
+def clear_coordinate_filter_cache() -> None:
+    """Forget the cached polygon filters, so a test can point them at other data."""
+    from app.features.field.application import field_coordinate_filter as f
+
+    f.resolve_coordinate_data_dir.cache_clear()
+    f.load_osm_land_filter.cache_clear()
+    f.load_osm_water_exclusion_filter.cache_clear()
+    f.load_land_polygon_filter.cache_clear()
 
 def test_polygon_set_filter_uses_spatial_index():
     land = PolygonSetFilter.from_polygons(

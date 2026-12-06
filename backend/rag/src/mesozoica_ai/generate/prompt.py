@@ -231,14 +231,6 @@ def _pack_evidence(
     return "\n".join(blocks), included, omitted
 
 
-def _validate_citations(citation_ids: Sequence[str], evidence_ids: Sequence[str]) -> None:
-    if not citation_ids:
-        raise CitationError("Cited outputs must cite at least one evidence item")
-    unknown = sorted(set(citation_ids) - set(evidence_ids))
-    if unknown:
-        raise CitationError(f"Output cited unknown evidence: {', '.join(unknown)}")
-
-
 def _coerce_citations(parsed: CitedOutput, evidence_ids: Sequence[str]) -> CitedOutput:
     """Keep only citations that were actually packed into the prompt.
 

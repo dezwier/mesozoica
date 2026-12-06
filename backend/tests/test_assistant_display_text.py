@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from app.features.assistant.application.display_text import (
     clean_display_title,
-    plain_display_title,
 )
 
 
@@ -37,6 +36,3 @@ def test_clean_display_title_strips_mangled_entity_markup() -> None:
     # Colon-mangled tags cannot form a real italic span; strip leftovers.
     assert clean_display_title("&lt:italic&gt;Foo&lt:/italic&gt; bar") == "Foo bar"
 
-
-def test_plain_display_title_flattens_italics() -> None:
-    assert plain_display_title("&lt;i&gt;Tyrannosaurus&lt;/i&gt; rex") == "Tyrannosaurus rex"

@@ -8,7 +8,7 @@ import random
 import time
 from collections.abc import Callable, Iterable
 from datetime import datetime
-from typing import Any, Protocol
+from typing import Any
 
 from azure.core.exceptions import HttpResponseError
 from azure.search.documents import SearchClient
@@ -42,44 +42,6 @@ FILTERABLE_FIELDS = frozenset(
 )
 TRANSIENT_STATUS_CODES = frozenset({408, 429, 500, 502, 503, 504})
 logger = logging.getLogger(__name__)
-
-
-class KnowledgeStore(Protocol):
-    """Storage operations used by the flat knowledge functions."""
-
-    def list_ids(self, filters: dict[str, Any]) -> list[str]:
-        """List chunk IDs in one exact filter scope."""
-        ...
-
-    def upsert(self, chunks: list[EmbeddedChunk]) -> None:
-        """Upload complete embedded chunks."""
-        ...
-
-    def merge_metadata(self, chunks: list[KnowledgeChunk]) -> None:
-        """Merge stored fields while retaining vectors."""
-        ...
-
-    def search(
-        self, *, request: RetrievalRequest, query_vector: list[float] | None
-    ) -> list[RetrievedChunk]:
-        """Execute one explicit retrieval request."""
-        ...
-
-    def delete(self, ids: list[str]) -> None:
-        """Delete exact chunk IDs."""
-        ...
-
-    def get_chunk_states(self, filters: dict[str, Any]) -> dict[str, ChunkState]:
-        """Read indexed hash state for safe synchronization."""
-        ...
-
-    def get_chunk_states_by_ids(self, ids: list[str]) -> dict[str, ChunkState]:
-        """Read hash state for exact chunk keys."""
-        ...
-
-    def existing_ids(self, ids: list[str]) -> set[str]:
-        """Return the subset of ``ids`` that exist in Azure."""
-        ...
 
 
 class AzureSearchKnowledgeStore:

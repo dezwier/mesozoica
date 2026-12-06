@@ -167,10 +167,3 @@ class AzureKnowledgeIndex:
             "index": self.index_name, "schema_version": self.SCHEMA_VERSION,
             "dimensions": self.vector_dimensions,
         }})
-
-    def inspect_pipeline_fingerprints(self, query_client) -> set[str]:
-        """Return fingerprints currently represented by indexed chunks."""
-        results = query_client.search(
-            search_text="*", select=["pipeline_fingerprint"]
-        )
-        return {result["pipeline_fingerprint"] for result in results if result.get("pipeline_fingerprint")}

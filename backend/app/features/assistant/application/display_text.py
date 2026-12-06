@@ -64,7 +64,3 @@ def clean_display_title(title: str) -> str:
     text = _WS_RE.sub(" ", text).strip()
     return text
 
-
-def plain_display_title(title: str) -> str:
-    """Plain-text form of [clean_display_title] (italics flattened)."""
-    return _WS_RE.sub(" ", re.sub(r"</?i>", "", clean_display_title(title))).strip()

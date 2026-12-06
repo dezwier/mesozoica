@@ -517,20 +517,6 @@ def _validate_model(
     return model.model_validate(data)
 
 
-def _validate_document_scope(
-    documents: list[KnowledgeDocument], scope: dict[str, Any]
-) -> None:
-    for document in documents:
-        metadata = document.metadata.model_dump(mode="json", exclude_none=True)
-        for field, expected in scope.items():
-            actual = document.id if field == "document_id" else metadata.get(field)
-            if actual != expected:
-                raise ValueError(
-                    f"Document {document.id!r} does not match sync scope "
-                    f"{field}={expected!r}"
-                )
-
-
 def _validate_embedded_scope(
     chunks: list[EmbeddedChunk], scope: dict[str, Any]
 ) -> None:
