@@ -13,12 +13,10 @@ from app.features.assistant.schemas import (
     KnowledgeSourceItem,
     KnowledgeSourcesResponse,
 )
-from app.features.ingestion.application.dinosaur_knowledge.repository import (
-    dinosaur_knowledge_repo,
-)
-from app.features.ingestion.models import (
+from app.features.ingestion.public import (
     KNOWLEDGE_STATUS_SUCCEEDED,
     DinosaurKnowledgeSource,
+    dinosaur_knowledge_repo,
 )
 from mesozoica_ai.common.batch import DEFAULT_SUBJECT_KIND
 

@@ -12,6 +12,7 @@ from app.features.ingestion.application.fossil_enrichment.validate import (
 )
 from app.features.ingestion.infrastructure.wikipedia.parser import prepare_article_for_display
 from app.features.ingestion.models import (
+    KNOWLEDGE_STATUS_SUCCEEDED,
     DinosaurKnowledge,
     DinosaurKnowledgeChunk,
     DinosaurKnowledgeDoc,

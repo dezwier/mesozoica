@@ -30,6 +30,9 @@ from mesozoica_ai.evaluate import format_checkpoint_status
 from mesozoica_ai.generate import QuizQuestion
 from mesozoica_ai.index import embed_knowledge, index_knowledge, ingest_knowledge, list_knowledge_rows
 
+# What the indexing job reads from its config (it logs the embedding model and size).
+_CONFIG = SimpleNamespace(embedding_deployment="test-embed", embedding_dimensions=8)
+
 
 SUBJECT = DinosaurKnowledgeSubject(id=7, name="Example", wikipedia_title="Example")
 
@@ -288,7 +291,7 @@ def _patch_indexing(monkeypatch, *, fingerprint="pipeline-v2", fail_source=None)
     def recreate(*, config):
         calls["recreate"] += 1
 
-    def prepare(documents, *, config, existing=None):
+    def prepare(documents, *, config, existing=None, embedder=None):
         calls["prepare"].append((documents, existing))
         chunk = EmbeddedChunk(
             id="chunk-1",
@@ -344,6 +347,17 @@ def _patch_indexing(monkeypatch, *, fingerprint="pipeline-v2", fail_source=None)
         "build_store",
         lambda config, *, write_enabled: FakeStore(),
     )
+
+    class FakeEmbedder:
+        """The job builds one embedder up front and probes it once."""
+
+        def embed_query(self, text):
+            return [0.0] * 8
+
+        def embed_documents(self, texts):
+            return [[0.0] * 8 for _ in texts]
+
+    monkeypatch.setattr(workflow_module, "build_embedder", lambda config: FakeEmbedder())
     return calls
 
 
@@ -357,7 +371,7 @@ def test_indexing_uses_source_scope_and_recreate_resets_checkpoints(session, mon
     calls = _patch_indexing(monkeypatch)
     summary = index_dinosaur_knowledge(
         session,
-        config=SimpleNamespace(),
+        config=_CONFIG,
         recreate_index=True,
     )
     snapshot = session.exec(select(DinosaurKnowledgeSource)).one()
@@ -378,7 +392,7 @@ def test_indexing_uses_source_scope_and_recreate_resets_checkpoints(session, mon
 def test_recreate_index_rejects_partial_scope(session):
     with pytest.raises(ValueError, match="unscoped"):
         index_dinosaur_knowledge(
-            session, config=SimpleNamespace(),
+            session, config=_CONFIG,
             dinosaur_names=["Example"], recreate_index=True,
         )
 
@@ -393,7 +407,7 @@ def test_indexing_continues_after_one_source_fails(session, monkeypatch):
     _patch_indexing(monkeypatch, fail_source="openalex")
     summary = index_dinosaur_knowledge(
         session,
-        config=SimpleNamespace(),
+        config=_CONFIG,
     )
     rows = list(session.exec(select(DinosaurKnowledgeSource)).all())
     by_source = {row.source: row for row in rows}
@@ -413,11 +427,11 @@ def test_pipeline_change_reindexes_unchanged_content(session, monkeypatch):
     )
     _patch_indexing(monkeypatch, fingerprint="pipeline-v2")
     index_dinosaur_knowledge(
-        session, config=SimpleNamespace(), sources=["wikipedia"]
+        session, config=_CONFIG, sources=["wikipedia"]
     )
     calls = _patch_indexing(monkeypatch, fingerprint="pipeline-v3")
     summary = index_dinosaur_knowledge(
-        session, config=SimpleNamespace(), sources=["wikipedia"]
+        session, config=_CONFIG, sources=["wikipedia"]
     )
     snapshot = session.exec(select(DinosaurKnowledgeSource)).one()
     assert summary.succeeded == 1
@@ -436,7 +450,7 @@ def test_ingest_retries_without_reembedding_after_azure_failure(session, monkeyp
     calls = _patch_indexing(monkeypatch, fingerprint="pipeline-v2", fail_source="wikipedia")
     embed_knowledge(
         repo=_repo(session),
-        config=SimpleNamespace(),
+        config=_CONFIG,
         sources=["wikipedia"],
     )
     assert len(calls["prepare"]) == 1
@@ -446,7 +460,7 @@ def test_ingest_retries_without_reembedding_after_azure_failure(session, monkeyp
 
     failed = ingest_knowledge(
         repo=_repo(session),
-        config=SimpleNamespace(),
+        config=_CONFIG,
         sources=["wikipedia"],
     )
     assert failed.failed == 1
@@ -457,7 +471,7 @@ def test_ingest_retries_without_reembedding_after_azure_failure(session, monkeyp
     calls2 = _patch_indexing(monkeypatch, fingerprint="pipeline-v2")
     retry = ingest_knowledge(
         repo=_repo(session),
-        config=SimpleNamespace(),
+        config=_CONFIG,
         sources=["wikipedia"],
     )
     assert retry.succeeded == 1

@@ -7,7 +7,7 @@ from typing import Any
 from sqlmodel import col, select
 
 from app.features.assistant.schemas import KnowledgeSubject
-from app.features.ingestion.models import (
+from app.features.ingestion.public import (
     KNOWLEDGE_STATUS_SUCCEEDED,
     DinosaurKnowledgeSource,
 )

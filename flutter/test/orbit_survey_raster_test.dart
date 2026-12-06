@@ -41,16 +41,13 @@ void main() {
     expect(result.height, 64);
     expect(result.rgba.length, 64 * 64 * 4);
 
-    // Center-north pixel should lean triassic orange.
+    // Center-north pixel takes the nearest (triassic) site's colour.
     final northIdx = ((16 * 64) + 32) * 4;
     final a = result.rgba[northIdx + 3];
     expect(a, greaterThan(0));
-    final r = result.rgba[northIdx];
-    final g = result.rgba[northIdx + 1];
-    final b = result.rgba[northIdx + 2];
-    expect(r, greaterThan(180));
-    expect(g, lessThan(160));
-    expect(b, lessThan(40));
+    expect(result.rgba[northIdx], closeTo(palette.triassic.$1, 30));
+    expect(result.rgba[northIdx + 1], closeTo(palette.triassic.$2, 30));
+    expect(result.rgba[northIdx + 2], closeTo(palette.triassic.$3, 30));
   });
 
   test('jurassic uses orbit_survey palette green', () {

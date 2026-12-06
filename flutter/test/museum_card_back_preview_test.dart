@@ -116,7 +116,8 @@ void main() {
       'museum-site-back',
     );
     expect(find.text('SITE DIMENSIONS'), findsOneWidget);
-    expect(find.text('FOSSILS'), findsOneWidget);
+    // The Fossils section hides while the site has none (none load in tests).
+    expect(find.text('FOSSILS'), findsNothing);
 
     await _paint(
       tester,

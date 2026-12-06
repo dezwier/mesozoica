@@ -120,20 +120,27 @@ void main() {
       identity: const CardDetailIdentity.site(1),
       builder: (_) => const Text('Site one'),
     );
-    await tester.pumpAndSettle();
+    await _settle(tester);
     CardDetailSheet.show<void>(
       pageContext,
       identity: const CardDetailIdentity.site(2),
       builder: (_) => const Text('Site two'),
     );
-    await tester.pumpAndSettle();
+    await _settle(tester);
 
     CardDetailSheet.dismissMatching(const CardDetailIdentity.site(1));
-    await tester.pumpAndSettle();
+    await _settle(tester);
 
     expect(find.text('Site one'), findsNothing);
     expect(find.text('Site two'), findsOneWidget);
     CardDetailSheet.dismissMatching(const CardDetailIdentity.site(2));
-    await tester.pumpAndSettle();
+    await _settle(tester);
   });
+}
+
+/// The card sheet keeps a looping animation, so pumpAndSettle never returns:
+/// pump past the route transition instead.
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(seconds: 1));
 }

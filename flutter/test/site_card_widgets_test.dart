@@ -227,7 +227,8 @@ void main() {
       ),
     );
 
-    expect(find.text('Protected'), findsOneWidget);
+    // The status badge is a section tab, which upper-cases its label.
+    expect(find.text('PROTECTED'), findsOneWidget);
     expect(find.text('#1 · Original'), findsOneWidget);
     expect(find.text('40.00, -100.00'), findsOneWidget);
   });
