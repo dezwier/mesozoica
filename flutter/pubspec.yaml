@@ -24,6 +24,11 @@ dependencies:
   health: ^13.1.1
   firebase_core: ^3.13.0
   firebase_auth: ^5.5.2
+  # The HTTP client (token, refresh, retries, typed errors); see learnfromdata/shared/api/SPEC.md.
+  lfd_api:
+    git:
+      url: https://github.com/dezwier/learnfromdata.git
+      path: shared/api/flutter
   lfd_account:
     git:
       url: https://github.com/dezwier/learnfromdata.git

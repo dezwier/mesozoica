@@ -18,7 +18,7 @@ abstract interface class ApiTransport {
 
   Future<Map<String, dynamic>> delete(String path);
 
-  Future<http.StreamedResponse> multipart(
+  Future<http.Response> multipart(
     String path,
     List<int> bytes,
     String filename,

@@ -75,8 +75,7 @@ class AuthService {
         bytes,
         'profile.jpg',
       );
-      final body = await response.stream.bytesToString();
-      final decoded = jsonDecode(body) as Map<String, dynamic>;
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode >= 400) {
         final detail = decoded['detail'];
         return {

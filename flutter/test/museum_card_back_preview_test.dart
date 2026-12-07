@@ -15,6 +15,7 @@ import 'package:mesozoica/widgets/cards/dinosaur_card_front.dart';
 import 'package:mesozoica/widgets/cards/fossil_card_back.dart';
 import 'package:mesozoica/widgets/cards/site_card_back.dart';
 import 'package:mesozoica/widgets/cards/tool_card_back.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _dinosaur = DinosaurSummary(
   id: 15,
@@ -84,6 +85,9 @@ const _tool = ToolSummary(
 );
 
 void main() {
+  // The cards load their site's finds through the API client, which reads the stored token.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('museum card backs paint in the dark theme', (tester) async {

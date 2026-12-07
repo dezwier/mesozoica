@@ -3,8 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mesozoica/models/site.dart';
 import 'package:mesozoica/models/site_map_filters.dart';
 import 'package:mesozoica/widgets/cards/site_card_back.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  // The cards load their site's finds through the API client, which reads the stored token.
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
   test('field site keeps title hidden until documentation', () {
     final site = SiteSummary(
       siteId: 1000000067,
