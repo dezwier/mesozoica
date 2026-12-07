@@ -24,7 +24,7 @@ Product / marketing URL: https://learnfromdata.ai/mesozoica
 - Android release signing hooks (`flutter/android/key.properties.example`, `flutter/build_play`).
 - Play/App Store listing draft and 512×512 / 1024×500 graphics.
 - iOS photo-library usage string, export-compliance flag, and privacy manifest.
-- In-app disclosure before the user enables background location.
+- Background location is **switched off** (`kBackgroundLocationEnabled = false` in `flutter/lib/services/location_service.dart`) after Google Play rejected it in Sept 2026: no Always permission, no Android background or foreground-service location permissions, no iOS `location` background mode, and the Settings toggle is hidden. The logic and the in-app disclosure stay for later.
 
 ---
 
@@ -72,7 +72,7 @@ Play also needs **at least 2 phone screenshots**. You can upload the same 6.9" o
 - [ ] Paste listing copy, upload `marketing/play-store/icon-512.png` and `feature-graphic.png`, then screenshots.
 - [ ] Set privacy / delete-account / delete-data URLs.
 - [ ] Complete Data safety, content rating, target audience, and UGC declarations.
-- [ ] For **background location**, upload a screen recording: Settings disclosure → Continue → system Always permission → lock the phone → status-bar notification "Exploring fossil sites" or "Documenting fossil site".
+- [x] ~~For **background location**, upload a screen recording: Settings disclosure → Continue → system Always permission → lock the phone → status-bar notification "Exploring fossil sites" or "Documenting fossil site".~~ Not needed while background location is off.
 - [ ] Confirm Health Connect / Activity recognition declarations match the walking-distance feature.
 
 ### 5. App Store
@@ -82,7 +82,7 @@ Play also needs **at least 2 phone screenshots**. You can upload the same 6.9" o
 - [ ] Archive/upload: `make ios` (Mapbox token from `flutter/.dart_defines.json`), then upload `flutter/build/ios/ipa/` with Transporter.
 - [ ] Attach screenshots, privacy URL, and review notes with a demo login.
 - [ ] Paste the review notes from [`app-store-apple-developer-setup.md`](app-store-apple-developer-setup.md) (Background location path, HealthKit, in-app account deletion, official Sign in with Apple button).
-- [ ] Upload a physical-iPhone screen recording of Background location (Settings disclosure → Always → lock phone → blue indicator) in App Review Information → Notes.
+- [x] ~~Upload a physical-iPhone screen recording of Background location (Settings disclosure → Always → lock phone → blue indicator) in App Review Information → Notes.~~ Not needed while background location is off.
 
 ### 6. Accounts and backend
 
@@ -95,7 +95,7 @@ Play also needs **at least 2 phone screenshots**. You can upload the same 6.9" o
 
 These are not blockers for *uploading*, but they are common rejection reasons:
 
-- [ ] **Background location on Android** is a restricted permission. If review rejects it, you can ship 1.0 with When-In-Use only and keep Always as a later review. The Settings toggle already fails closed if Always is denied.
+- [x] **Background location on Android**: rejected by Play in Sept 2026, so 1.0 ships with When-In-Use only (see above). To bring it back: set the flag, restore the three Android permissions and the iOS `location` background mode, then declare it in Play with a screen recording.
 - [ ] **UGC**: profiles, photos, and social exist. Play/Apple expect block/report. If those flows are thin, add a visible report path before production, not after the first rejection.
 - [ ] **Sign in with Apple** must remain available wherever Google sign-in is offered (already true on iOS).
 - [ ] Do not submit a build that still shows the debug test-account filler (`dezwier@mesozoica.app`). That path is debug-only (`kDebugMode`); still verify on a `--release` build.

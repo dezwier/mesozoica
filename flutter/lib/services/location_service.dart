@@ -52,6 +52,12 @@ GpsProfile resolveGpsProfile({
 }
 
 /// User location for the map tab and field-session ensure tracking.
+/// Background location (GPS while the phone is locked: background exploring and documentation).
+/// Off since Google Play rejected the app for it (Sept 2026); the logic stays. Turning it back on also
+/// means restoring ACCESS_BACKGROUND_LOCATION and the foreground-service permissions in the Android
+/// manifest and the `location` background mode in ios/Runner/Info.plist.
+const bool kBackgroundLocationEnabled = false;
+
 class LocationService extends ChangeNotifier {
   static const prefsKeyBackgroundExploring = 'background_exploring';
   static const _stationarySpeedMps = 0.5;
@@ -148,7 +154,8 @@ class LocationService extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       _backgroundExploring =
-          prefs.getBool(prefsKeyBackgroundExploring) ?? false;
+          kBackgroundLocationEnabled &&
+          (prefs.getBool(prefsKeyBackgroundExploring) ?? false);
     } catch (error) {
       if (kDebugMode) {
         debugPrint('LocationService.loadPreferences: $error');
@@ -159,6 +166,7 @@ class LocationService extends ChangeNotifier {
   /// Opt in/out of background field GPS. Requests Always permission when
   /// enabling. Returns whether background exploring is now on.
   Future<bool> setBackgroundExploring(bool enabled) async {
+    if (!kBackgroundLocationEnabled) return false;
     await loadPreferences();
     if (enabled == _backgroundExploring) return _backgroundExploring;
 
@@ -194,6 +202,7 @@ class LocationService extends ChangeNotifier {
       return _documentationBackgroundActive;
     }
     _documentationBackgroundWanted = active;
+    if (!kBackgroundLocationEnabled) return false;
     if (active) {
       final permitted = await _ensureAlwaysPermission();
       // The site may have left range while the permission request was open.
@@ -244,7 +253,9 @@ class LocationService extends ChangeNotifier {
   Future<void> onAppResumed() async {
     final wasBackground = !_appForeground;
     _appForeground = true;
-    if (_documentationBackgroundWanted && !_documentationBackgroundActive) {
+    if (kBackgroundLocationEnabled &&
+        _documentationBackgroundWanted &&
+        !_documentationBackgroundActive) {
       final permitted = await _ensureAlwaysPermission();
       if (_documentationBackgroundWanted && permitted) {
         _documentationBackgroundActive = true;

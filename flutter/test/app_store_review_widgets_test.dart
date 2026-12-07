@@ -50,7 +50,7 @@ void main() {
   });
 
   testWidgets(
-    'App settings tab exposes background location and delete account',
+    'App settings tab shows delete account; background location only when switched on',
     (tester) async {
       await tester.pumpWidget(
         MultiProvider(
@@ -67,7 +67,10 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Background location'), findsOneWidget);
+      expect(
+        find.text('Background location'),
+        kBackgroundLocationEnabled ? findsOneWidget : findsNothing,
+      );
       expect(find.text('Explore in background'), findsNothing);
       expect(find.text('Delete account'), findsOneWidget);
       expect(find.text('Account deletion policy'), findsOneWidget);

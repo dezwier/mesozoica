@@ -27,38 +27,42 @@ class SettingsAppTab extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: 24),
-          SettingsFormStyles.settingsRow(
-            context: context,
-            label: 'Background location',
-            description:
-                'Keep site discovery, walk XP, and site exploration running '
-                'while the phone is locked. Uses more battery. Requires Always '
-                'location permission.',
-            controlWidth: 56,
-            control: Switch.adaptive(
-              value: locationService.isBackgroundExploring,
-              onChanged: (value) async {
-                if (value) {
-                  final accepted = await _confirmBackgroundLocation(context);
-                  if (!accepted || !context.mounted) return;
-                }
-                final ok = await locationService.setBackgroundExploring(value);
-                if (!context.mounted) return;
-                if (value && !ok) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        locationService.error ??
-                            'Always location permission is required. '
-                                'Enable it in system Settings.',
-                      ),
-                    ),
+          if (kBackgroundLocationEnabled) ...[
+            const SizedBox(height: 24),
+            SettingsFormStyles.settingsRow(
+              context: context,
+              label: 'Background location',
+              description:
+                  'Keep site discovery, walk XP, and site exploration running '
+                  'while the phone is locked. Uses more battery. Requires Always '
+                  'location permission.',
+              controlWidth: 56,
+              control: Switch.adaptive(
+                value: locationService.isBackgroundExploring,
+                onChanged: (value) async {
+                  if (value) {
+                    final accepted = await _confirmBackgroundLocation(context);
+                    if (!accepted || !context.mounted) return;
+                  }
+                  final ok = await locationService.setBackgroundExploring(
+                    value,
                   );
-                }
-              },
+                  if (!context.mounted) return;
+                  if (value && !ok) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          locationService.error ??
+                              'Always location permission is required. '
+                                  'Enable it in system Settings.',
+                        ),
+                      ),
+                    );
+                  }
+                },
+              ),
             ),
-          ),
+          ],
           const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,
@@ -115,7 +119,8 @@ class SettingsAppTab extends StatelessWidget {
           SettingsFormStyles.settingsRow(
             context: context,
             label: 'Feedback',
-            description: 'Questions, ideas or something not working? Send us a message.',
+            description:
+                'Questions, ideas or something not working? Send us a message.',
             control: Align(
               alignment: Alignment.centerRight,
               child: OutlinedButton(

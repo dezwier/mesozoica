@@ -75,7 +75,7 @@
 	<string>Mesozoica does not write health records. This permission is required by HealthKit so the app can read walking distance for field exploration XP.</string>
 	<key>UIBackgroundModes</key>
 	<array>
-		<string>location</string>
+		<!-- location: off with background location (kBackgroundLocationEnabled in location_service.dart) -->
 		<string>remote-notification</string>
 	</array>
 	<key>NSMotionUsageDescription</key>
