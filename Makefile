@@ -7,7 +7,7 @@ RAILWAY_SERVICE_FLAG = $(if $(RAILWAY_SERVICE),--service $(RAILWAY_SERVICE),)
 CRON_EXTRA ?=
 PYTHON ?= python3
 
-.PHONY: release patch minor major beta secrets phone ios android help architecture-check architecture-report docs-check backend-runtime-check backend-install backend-test run-backend flutter-analyze flutter-test run-flutter test-all quality run-cron run-game-config-seed run-field-ensure-worker fetch-coordinate-masks upload-coordinate-masks-railway run-field-site-coordinate-prune run-weather-sync run-dinosaur-wiki-sync run-dinosaur-llm-enrich run-dinosaur-knowledge run-fossil-pbdb-sync run-fossil-llm-enrich run-site-sync run-site-type-sync run-tool-sync run-dinosaur-image-generate run-fossil-image-generate run-site-type-image-generate run-tool-image-generate run-tool-image-generate-local sync-dinosaur-images sync-fossil-images sync-site-type-images sync-tool-images sync-bundled-version-meta backfill-user-levels make-admin
+.PHONY: release patch minor major beta secrets shared status phone ios android help architecture-check architecture-report docs-check backend-runtime-check backend-install backend-test run-backend flutter-analyze flutter-test run-flutter test-all quality run-cron run-game-config-seed run-field-ensure-worker fetch-coordinate-masks upload-coordinate-masks-railway run-field-site-coordinate-prune run-weather-sync run-dinosaur-wiki-sync run-dinosaur-llm-enrich run-dinosaur-knowledge run-fossil-pbdb-sync run-fossil-llm-enrich run-site-sync run-site-type-sync run-tool-sync run-dinosaur-image-generate run-fossil-image-generate run-site-type-image-generate run-tool-image-generate run-tool-image-generate-local sync-dinosaur-images sync-fossil-images sync-site-type-images sync-tool-images sync-bundled-version-meta backfill-user-levels make-admin
 
 help:
 	@echo "Available targets:"
@@ -213,6 +213,14 @@ patch minor major beta:
 # The release secrets on GitHub, from files on this Mac (learnfromdata shared/deploy/README.md).
 secrets:
 	cd flutter && $(abspath $(DEPLOY)) secrets
+
+# Every learnfromdata package on one commit, the latest on GitHub (learnfromdata shared/deploy/README.md);
+# make shared status: the commits in use.
+shared:
+	$(abspath $(DEPLOY)) shared $(filter status,$(MAKECMDGOALS))
+
+status:
+	@:
 
 test-all: backend-test flutter-test
 

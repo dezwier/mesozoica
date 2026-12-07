@@ -5,22 +5,15 @@ import 'package:image_picker/image_picker.dart';
 import 'package:lfd_account/lfd_account.dart';
 import 'package:provider/provider.dart';
 
-import '../../config/app_config.dart';
 import '../../core/networking/api_client.dart';
 import '../../controllers/auth_controller.dart';
-import '../../controllers/field_discovery_coordinator.dart';
-import '../../controllers/map_controller.dart';
-import '../../controllers/site_catalog_controller.dart';
-import '../../controllers/tool_catalog_controller.dart';
 import '../../features/profile/domain/account_error_message.dart';
 import '../../models/profile.dart';
-import '../../services/api_response_cache.dart';
 import '../common/app_toast.dart';
 import '../common/drawer_sheet_sizes.dart';
-import 'settings_account_tab.dart';
+import 'account_data_reload.dart';
 import 'settings_app_tab.dart';
-import 'settings_profile_tab.dart';
-import 'typed_confirm_dialog.dart';
+import 'settings_profile_avatar.dart';
 
 part 'account_settings_sheet_logic.dart';
 
@@ -61,89 +54,10 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet>
     super.dispose();
   }
 
-  List<Widget> _buildLinkedAccountsRows(AccountController account) {
-    final methods = [
-      SignInMethod.password,
-      SignInMethod.google,
-      if ((AppConfig.enableAppleSignIn && _appleAvailable) ||
-          account.linked.contains(SignInMethod.apple))
-        SignInMethod.apple,
-    ];
-    return [
-      for (final method in methods)
-        _linkedAccountRow(
-          context,
-          method: method,
-          isLinked: account.linked.contains(method),
-          onAction: account.busy != null
-              ? null
-              : account.linked.contains(method)
-              ? (account.canUnlink(method) ? () => _unlink(method) : null)
-              : () => _link(method),
-          isLoading: account.busy == method,
-        ),
-    ];
-  }
-
-  Widget _linkedAccountRow(
-    BuildContext context, {
-    required SignInMethod method,
-    required bool isLinked,
-    required VoidCallback? onAction,
-    required bool isLoading,
-  }) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final label = method.label;
-    final buttonLabel = isLinked ? 'Unlink' : 'Link';
-    final icon = switch (method) {
-      SignInMethod.password => Icons.lock_outline,
-      SignInMethod.google => Icons.g_mobiledata,
-      SignInMethod.apple => Icons.apple,
-    };
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: colorScheme.onSurface),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              label,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          IgnorePointer(
-            ignoring: isLoading,
-            child: FilledButton.tonalIcon(
-              onPressed: onAction,
-              icon: Icon(isLinked ? Icons.link_off : Icons.link),
-              label: Text(buttonLabel),
-              style: FilledButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                foregroundColor: isLinked
-                    ? colorScheme.error
-                    : colorScheme.primary,
-                backgroundColor: isLinked
-                    ? colorScheme.errorContainer.withValues(alpha: 0.45)
-                    : colorScheme.primaryContainer.withValues(alpha: 0.5),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final account = context.watch<AccountController>();
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -203,70 +117,46 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet>
                   ],
                 ),
                 Expanded(
-                  child: Form(
-                    key: _formKey,
-                    child: TabBarView(
-                      controller: _tabController,
-                      children: [
-                        SettingsAppTab(
-                          onRequestDeleteAccount: _confirmDeleteAccount,
-                        ),
-                        SettingsProfileTab(
+                  child: TabBarView(
+                    controller: _tabController,
+                    children: [
+                      SettingsAppTab(
+                        onRequestDeleteAccount: _confirmDeleteAccount,
+                      ),
+                      ProfileTab(
+                        fullNameMaxLength: 200,
+                        avatar: SettingsProfileAvatar(
                           currentUser: widget.currentUser,
-                          fullNameController: _fullNameController,
-                          usernameController: _usernameController,
-                          usernameAvailable: _usernameAvailable,
-                          usernameError: _usernameError,
-                          isCheckingUsername: _isCheckingUsername,
-                          isUploadingImage: _isUploadingImage,
-                          onPickImage: _pickImage,
+                          isUploading: _isUploadingImage,
+                          onPick: _pickImage,
                         ),
-                        SettingsAccountTab(
-                          currentUser: widget.currentUser,
-                          scrollController: widget.scrollController,
-                          emailController: _emailController,
-                          currentPasswordController: _currentPasswordController,
-                          newPasswordController: _newPasswordController,
-                          confirmPasswordController: _confirmPasswordController,
-                          emailValidator: (value) {
-                            if (value == null || value.trim().isEmpty) {
-                              return 'Email is required';
-                            }
-                            if (!value.contains('@')) {
-                              return 'Enter a valid email';
-                            }
-                            return null;
-                          },
-                          newPasswordValidator: (value) {
-                            if (_newPasswordController.text.isNotEmpty &&
-                                (value == null ||
-                                    value.length <
-                                        AccountException.minPasswordLength)) {
-                              return 'Password must be at least '
-                                  '${AccountException.minPasswordLength} characters';
-                            }
-                            return null;
-                          },
-                          confirmPasswordValidator: (value) {
-                            if (_newPasswordController.text.isNotEmpty &&
-                                value != _newPasswordController.text) {
-                              return 'Passwords do not match';
-                            }
-                            return null;
-                          },
-                          linkedAccountRows: _buildLinkedAccountsRows(account),
-                          hasPassword: account.hasPassword,
-                          showCredentialFields:
-                              account.hasPassword || _addingPassword,
-                          newPasswordFocusNode: _newPasswordFocus,
-                          onRequestDeleteAllData: _requestDeleteAllData,
-                          onRequestDeleteAccount: _confirmDeleteAccount,
+                        usernameController: _usernameController,
+                        fullNameController: _fullNameController,
+                        usernameError: _usernameError,
+                        usernameSuffix: _usernameSuffix(),
+                        onUsernameChanged: (_) => _onUsernameChanged(),
+                      ),
+                      AccountTab(
+                        account: context.read<AccountController>(),
+                        deleteDataBody: _deleteDataBody,
+                        errorMessage: accountErrorMessage,
+                        // App Store guideline 4: a Google- or Apple-only
+                        // account is not asked for an email or password
+                        // until it adds a password.
+                        hideCredentialsUntilPassword: true,
+                        initialEmail: widget.currentUser.email,
+                        scrollController: widget.scrollController,
+                        onDataDeleted: () => reloadAfterDataDeleted(
+                          this.context,
+                          fallbackUserId: widget.currentUser.id,
                         ),
-                      ],
-                    ),
+                        onMessage: _showMessage,
+                      ),
+                    ],
                   ),
                 ),
-                if (_selectedTabIndex != 0)
+                // Save is the Profile tab's; each Account section has its own.
+                if (_selectedTabIndex == 1)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     child: Column(
