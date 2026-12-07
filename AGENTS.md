@@ -153,4 +153,6 @@ A change is done when its behavior is covered, the relevant tests pass, architec
 
 ## Release
 
-`make phone` puts a release build on the connected phone; `make ios` and `make android` build for the stores. All three run the shared script in learnfromdata (`shared/release/`, see its README), which needs this repo checked out next to `learnfromdata`. Build-time keys live in `flutter/.dart_defines.json` (gitignored); `flutter/.dart_defines.json.example` lists them. Don't add per-app build or run scripts.
+`make release` bumps the version in `flutter/pubspec.yaml`, tags it and pushes; the tag makes GitHub Actions build both apps and release them: Android to everyone at once, iOS submitted for review and released when approved. `make release beta` goes to TestFlight and Play internal testing only; `minor` and `major` pick the version part. Write the "What's new" text in `store/release_notes.txt` before releasing. Pushes to main never release by themselves. `make secrets` sets the release secrets on GitHub from files on this Mac.
+
+`make phone` puts a release build on the connected phone; `make ios` and `make android` build for the stores locally. All of it runs the shared module in learnfromdata (`shared/deploy/`, see its README), which needs this repo checked out next to `learnfromdata`. Build-time keys live in `flutter/.dart_defines.json` (gitignored); `flutter/.dart_defines.json.example` lists them. Don't add per-app build, run or release scripts.

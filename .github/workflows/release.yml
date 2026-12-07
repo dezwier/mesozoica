@@ -1,0 +1,18 @@
+# A version tag (from `make release`) releases the app to Google Play and the App Store
+# through the shared workflow (learnfromdata shared/deploy/README.md).
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  release:
+    uses: dezwier/learnfromdata/.github/workflows/app-release.yml@main
+    with:
+      directory: flutter
+      bundle-id: com.desiredewaele.mesozoica
+      package-name: com.mesozoica.mesozoica
+      # The iOS Mapbox token, from the same key in DART_DEFINES.
+      setup: printf 'MAPBOX_ACCESS_TOKEN=%s\n' "$(printf '%s' "$DART_DEFINES" | jq -r '.MAPBOX_ACCESS_TOKEN // empty')" > ios/Flutter/MapboxSecrets.xcconfig
+    secrets: inherit
