@@ -23,4 +23,6 @@ from app.features.field.application.field_fossil_onboard import (
     surface_fossil_summaries,
 )
 
+from app.features.field.application.field_jobs import queue as field_job_queue
+
 __all__ = [name for name in globals() if not name.startswith("_")]

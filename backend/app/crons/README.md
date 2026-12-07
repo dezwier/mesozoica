@@ -24,7 +24,7 @@ Image **generation** writes local PNGs to repo folders; **image sync** (`make sy
 | `tool_image_generate` | `30 10 * * 0` (Sun 10:30) | Generate tool card images via OpenAI |
 | `weather_sync` | `*/15 * * * *` | Upsert Open-Meteo 15-minute past+forecast into `weather` for active cells |
 
-All jobs are `enabled: false` in `crons.yaml` — enable individually in YAML, via `CRON_<JOB_ID>_ENABLED`, or run manually with `--job`.
+All jobs are `enabled: false` in `crons.yaml` — enable individually under Ops in the shared admin (private.learnfromdata.ai/admin/mesozoica/, stored in `lfd_cron_settings`), in YAML, via `CRON_<JOB_ID>_ENABLED`, or run manually with `--job`.
 
 The runner is the shared lfd-jobs scheduler (learnfromdata `shared/jobs/SPEC.md`): each tick it runs every enabled job whose latest scheduled time is after its last start (at most a day back), so a late start or a missed tick never skips or doubles a run. Runs are recorded in `lfd_job_runs`, a Postgres lock keeps two runners from overlapping, and `--list` shows what is due.
 

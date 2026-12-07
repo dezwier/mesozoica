@@ -19,12 +19,12 @@ import argparse
 import logging
 import os
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any, Callable
 
 from lfd_jobs import Scheduler, load_jobs
 from lfd_jobs.runlog import SqlRunLog, advisory_lock
 
+from app.crons.config import CRONS_YAML, cron_settings
 from app.crons.jobs import (
     dinosaur_image_generate,
     dinosaur_knowledge,
@@ -49,7 +49,6 @@ from app.features.ingestion.public import parse_dino_names
 logger = logging.getLogger(__name__)
 
 
-CRONS_YAML = Path(__file__).resolve().parents[2] / "crons" / "crons.yaml"
 
 
 def _parse_catalog_groups(raw: Any) -> list[str] | None:
@@ -308,9 +307,11 @@ def build_scheduler() -> Scheduler:
         job_id: _with_version_check(job_id, handler) if job_id in _IMAGE_GENERATE_JOBS else handler
         for job_id, handler in _JOB_HANDLERS.items()
     }
-    # CRON_<JOB_ID>_ENABLED=1|0 and CRON_CONFIG_PATH still override crons.yaml.
+    # crons.yaml, then CRON_CONFIG_PATH, the admin's settings (lfd_cron_settings) and
+    # CRON_<JOB_ID>_ENABLED=1|0.
+    settings_overlay = cron_settings().overlay
     return Scheduler(
-        lambda: load_jobs(CRONS_YAML, env=dict(os.environ)),
+        lambda: load_jobs(CRONS_YAML, overlay=settings_overlay, env=dict(os.environ)),
         handlers,
         SqlRunLog(engine),
         lock=lambda: advisory_lock(engine, "mesozoica-cron"),

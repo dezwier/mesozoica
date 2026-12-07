@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     secret_key: str = Field(default_factory=_generate_secret_key)
     environment: str = Field(default="development", validation_alias="ENVIRONMENT")
     api_v1_prefix: str = "/api/v1"
+    # Shared admin (learnfromdata shared/admin/SPEC.md): only requests with this key get in
+    # (private.learnfromdata.ai adds it); empty refuses every admin request.
+    admin_gateway_key: str = Field(default="", validation_alias="ADMIN_GATEWAY_KEY")
+    admin_gateway_user_email: str = Field(default="", validation_alias="ADMIN_GATEWAY_USER_EMAIL")
     # Force update (learnfromdata shared/app_update/SPEC.md): oldest app version
     # that may run. Empty blocks nothing.
     min_app_version: str = Field(default="", validation_alias="MIN_APP_VERSION")

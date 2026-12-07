@@ -9,6 +9,7 @@ import app.model_registry  # noqa: F401
 
 EXPECTED_TABLES = {
     "lfd_jobs",
+    "lfd_cron_settings",
     "dinosaur",
     "dinosaur_type",
     "lfd_llm_usage",
@@ -51,4 +52,4 @@ def test_sqlmodel_table_and_column_metadata_fingerprint() -> None:
     fingerprint = hashlib.sha256(
         json.dumps(payload, sort_keys=True).encode()
     ).hexdigest()
-    assert fingerprint == "a031136a66e121cc973f09703fe142c64e7f3be46a3038eee34bdbefe2ce7fc2"
+    assert fingerprint == "4c98804e2da0a87dc4e5a9fe2bb1c058819f27297c0a754d9e39aba92fc1fa00"

@@ -1,13 +1,16 @@
-"""The shared lfd-jobs queue table (`lfd_jobs`) and the field id sequences.
+"""The shared lfd-jobs tables (`lfd_jobs`, the queue; `lfd_cron_settings`, scheduled-job
+settings edited in the admin) and the field id sequences.
 
 Field ensure and survey jobs are rows of this table (see application/field_jobs.py).
 """
 
 from lfd_jobs.queue import jobs_table
+from lfd_jobs.settings import cron_settings_table
 from sqlalchemy import Sequence
 from sqlmodel import SQLModel
 
 LfdJobs = jobs_table(SQLModel.metadata)
+LfdCronSettings = cron_settings_table(SQLModel.metadata)
 FIELD_JOB_ID_SEQ = Sequence("field_job_id_seq", metadata=SQLModel.metadata)
 
 # Field site and fossil ids (Postgres; SQLite counts in Python). On the metadata so
