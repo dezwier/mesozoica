@@ -11,6 +11,8 @@ os.environ.setdefault("ENVIRONMENT", "development")
 # Default the suite to the bundled YAML control board so tests stay independent
 # of what happens to be seeded. The stored-config tests opt into "db" per test.
 os.environ.setdefault("GAME_CONFIG_SOURCE", "yaml")
+# Postgres sessions in UTC, as in CI: a local server in another time zone shifts stored times.
+os.environ.setdefault("PGTZ", "UTC")
 
 import app.core.config as _config  # noqa: E402
 
@@ -46,6 +48,13 @@ def _isolate_versioned_curated_image_dirs(tmp_path_factory, monkeypatch):
     monkeypatch.setattr(_config.settings, "curated_images_data_root", "")
     monkeypatch.setenv("SITE_TYPE_IMAGES_SOURCE_DIR", str(site_types))
     monkeypatch.setenv("TOOL_IMAGES_SOURCE_DIR", str(tools))
+
+
+@pytest.fixture(autouse=True)
+def _no_local_catalog_overrides(monkeypatch):
+    """A developer's .env can rename the dinosaur categories; tests use the YAML registry."""
+    monkeypatch.delenv("WIKIPEDIA_DINOSAUR_CATEGORY", raising=False)
+    monkeypatch.delenv("WIKIPEDIA_FEATHERED_DINOSAUR_CATEGORY", raising=False)
 
 
 @pytest.fixture(autouse=True)
