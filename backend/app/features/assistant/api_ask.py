@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from lfd_llm import LimitReached
 from mesozoica_ai.common.errors import (
     CitationError,
     ConfigurationError,
@@ -28,13 +29,15 @@ async def ask(
     current_user: User = Depends(get_current_user),
 ) -> AskResponse:
     """Answer a natural-language paleontology question from indexed knowledge."""
-    _ = current_user
     try:
         return ask_question(
             body.question,
             subject_id=body.subject_id,
             subject_name=body.subject_name,
+            user_id=current_user.id,
         )
+    except LimitReached:
+        raise  # a 429 with retry_after (lfd_llm's handler, app_factory)
     except InsufficientEvidenceError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

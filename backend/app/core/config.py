@@ -92,6 +92,8 @@ class Settings(BaseSettings):
     openai_model: str = Field(default="gpt-5-mini", validation_alias="OPENAI_MODEL")
     # Stop calling OpenAI for the rest of the UTC day at this spend (0: no cap).
     llm_daily_limit_usd: float = Field(default=0.0, validation_alias="LLM_DAILY_LIMIT_USD")
+    # One user's AI spend per UTC day (the field assistant); 0 turns the cap off.
+    llm_user_daily_limit_usd: float = Field(default=1.0, validation_alias="LLM_USER_DAILY_LIMIT_USD")
     openai_image_model: str = Field(
         default="gpt-image-2.5-flare",
         validation_alias="OPENAI_IMAGE_MODEL",

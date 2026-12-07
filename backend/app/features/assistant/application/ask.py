@@ -131,11 +131,18 @@ def ask_question(
     subject_id: str | None = None,
     subject_name: str | None = None,
     config: AiConfig | None = None,
+    user_id: int | None = None,
 ) -> AskResponse:
-    """Retrieve evidence, generate a grounded answer, and attach source links."""
+    """Retrieve evidence, generate a grounded answer, and attach source links.
+
+    Raises lfd_llm's LimitReached when the user's or the app's AI budget for today is spent.
+    """
     query = question.strip()
     if not query:
         raise ValueError("question must not be blank")
+    from app.core.llm import get_llm
+
+    get_llm().check(user_id=user_id)
 
     cfg = config or AiConfig()
     filters: dict[str, str] = {"namespace": DEFAULT_NAMESPACE}
@@ -168,7 +175,7 @@ def ask_question(
         application_context=application_context,
         instructions=instructions,
         config=cfg,
-        on_usage=lambda usage: _record_usage(usage, model=cfg.chat_deployment),
+        on_usage=lambda usage: _record_usage(usage, model=cfg.chat_deployment, user_id=user_id),
     )
     records = [retrieved_chunk_record(chunk) for chunk in chunks]
     return AskResponse(
@@ -180,7 +187,7 @@ def ask_question(
     )
 
 
-def _record_usage(usage, *, model: str) -> None:
+def _record_usage(usage, *, model: str, user_id: int | None = None) -> None:
     """The assistant's answer in lfd_llm_usage, like every other OpenAI call."""
     from lfd_llm import Usage, cost_usd
 
@@ -190,6 +197,7 @@ def _record_usage(usage, *, model: str) -> None:
     row = Usage(
         feature="assistant",
         model=model,
+        user_id=None if user_id is None else str(user_id),
         input_tokens=int(usage.get("input_tokens") or 0),
         cached_tokens=int(details.get("cache_read") or 0),
         output_tokens=int(usage.get("output_tokens") or 0),

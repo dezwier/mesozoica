@@ -20,6 +20,7 @@ usage_table(SQLModel.metadata)
 @lru_cache
 def get_llm() -> LLM:
     limit = settings.llm_daily_limit_usd
+    user_limit = settings.llm_user_daily_limit_usd
     return LLM(
         app="mesozoica",
         api_key=settings.openai_api_key.strip() or None,
@@ -29,4 +30,5 @@ def get_llm() -> LLM:
         image_size=settings.openai_image_size.strip() or "1024x1536",
         image_quality=settings.openai_image_quality.strip() or "low",
         daily_limit_usd=limit if limit > 0 else None,
+        user_daily_limit_usd=user_limit if user_limit > 0 else None,
     )

@@ -9,6 +9,8 @@ from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from lfd_api import RateLimit, Rule, bearer_user
+from lfd_llm.router import add_limit_handler
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.exc import TimeoutError as SATimeoutError
 
@@ -16,6 +18,7 @@ from app.api.v1 import api_router
 from app.core.config import settings
 from app.core.database import check_connection, init_db
 from app.core.exceptions import MesozoicaException, NotFoundError, ValidationError
+from app.core.security import verify_token
 
 logger = logging.getLogger(__name__)
 
@@ -202,7 +205,16 @@ def create_app() -> FastAPI:
     )
 
     _register_exception_handlers(app)
+    # A spent AI budget (the user's or the app's) answers 429 with retry_after.
+    add_limit_handler(app)
 
+    # Request limits per caller (shared/api/SPEC.md); added before CORS so a 429 still has CORS headers.
+    app.add_middleware(
+        RateLimit,
+        default=Rule("", 300, 60),
+        rules=[Rule("/api/v1/assistant/ask", 10)],  # each answer costs AI
+        key=bearer_user(verify_token),
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

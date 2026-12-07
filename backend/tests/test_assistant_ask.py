@@ -290,3 +290,20 @@ def test_ask_question_does_not_duplicate_name_in_query() -> None:
 def test_ask_question_rejects_blank() -> None:
     with pytest.raises(ValueError, match="blank"):
         ask_question("   ", config=MagicMock())
+
+
+def test_ask_question_stops_when_the_users_ai_allowance_is_spent() -> None:
+    from lfd_llm import LLM, Usage, UsageStore, UserLimitReached
+    from sqlalchemy import create_engine
+
+    store = UsageStore(create_engine("sqlite://"))
+    store.create()
+    store.record(Usage(feature="assistant", model="m", user_id="7", cost_usd=1.0))
+    llm = LLM(app="mesozoica", store=store, user_daily_limit_usd=1.0)
+    with (
+        patch("app.core.llm.get_llm", return_value=llm),
+        patch("app.features.assistant.application.ask.retrieve_chunks") as retrieve,
+    ):
+        with pytest.raises(UserLimitReached):
+            ask_question("What did Abrosaurus eat?", config=MagicMock(), user_id=7)
+    retrieve.assert_not_called()
