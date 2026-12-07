@@ -10,9 +10,7 @@ import '../../controllers/map_appearance.dart';
 import '../../services/location_service.dart';
 
 class SettingsAppTab extends StatelessWidget {
-  const SettingsAppTab({super.key, required this.onRequestDeleteAccount});
-
-  final VoidCallback onRequestDeleteAccount;
+  const SettingsAppTab({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -63,23 +61,6 @@ class SettingsAppTab extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 24),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: onRequestDeleteAccount,
-              icon: const Icon(Icons.delete_forever),
-              label: const Text('Delete account'),
-              style: FilledButton.styleFrom(
-                backgroundColor: theme.colorScheme.error,
-                foregroundColor: theme.colorScheme.onError,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-          ),
           const SizedBox(height: 24),
           AppearanceRow(
             settings: mapAppearance.settings,

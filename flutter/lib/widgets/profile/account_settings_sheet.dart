@@ -120,9 +120,7 @@ class _AccountSettingsSheetState extends State<AccountSettingsSheet>
                   child: TabBarView(
                     controller: _tabController,
                     children: [
-                      SettingsAppTab(
-                        onRequestDeleteAccount: _confirmDeleteAccount,
-                      ),
+                      const SettingsAppTab(),
                       ProfileTab(
                         fullNameMaxLength: 200,
                         avatar: SettingsProfileAvatar(

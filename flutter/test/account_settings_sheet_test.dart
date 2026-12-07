@@ -138,6 +138,8 @@ void main() {
       expect(find.text('New password'), findsNothing);
       expect(find.text('Sign-in methods'), findsOneWidget);
       expect(find.text('Delete data'), findsOneWidget);
+      // App Store 5.1.1(v): deleting the account is in the Account tab, for every account.
+      expect(find.text('Delete account'), findsOneWidget);
       // Each Account section saves itself; Save is the Profile tab's.
       expect(find.text('Save'), findsNothing);
 

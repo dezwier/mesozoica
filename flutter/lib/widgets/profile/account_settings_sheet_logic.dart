@@ -145,24 +145,6 @@ mixin _AccountSettingsSheetLogicMixin on State<AccountSettingsSheet> {
   }
 
   /// The App tab's Delete account; the Account tab has its own.
-  Future<void> _confirmDeleteAccount() async {
-    final confirmed = await confirmTyped(
-      context,
-      title: 'Delete account?',
-      body:
-          'Permanently deletes your account, all your data and your sign-in. '
-          'This cannot be undone.',
-      phrase: 'DELETE',
-    );
-    if (!confirmed || !mounted) return;
-    try {
-      await context.read<AccountController>().deleteAccount();
-      if (mounted) Navigator.of(context).pop();
-    } catch (error) {
-      if (mounted) _showMessage(accountErrorMessage(error), error: true);
-    }
-  }
-
   void _showMessage(String message, {required bool error}) {
     if (!mounted) return;
     error

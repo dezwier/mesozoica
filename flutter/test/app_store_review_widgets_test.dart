@@ -48,7 +48,7 @@ void main() {
   });
 
   testWidgets(
-    'App settings tab shows delete account; background location only when switched on',
+    'App settings tab: background location only when switched on, the deletion policy link',
     (tester) async {
       await tester.pumpWidget(
         MultiProvider(
@@ -59,7 +59,7 @@ void main() {
             ChangeNotifierProvider(create: (_) => LocationService()),
           ],
           child: MaterialApp(
-            home: Scaffold(body: SettingsAppTab(onRequestDeleteAccount: () {})),
+            home: Scaffold(body: const SettingsAppTab()),
           ),
         ),
       );
@@ -70,7 +70,6 @@ void main() {
         kBackgroundLocationEnabled ? findsOneWidget : findsNothing,
       );
       expect(find.text('Explore in background'), findsNothing);
-      expect(find.text('Delete account'), findsOneWidget);
       expect(find.text('Account deletion policy'), findsOneWidget);
     },
   );
