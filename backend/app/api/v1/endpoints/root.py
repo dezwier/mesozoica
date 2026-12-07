@@ -2,7 +2,7 @@ import os
 
 from fastapi import APIRouter
 
-from app.core.config import settings
+from app.core.admin_config import config
 
 router = APIRouter(tags=["meta"])
 
@@ -17,4 +17,4 @@ async def api_root():
 @router.get("/config/app-version")
 async def app_version():
     """The oldest app version that may run (learnfromdata shared/app_update/SPEC.md)."""
-    return {"min_app_version": settings.min_app_version.strip()}
+    return {"min_app_version": config.get("min_app_version")}

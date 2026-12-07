@@ -3,6 +3,7 @@
 # Alembic imports this registry, never feature internals or compatibility
 # modules. Importing each feature-owned model here registers the unchanged
 # tables on SQLModel.metadata.
+import app.core.admin_config  # noqa: F401  (lfd_config, lfd_config_history)
 from app.features.accounts.models.user import User
 from app.features.accounts.models.user_device_token import UserDeviceToken
 from app.features.accounts.models.user_notification import UserNotification
