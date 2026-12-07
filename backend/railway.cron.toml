@@ -10,6 +10,8 @@ dockerfilePath = "Dockerfile"
 
 [deploy]
 startCommand = "python -m app.crons.runner"
-# Scheduler intentionally stopped: every job in app/crons/crons.yaml is disabled.
-# Restore with cronSchedule = "*/15 * * * *" (must be >= the finest job granularity).
+# Every 15 minutes (as often as the finest job, weather_sync). Each tick runs only the jobs that
+# are on and due: all are off in crons.yaml; turn them on under Ops in the shared admin
+# (private.learnfromdata.ai/admin/mesozoica/).
+cronSchedule = "*/15 * * * *"
 restartPolicyType = "NEVER"
