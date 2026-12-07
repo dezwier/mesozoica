@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:lfd_ui/lfd_ui.dart';
+
+import 'map_chrome_theme.dart';
 
 /// Brown/sandstone Material 3 theme ported from mesosoica.
 ///
@@ -9,6 +12,12 @@ class MesozoicaTheme {
 
   /// Default Mapbox day/dusk preference (app UI is always dark).
   static const ThemeMode defaultThemeMode = ThemeMode.dark;
+
+  /// Loading pulses use the dark leather chrome in every theme.
+  static const PulseTheme _pulse = PulseTheme(
+    color: MapChromeTheme.leather,
+    highlight: MapChromeTheme.leatherHighlight,
+  );
 
   static ThemeData get light => ThemeData(
     useMaterial3: true,
@@ -34,6 +43,7 @@ class MesozoicaTheme {
       backgroundColor: Color(0xFF8D6E63),
       foregroundColor: Colors.white,
     ),
+    extensions: const [_pulse],
   );
 
   static ThemeData get dark => ThemeData(
@@ -60,5 +70,6 @@ class MesozoicaTheme {
       backgroundColor: Color(0xFF8D6E63),
       foregroundColor: Colors.white,
     ),
+    extensions: const [_pulse],
   );
 }

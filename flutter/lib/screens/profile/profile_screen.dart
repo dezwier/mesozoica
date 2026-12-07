@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lfd_account/lfd_account.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/app_config.dart';
@@ -11,7 +12,7 @@ import '../../features/profile/domain/account_error_message.dart';
 import '../../models/profile.dart';
 import '../../shell/shell_overlay_panel.dart';
 import '../../widgets/common/app_toast.dart';
-import '../../widgets/common/draggable_sheet_wrapper.dart';
+import '../../widgets/common/drawer_sheet_sizes.dart';
 import '../../widgets/profile/account_settings_sheet.dart';
 import '../../widgets/profile/auth_view.dart';
 import '../../widgets/profile/community_drawer.dart';
@@ -157,6 +158,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => DraggableSheetWrapper(
+        initialChildSize: DrawerSheetSizes.initialChildSize,
+        minChildSize: DrawerSheetSizes.minChildSize,
+        maxChildSize: DrawerSheetSizes.maxChildSize,
+        expand: true,
         childBuilder: (scrollController) => AccountSettingsSheet(
           currentUser: currentUser,
           scrollController: scrollController,
@@ -172,6 +177,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => DraggableSheetWrapper(
+        initialChildSize: DrawerSheetSizes.initialChildSize,
+        minChildSize: DrawerSheetSizes.minChildSize,
+        maxChildSize: DrawerSheetSizes.maxChildSize,
+        expand: true,
         childBuilder: (scrollController) =>
             CommunityDrawer(scrollController: scrollController),
       ),

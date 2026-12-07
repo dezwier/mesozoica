@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/game_config.dart';
@@ -15,7 +16,7 @@ import '../../models/profile.dart';
 import '../../models/tool_session.dart';
 import '../../services/api_client.dart';
 import '../../utils/xp_source_labels.dart';
-import '../common/draggable_sheet_wrapper.dart';
+import '../common/drawer_sheet_sizes.dart';
 import '../weather/weather_display.dart';
 import 'profile_skill_icons.dart';
 
@@ -69,6 +70,10 @@ void showProfileSkillDetailSheet(
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (_) => DraggableSheetWrapper(
+      initialChildSize: DrawerSheetSizes.initialChildSize,
+      minChildSize: DrawerSheetSizes.minChildSize,
+      maxChildSize: DrawerSheetSizes.maxChildSize,
+      expand: true,
       childBuilder: (scrollController) => _SkillDetailDrawer(
         skill: skill,
         breakdown: breakdown,

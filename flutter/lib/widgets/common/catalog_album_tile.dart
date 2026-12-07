@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/auth_controller.dart';
@@ -9,7 +10,6 @@ import '../cards/card_adaptive_title_text.dart';
 import '../cards/museum_card_frame.dart';
 import 'catalog_album_network_image.dart';
 import 'catalog_silhouette_image.dart';
-import 'pulse_placeholder.dart';
 
 /// Compact catalog-album cell: silhouette when locked, color gallery when owned.
 class CatalogAlbumTile extends StatefulWidget {
@@ -135,7 +135,12 @@ class CatalogAlbumTileState extends State<CatalogAlbumTile> {
                   strokeWidth: 0.8,
                 ),
               ),
-              if (_collectBusy) PulsePlaceholder.catalogCard(),
+              if (_collectBusy)
+                PulsePlaceholder(
+                  borderRadius: BorderRadius.circular(
+                    DinoCardTheme.borderRadius * 0.55,
+                  ),
+                ),
             ],
           ),
         ),

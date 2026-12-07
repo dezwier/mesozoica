@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 
 import '../../shell/shell_overlay_panel.dart';
 import '../../theme/dino_card_theme.dart';
 import '../../theme/map_chrome_theme.dart';
-import 'pulse_placeholder.dart';
 
 /// Full-screen catalog album shell (profile-style overlays, not a drawer).
 ///
@@ -148,7 +148,11 @@ class CatalogAlbumGrid extends StatelessWidget {
               delegate: SliverChildBuilderDelegate(
                 (context, index) {
                   if (index >= itemCount) {
-                    return PulsePlaceholder.catalogCard();
+                    return PulsePlaceholder(
+                      borderRadius: BorderRadius.circular(
+                        DinoCardTheme.borderRadius * 0.55,
+                      ),
+                    );
                   }
                   return itemBuilder(context, index);
                 },

@@ -11,6 +11,10 @@ void showUserProfileSheet(
     useSafeArea: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) => DraggableSheetWrapper(
+      initialChildSize: DrawerSheetSizes.initialChildSize,
+      minChildSize: DrawerSheetSizes.minChildSize,
+      maxChildSize: DrawerSheetSizes.maxChildSize,
+      expand: true,
       childBuilder: (scrollController) => UserProfileDrawer(
         userId: userId,
         scrollController: scrollController,

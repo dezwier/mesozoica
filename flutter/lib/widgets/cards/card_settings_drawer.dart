@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-
-import '../common/draggable_sheet_wrapper.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 
 /// Compact settings drawer for inventory cards (throw away / cancel).
 Future<void> showCardSettingsDrawer(
@@ -17,6 +16,8 @@ Future<void> showCardSettingsDrawer(
         initialChildSize: 0.38,
         minChildSize: 0.25,
         maxChildSize: 0.55,
+        snapSizes: const [0.38],
+        expand: true,
         childBuilder: (scrollController) {
           return Material(
             color: Theme.of(sheetContext).colorScheme.surface,

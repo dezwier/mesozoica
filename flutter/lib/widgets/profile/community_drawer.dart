@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:lfd_social/lfd_social.dart';
+import 'package:lfd_ui/lfd_ui.dart';
 
 import '../../controllers/auth_controller.dart';
 import '../../controllers/notification_controller.dart';
@@ -8,7 +9,6 @@ import '../../models/profile.dart';
 import '../../models/user_list_entry.dart';
 import '../../services/profile_service.dart';
 import '../../services/user_relationship_service.dart';
-import '../common/draggable_sheet_wrapper.dart';
 import '../common/drawer_sheet_sizes.dart';
 import '../common/section_card.dart';
 import 'profile_content.dart';
