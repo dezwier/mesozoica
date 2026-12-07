@@ -132,6 +132,10 @@ cd flutter && flutter test test/map_controller_test.dart
 
 Sign-in, the Account tab and `DELETE /account*` follow the shared spec in `learnfromdata/shared/account/SPEC.md`. Credential logic (Firebase sign-in, linking, password, email) comes from the `lfd_account` package; `AuthController` is its `AccountBackend` and only holds the app session. Users are identified by `firebase_uid` alone; there are no password hashes or identity rows in the database. Change behaviour in the spec and package first, not here.
 
+## App Check
+
+Firebase App Check follows `learnfromdata/shared/app_check/SPEC.md`: `main.dart` calls `LfdAppCheck.activate()` after Firebase starts, and `ApiClient` sends `appCheckHeaders()` on every request. The API's `AppCheck` middleware (`app/core/app_factory.py`, lists `APP_CHECK_ENFORCE` and `APP_CHECK_EXEMPT`) only counts tokens (an hourly `App Check` line in the Railway logs) until `APP_CHECK_ENFORCE=1` is set on the API service; then the enforced paths answer 403 `app_check_failed` without a valid token.
+
 ## High-risk areas and common traps
 
 - `backend/.env` may hold the production `DATABASE_URL`. Shell variables win over it (`DATABASE_URL=sqlite:///… alembic upgrade head`), but a command run without one reaches production. Check `settings.database_url` before any migration.

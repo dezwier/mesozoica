@@ -10,6 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from lfd_api import RateLimit, Rule, bearer_user
+from lfd_app_check import AppCheck
 from lfd_llm.router import add_limit_handler
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.exc import TimeoutError as SATimeoutError
@@ -24,6 +25,24 @@ logger = logging.getLogger(__name__)
 
 API_VERSION = os.getenv("API_VERSION", "0.1.0")
 IS_DEVELOPMENT = settings.environment.lower() in ("development", "dev", "local")
+
+# App Check: prefixes that cost money or invite abuse when scripted, rejected without a valid
+# token once APP_CHECK_ENFORCE=1 is set. The app has no web build, so nothing tokenless calls them.
+APP_CHECK_ENFORCE = [
+    "/api/v1/assistant/ask",  # an OpenAI answer per request
+    "/api/v1/auth/upload-profile-image",  # an upload stored in the media bucket
+    "/api/v1/sites/field/ensure",  # queues site generation at any coordinate, no sign-in needed
+]
+# Not called by the app: never checked nor counted, so the counts are about the app alone.
+APP_CHECK_EXEMPT = [
+    "/api/v1/admin",  # the web admin (lfd-admin gateway, game config) and image syncs (sync secret)
+    "/api/v1/internal",  # the platform's AI usage charts (LFD_USAGE_KEY)
+    "/media",  # card art and avatars, read by image widgets and the Tree of Dinosaurs' resizer
+    "/privacy",  # the legal pages linked from the stores
+    "/terms",
+    "/delete-account",
+    "/delete-data",
+]
 
 
 @asynccontextmanager
@@ -215,6 +234,10 @@ def create_app() -> FastAPI:
         rules=[Rule("/api/v1/assistant/ask", 10)],  # each answer costs AI
         key=bearer_user(verify_token),
     )
+    # App Check (shared/app_check/SPEC.md): every app request is counted (valid, missing,
+    # invalid; an hourly "App Check" log line). Only with APP_CHECK_ENFORCE=1 do the enforced
+    # prefixes answer 403 app_check_failed without a valid token. Inside CORS, like RateLimit.
+    app.add_middleware(AppCheck, enforce=APP_CHECK_ENFORCE, exempt=APP_CHECK_EXEMPT)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

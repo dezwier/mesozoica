@@ -5,6 +5,7 @@ import 'package:lfd_notifications/lfd_notifications.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lfd_app_check/lfd_app_check.dart';
 import 'package:lfd_app_update/lfd_app_update.dart';
 import 'package:lfd_errors/lfd_errors.dart';
 import 'package:lfd_settings/lfd_settings.dart';
@@ -47,6 +48,8 @@ Future<void> main() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+    // App Check token for the API (learnfromdata shared/app_check/SPEC.md); never throws.
+    await LfdAppCheck.activate();
     await LfdPush.setUp();
   } catch (error) {
     if (kDebugMode) {

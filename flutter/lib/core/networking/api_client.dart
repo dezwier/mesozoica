@@ -1,5 +1,6 @@
 import 'package:http/http.dart' as http;
 import 'package:lfd_api/lfd_api.dart' as lfd;
+import 'package:lfd_app_check/lfd_app_check.dart';
 
 import '../../config/app_config.dart';
 import 'api_transport.dart';
@@ -23,6 +24,8 @@ class ApiClient implements ApiTransport {
     // Callers set their own timeouts (sites: 15 s); none by default, as before.
     timeout: null,
     uploadTimeout: null,
+    // The App Check token on every request (learnfromdata shared/app_check/SPEC.md).
+    headers: appCheckHeaders,
   );
 
   /// The cached token, else the stored one; none when storage cannot be read.
