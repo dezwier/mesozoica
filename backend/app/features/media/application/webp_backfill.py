@@ -68,7 +68,7 @@ def _album_key(kind: str, rel: str) -> str | None:
     return f"{kind}/{album_relative_path_for(rel)}"
 
 
-def convert_bucket(*, dry_run: bool, delete_originals: bool, workers: int = 3) -> tuple[BackfillSummary, dict[str, str]]:
+def convert_bucket(*, dry_run: bool, delete_originals: bool, workers: int = 2) -> tuple[BackfillSummary, dict[str, str]]:
     """Steps 1 and 3. Returns the summary and ``webp key -> content version`` of the WebPs."""
     store = get_media()
     roots = media_roots()
@@ -225,7 +225,7 @@ def update_database_urls(session: Session, versions: dict[str, str], *, dry_run:
         session.commit()
 
 
-def run_backfill(*, dry_run: bool, delete_originals: bool, workers: int = 3) -> BackfillSummary:
+def run_backfill(*, dry_run: bool, delete_originals: bool, workers: int = 2) -> BackfillSummary:
     from app.core.database import engine
 
     summary, versions = convert_bucket(dry_run=dry_run, delete_originals=delete_originals, workers=workers)

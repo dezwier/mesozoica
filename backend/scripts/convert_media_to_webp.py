@@ -1,9 +1,9 @@
 """Convert the stored PNG card art and JPEG profile photos to the standard WebP.
 
-See app/features/media/application/webp_backfill.py. Run on Railway (the worker has the
-bucket and the database), dry run first:
+See app/features/media/application/webp_backfill.py. Run on Railway's api service (the only
+one with the bucket's MEDIA_* variables; it also refreshes that API's media cache), dry run first:
 
-  railway ssh -p <project> -e <env> -s worker -- "cd /app && python -m scripts.convert_media_to_webp --dry-run"
+  railway ssh -p <project> -e <env> -s api -- "cd /app && python -m scripts.convert_media_to_webp --dry-run"
   railway ssh ... -- "cd /app && nohup python -m scripts.convert_media_to_webp > /tmp/webp.log 2>&1 &"
   # later, once the API with the PNG -> WebP redirect runs (and 5 minutes after the run above):
   railway ssh ... -- "cd /app && python -m scripts.convert_media_to_webp --delete-originals"
@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import logging
 
+from app.core.media import get_media
 from app.crons.railway_guard import require_railway_database
 from app.features.media.application.webp_backfill import run_backfill
 
@@ -27,13 +28,16 @@ def main() -> int:
         "--delete-originals", action="store_true",
         help="Also delete each PNG/JPEG whose WebP was stored before this run (old links redirect to the WebP).",
     )
-    parser.add_argument("--workers", type=int, default=3, help="Images converted at once (default 3).")
+    parser.add_argument("--workers", type=int, default=2, help="Images converted at once (default 2).")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     for noisy in ("botocore", "boto3", "urllib3", "httpx"):
         logging.getLogger(noisy).setLevel(logging.WARNING)
     if not args.dry_run:
         require_railway_database()
+    if not get_media().uses_bucket:
+        logger.error("No media bucket configured (MEDIA_BUCKET...): run this on the api service")
+        return 2
 
     s = run_backfill(dry_run=args.dry_run, delete_originals=args.delete_originals, workers=args.workers)
     verb = "would " if args.dry_run else ""
@@ -42,7 +46,7 @@ def main() -> int:
     if s.bytes_before:
         logger.info("bytes: %.1f MB -> %.1f MB (%.1fx smaller)",
                     s.bytes_before / 1e6, s.bytes_after / 1e6, s.bytes_before / max(1, s.bytes_after))
-    logger.info("database URLs %supdated: %s", verb, s.db_updated)
+    logger.info("database URLs %s: %s", "to update" if args.dry_run else "updated", s.db_updated)
     if args.delete_originals:
         logger.info("originals %sdeleted: %d (converted this run, delete in a later run: %d)",
                     verb, s.deleted, s.kept_originals)
