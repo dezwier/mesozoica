@@ -460,3 +460,44 @@ def test_delete_account_removes_user_and_rows(client: TestClient, session: Sessi
     remaining = session.exec(select(UserNotification)).all()
     # Notifications the deleted user caused (e.g. their friend request) go too.
     assert remaining == []
+
+
+def _photo() -> bytes:
+    import io
+
+    from PIL import Image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (40, 30), "green").save(buf, format="PNG")
+    return buf.getvalue()
+
+
+def test_profile_photos_are_stored_per_user_not_per_username(client: TestClient, session: Session, tmp_path,
+                                                             monkeypatch):
+    """Photos were stored as users/<username>.webp: whoever took a freed username overwrote the old
+    owner's photo, and a username with ../ wrote outside the folder."""
+    from app.core.config import settings
+
+    monkeypatch.setattr(settings, "user_images_dir", str(tmp_path / "users"))
+    first = _register_user(client, "rex", "rex@example.com")
+    second = _register_user(client, "evil", "evil@example.com")
+    sneaky = session.get(User, second["user"]["id"])
+    sneaky.username = "../outside"
+    session.add(sneaky)
+    session.commit()
+
+    urls = []
+    for registered in (first, second):
+        response = client.post(
+            "/api/v1/auth/upload-profile-image",
+            files={"file": ("p.png", _photo(), "image/png")},
+            headers={"Authorization": f"Bearer {registered['access_token']}"},
+        )
+        assert response.status_code == 200, response.text
+        urls.append(response.json()["user"]["image_url"])
+
+    assert all(".." not in url and "rex" not in url for url in urls)
+    assert urls[0] != urls[1]
+    stored = sorted(p.name for p in (tmp_path / "users").iterdir())
+    assert len(stored) == 2 and all(name.endswith(".webp") for name in stored)
+    assert not (tmp_path / "outside.webp").exists()

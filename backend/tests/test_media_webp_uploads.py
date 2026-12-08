@@ -53,7 +53,7 @@ def test_profile_photo_is_a_webp_thumbnail():
     data = profile_webp(_png(1200, 900))
     image = Image.open(io.BytesIO(data))
     assert (image.format, image.size) == ("WEBP", (512, 384))
-    assert user_image_url("ada") == "/media/users/ada.webp"
+    assert user_image_url("7-ab12cd34.webp") == "/media/users/7-ab12cd34.webp"
     with pytest.raises(ValueError):
         profile_webp(b"nope")
 
