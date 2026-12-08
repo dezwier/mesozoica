@@ -16,6 +16,7 @@ Keys: ``<kind>/<path under that kind's folder>``, the same as the URL path after
 from __future__ import annotations
 
 import logging
+import mimetypes
 import os
 import threading
 import time
@@ -165,6 +166,8 @@ def start_cache(wait_seconds: float = 240) -> None:
 # Card art and profile photos were stored as PNG/JPEG before the media standard
 # (lfd_media.optimize): app builds and stored URLs may still ask for those names.
 _CONVERTED_SUFFIXES = (".png", ".jpg", ".jpeg")
+# Python 3.11's mimetypes has no .webp: the cached copies would go out as octet-stream.
+mimetypes.add_type("image/webp", ".webp")
 
 
 def converted_media_path(url_path: str) -> str | None:

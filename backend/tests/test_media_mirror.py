@@ -139,7 +139,8 @@ def test_old_png_urls_redirect_to_the_stored_webp(tmp_path, monkeypatch, public_
     assert r.headers["location"] == "/media/tools/Original/Acid%20Bath.webp?v=abc"
     assert client.head("/media/tools/Original/Acid%20Bath.png", follow_redirects=False).status_code == 301
     if not public_url:
-        assert client.get("/media/tools/Original/Acid%20Bath.png").content == b"webp"
+        served = client.get("/media/tools/Original/Acid%20Bath.png")
+        assert served.content == b"webp" and served.headers["content-type"] == "image/webp"
         # A PNG that has no WebP is served as before.
         assert client.get("/media/tools/Original/Only%20Png.png").content == b"png"
     assert media.converted_media_path("/media/tools/Original/Missing.png") is None
