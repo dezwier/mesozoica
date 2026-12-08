@@ -429,12 +429,18 @@ def test_delete_account_removes_user_and_rows(client: TestClient, session: Sessi
     from app.features.accounts.models.user_notification import UserNotification
 
     deleted_uids: list[str] = []
-    monkeypatch.setattr(
-        "app.features.accounts.application.users.delete_firebase_user",
-        deleted_uids.append,
-    )
+    row_left_at_firebase: list[object] = []
     user_a, user_b = _seed_progress(client, session)
     a_id, b_id = user_a["user"]["id"], user_b["user"]["id"]
+
+    def delete_firebase(uid):  # Firebase goes last (lfd-account SPEC): the rows are committed by then
+        with Session(session.get_bind()) as other:
+            row_left_at_firebase.append(other.get(User, a_id))
+        deleted_uids.append(uid)
+
+    monkeypatch.setattr(
+        "app.features.accounts.application.users.delete_user_after_rows", delete_firebase
+    )
     session.add(UserDeviceToken(user_id=a_id, token="tok-a", platform="ios"))
     session.add(UserNotification(user_id=a_id, type="friend_request", actor_user_id=b_id))
     session.add(UserNotification(user_id=b_id, type="friend_request", actor_user_id=a_id))
@@ -454,6 +460,7 @@ def test_delete_account_removes_user_and_rows(client: TestClient, session: Sessi
     session.expire_all()
     assert session.get(User, a_id) is None
     assert deleted_uids == ["uid-wipe_a"]
+    assert row_left_at_firebase == [None]
     assert removed_images == ["/media/users/wipe_a.jpg"]
     assert _progress_counts(session, b_id) == (2, 1, 1)
     assert session.exec(select(UserDeviceToken)).all() == []

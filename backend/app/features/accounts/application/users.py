@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from lfd_account import delete_user as delete_firebase_user
+from lfd_account import delete_user_after_rows
 from sqlalchemy import delete, func
 from sqlalchemy.orm.attributes import flag_modified
 from sqlmodel import Session, col, select
@@ -132,16 +132,16 @@ def delete_user_data(session: Session, user: User) -> None:
 
 
 def delete_user_account(session: Session, user: User) -> None:
-    """Delete the Firebase user, then the user and all their rows.
+    """Delete the user and all their rows, then the Firebase user (lfd-account SPEC).
 
-    Firebase goes first (SPEC.md): if it fails, nothing is deleted and the user can retry.
+    A failing row deletion deletes nothing and keeps the sign-in, so the user can retry.
     """
     from app.features.accounts.application.notification_enrichment import inbox
     from app.features.accounts.application.relationships import relationships
     from app.features.accounts.application.user_images import delete_user_image_file
     from app.features.accounts.infrastructure.push import device_tokens
 
-    delete_firebase_user(user.firebase_uid)
+    uid = user.firebase_uid
     from app.core.llm import get_llm
 
     get_llm().store.forget_user(user.id)  # AI cost rows stay, without the user
@@ -156,3 +156,4 @@ def delete_user_account(session: Session, user: User) -> None:
     session.delete(user)
     session.commit()
     delete_user_image_file(image_url)
+    delete_user_after_rows(uid)
