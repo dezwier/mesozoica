@@ -283,6 +283,7 @@ class CoordinateSampler:
         cell; a lat/lon AABB overshoots curved lon edges into neighbor cells.
         """
         from app.shared.geography import (
+            cell_indices,
             cell_meter_bounds,
             meters_to_latlon,
         )
@@ -295,6 +296,10 @@ class CoordinateSampler:
             x = random_source.uniform(x0, x1 - eps)
             y = random_source.uniform(y0, y1 - eps)
             lat, lon = meters_to_latlon(x, y)
+            # Sites keep 6 decimals (Numeric(9,6)): about 0.1 m, enough to cross a cell edge.
+            lat, lon = round(lat, 6), round(lon, 6)
+            if cell_indices(lat, lon, cell_size_m=cell_size_m) != (ix, iy):
+                continue
             if not self.filter.allows(lat, lon):
                 continue
             if _too_close(lat, lon, existing, config.min_separation_km):
