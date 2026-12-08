@@ -9,7 +9,13 @@ import pytest
 from sqlmodel import Session, select
 
 from app.core.exceptions import ValidationError
-from app.core.game_config import ParamModifier, get_game_config
+from app.features.game_config.domain import ParamModifier, get_game_config
+from app.features.progression.application.main_params import resolve_site_discovery_main_params
+from app.features.sites.domain.discovery_params import resolve_site_discovery_params
+from app.features.tools.application.actions.tool_session import (
+    get_active_timed_session,
+    start_timed_session,
+)
 from app.features.tools.models.tool_session import (
     ACTION_KEY_EXPEDITION_DRIVETRAIN,
     ACTION_KEY_ORBIT_SURVEY,
@@ -19,14 +25,8 @@ from app.features.tools.models.tool_session import (
     SESSION_STATUS_COMPLETED,
     ToolSession,
 )
-from app.features.progression.application.main_params import resolve_site_discovery_main_params
-from app.features.sites.domain.discovery_params import resolve_site_discovery_params
-from app.features.tools.application.actions.tool_session import (
-    get_active_timed_session,
-    start_timed_session,
-)
-from app.features.weather.infrastructure.service import WeatherSnapshot, cell_for
 from app.features.weather.domain_solar import period_at
+from app.features.weather.infrastructure.service import WeatherSnapshot, cell_for
 from tests.factories import (
     auth_headers,
     grant_tool,
@@ -34,7 +34,6 @@ from tests.factories import (
     make_tool_type,
     make_user,
 )
-
 
 _user = partial(make_user, username="ridge")
 _tool = partial(make_tool_type, category="2 bone_quarry", scientific_tool="binoculars", action="Scout")

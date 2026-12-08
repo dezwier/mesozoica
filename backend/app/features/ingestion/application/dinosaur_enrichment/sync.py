@@ -22,7 +22,7 @@ from app.features.ingestion.application.enrichment_common import (
 from app.features.ingestion.infrastructure.llm.client import call_openai_api
 from app.features.ingestion.public import dino_name_match_clause
 from app.features.media.public import DINOSAUR_CURATED_MEDIA_PATH as CURATED_MEDIA_PATH
-from app.models.dinosaur_type import DinosaurType
+from app.features.specimens.public import DinosaurType
 
 logger = logging.getLogger("dinosaur_enrich")
 

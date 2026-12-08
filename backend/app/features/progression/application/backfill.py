@@ -6,7 +6,8 @@ from sqlalchemy import func
 from sqlalchemy.orm.attributes import flag_modified
 from sqlmodel import Session, col, select
 
-from app.core.game_config import get_game_config
+from app.features.accounts.public import User
+from app.features.game_config.public import get_game_config
 from app.features.progression.application.award import (
     passive_meters,
     sync_career_from_skills,
@@ -14,9 +15,8 @@ from app.features.progression.application.award import (
     whole_100m,
 )
 from app.features.progression.application.skills import empty_skill_xp, skill_ids
-from app.models.user import User
-from app.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
-from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+from app.features.sites.public import USER_SITE_ROLE_DISCOVERER, UserSite
+from app.features.specimens.public import USER_FOSSIL_ROLE_IN_SITU, UserFossil
 
 
 def _discoverer_site_count(session: Session, user_id: int) -> int:

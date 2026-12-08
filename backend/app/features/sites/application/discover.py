@@ -9,6 +9,7 @@ from sqlmodel import Session, col, select
 
 from app.core.exceptions import DiscoveryChanceMissError, NotFoundError, ValidationError
 from app.features.accounts.public import (
+    UserNotificationType,
     create_site_celebration_notification,
     deliver_site_celebration_notification,
 )
@@ -21,7 +22,6 @@ from app.features.sites.application.list import get_site_by_id
 from app.features.sites.domain.discovery_params import resolve_site_discovery_params
 from app.features.sites.domain.labels import site_display_title
 from app.features.sites.models.site import HOW_DISCOVERED_WALK, Site
-from app.models.user_notification import UserNotificationType
 from app.features.sites.models.user_site import (
     SITE_STATUS_DISCOVERED,
     SITE_STATUS_HIDDEN,
@@ -34,7 +34,7 @@ from app.shared.geography.geo_utils import haversine_km
 
 def discover_visibility_distance_m() -> float:
     """Server-side max distance (meters) to discover / change site status."""
-    from app.core.game_config import get_game_config
+    from app.features.game_config.public import get_game_config
 
     return get_game_config().site_discovery.visibility_distance_m
 
@@ -141,11 +141,11 @@ def discover_site(
         notification_type=UserNotificationType.SITE_DISCOVERED,
     )
 
+    from app.features.accounts.public import User
     from app.features.progression.public import (
         award_discover_site_as_first_xp,
         award_site_discover_xp,
     )
-    from app.models.user import User
 
     user = session.get(User, user_id)
     if user is not None:

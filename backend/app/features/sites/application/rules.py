@@ -6,7 +6,7 @@ import re
 from collections import Counter
 from decimal import Decimal
 
-from app.models.fossil import Fossil
+from app.features.specimens.public import Fossil
 
 ROCK_TYPES: tuple[str, ...] = (
     "sandstone",

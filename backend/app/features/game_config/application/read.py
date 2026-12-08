@@ -8,7 +8,7 @@ from typing import Optional
 
 from sqlmodel import Session, select
 
-from app.core.game_config import RawDocuments
+from app.features.game_config.domain import RawDocuments
 from app.features.game_config.models_release import RELEASE_ROW_ID, GameConfigRelease
 from app.features.game_config.models_revision import GameConfigRevision
 

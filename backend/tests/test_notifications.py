@@ -52,7 +52,7 @@ def test_site_identified_push_uses_standard_celebration_payload(monkeypatch):
     monkeypatch.setattr(push, "device_tokens", FakeTokens())
     monkeypatch.setattr(
         push,
-        "_get_unread_notification_badge_count",
+        "_badge",
         lambda session, user_id: 3,
     )
 

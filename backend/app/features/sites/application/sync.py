@@ -16,8 +16,8 @@ from app.features.sites.application.build import (
     linkable_fossils,
     site_members,
 )
-from app.models.fossil import Fossil
 from app.features.sites.models.site import Site
+from app.features.specimens.public import Fossil
 from app.shared.data_sources import DATA_SOURCE_ARCHIVE
 
 logger = logging.getLogger("site_sync")

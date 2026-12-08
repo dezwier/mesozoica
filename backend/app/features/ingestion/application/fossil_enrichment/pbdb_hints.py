@@ -8,7 +8,7 @@ from app.features.ingestion.application.fossil_enrichment.validate import (
     FossilEnrichmentOutput,
     validate_llm_enrichment,
 )
-from app.models.fossil import Fossil
+from app.features.specimens.public import Fossil
 
 _TRACE_EVIDENCE_FIELDS: tuple[str, ...] = (
     "feed_pred_traces",

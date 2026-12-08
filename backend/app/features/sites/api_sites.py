@@ -15,6 +15,7 @@ from app.core.security import (
     get_current_user,
     get_optional_current_user,
 )
+from app.features.accounts.public import User
 from app.features.field.public import (
     DiscoverFossilOnboardResult,
     FieldSiteLazyConfig,
@@ -51,7 +52,6 @@ from app.features.sites.application.summary import (
     enrich_site_rows_for_viewer,
     site_row_to_summary,
 )
-from app.models.user import User
 from app.features.sites.schemas.site import (
     DiscoverSiteRequest,
     FieldDataPurgeResponse,

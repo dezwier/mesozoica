@@ -1,13 +1,11 @@
 """Pytest fixtures for API tests."""
 
 import os
-import tempfile
 
-# Postgres when TEST_DATABASE_URL is set (CI, learnfromdata shared/ci); SQLite otherwise.
-_POSTGRES_URL = os.environ.get("TEST_DATABASE_URL", "").replace("postgres://", "postgresql://", 1)
-os.environ.setdefault("DATABASE_URL", _POSTGRES_URL or "sqlite:///:memory:")
-os.environ.setdefault("SECRET_KEY", "test-secret-key-for-pytest")
-os.environ.setdefault("ENVIRONMENT", "development")
+from lfd_api.testing import reset_database, test_database_url
+
+# Postgres when TEST_DATABASE_URL is set (CI, learnfromdata shared/ci); a fresh SQLite file otherwise.
+_TEST_DATABASE_URL = test_database_url("mesozoica")
 # Default the suite to the bundled YAML control board so tests stay independent
 # of what happens to be seeded. The stored-config tests opt into "db" per test.
 os.environ.setdefault("GAME_CONFIG_SOURCE", "yaml")
@@ -16,22 +14,13 @@ os.environ.setdefault("PGTZ", "UTC")
 
 import app.core.config as _config  # noqa: E402
 
-if _POSTGRES_URL:
-    _config.settings.database_url = _POSTGRES_URL
-else:
-    _test_db = os.path.join(tempfile.gettempdir(), "mesozoica_test.db")
-    if os.path.exists(_test_db):
-        try:
-            os.remove(_test_db)
-        except OSError:
-            pass
-    _config.settings.database_url = f"sqlite:///{_test_db}"
+_config.settings.database_url = _TEST_DATABASE_URL
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
-from sqlmodel import Session, SQLModel  # noqa: E402
+from sqlmodel import Session  # noqa: E402
 
-from app.core.database import engine, init_db  # noqa: E402
+from app.core.database import engine  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -78,15 +67,14 @@ def _no_live_weather(monkeypatch):
 def _reset_db_between_tests():
     import app.models.models  # noqa: F401
 
-    SQLModel.metadata.drop_all(engine)
-    init_db()
+    reset_database(engine)
     yield
 
 
 @pytest.fixture(autouse=True)
 def _reset_game_config_cache():
     """Drop the cached snapshot so config never leaks across tests."""
-    from app.core.game_config_provider import invalidate_game_config_cache
+    from app.features.game_config.provider import invalidate_game_config_cache
 
     invalidate_game_config_cache()
     yield

@@ -11,7 +11,7 @@ from typing import TypeVar
 from sqlalchemy import text
 from sqlmodel import Session, col, func, select
 
-from app.core.game_config import (
+from app.features.game_config.public import (
     DinoCountThreshold,
     FossilDepthBucket,
     get_game_config,
@@ -22,9 +22,8 @@ from app.features.ingestion.public import (
     UNKNOWN,
 )
 from app.features.media.public import latest_fossil_image_version
-from app.models.dinosaur_type import DinosaurType
-from app.models.fossil import Fossil
-from app.models.site import Site
+from app.features.sites.public import Site
+from app.features.specimens.public import DinosaurType, Fossil
 from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
 
 logger = logging.getLogger(__name__)

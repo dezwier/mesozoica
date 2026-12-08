@@ -21,7 +21,7 @@ from app.features.field.application.field_jobs import (
     get_job,
     latest_job,
 )
-from app.models.site import Site
+from app.features.sites.public import Site
 
 __all__ = [
     "STATUS_DONE",

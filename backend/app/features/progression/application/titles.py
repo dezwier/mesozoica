@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.core.game_config import get_game_config
+from app.features.game_config.public import get_game_config
 from app.features.progression.application.xp_table import level_for_xp
 
 

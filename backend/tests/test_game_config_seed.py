@@ -8,8 +8,6 @@ import pytest
 from pydantic import ValidationError
 from sqlmodel import select
 
-from app.core.game_config import build_game_config, load_yaml_documents
-from app.features.game_config.models_revision import GameConfigRevision
 from app.features.game_config.application import (
     GameConfigConflict,
     GameConfigLocked,
@@ -22,6 +20,8 @@ from app.features.game_config.application import (
     validate_documents,
 )
 from app.features.game_config.application.prune import prune_revisions
+from app.features.game_config.domain import build_game_config, load_yaml_documents
+from app.features.game_config.models_revision import GameConfigRevision
 from tests.helpers.game_config import load_game_config
 
 

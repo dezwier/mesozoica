@@ -208,7 +208,7 @@ class Settings(BaseSettings):
 
     @property
     def resolved_user_images_dir(self) -> Path:
-        from app.services.curated_image_service.common import resolve_curated_storage_dir
+        from app.features.media.application.curated_images.common import resolve_curated_storage_dir
 
         return resolve_curated_storage_dir(
             configured_dir=self.user_images_dir,
@@ -219,7 +219,7 @@ class Settings(BaseSettings):
 
     @property
     def resolved_site_type_images_dir(self) -> Path:
-        from app.services.curated_image_service.common import resolve_curated_storage_dir
+        from app.features.media.application.curated_images.common import resolve_curated_storage_dir
 
         return resolve_curated_storage_dir(
             configured_dir=self.site_type_images_dir,
@@ -230,7 +230,7 @@ class Settings(BaseSettings):
 
     @property
     def resolved_dinosaur_images_dir(self) -> Path:
-        from app.services.curated_image_service.common import resolve_curated_storage_dir
+        from app.features.media.application.curated_images.common import resolve_curated_storage_dir
 
         return resolve_curated_storage_dir(
             configured_dir=self.dinosaur_images_dir,
@@ -241,7 +241,7 @@ class Settings(BaseSettings):
 
     @property
     def resolved_fossil_images_dir(self) -> Path:
-        from app.services.curated_image_service.common import resolve_curated_storage_dir
+        from app.features.media.application.curated_images.common import resolve_curated_storage_dir
 
         return resolve_curated_storage_dir(
             configured_dir=self.fossil_images_dir,
@@ -252,7 +252,7 @@ class Settings(BaseSettings):
 
     @property
     def resolved_tool_images_dir(self) -> Path:
-        from app.services.curated_image_service.common import resolve_curated_storage_dir
+        from app.features.media.application.curated_images.common import resolve_curated_storage_dir
 
         return resolve_curated_storage_dir(
             configured_dir=self.tool_images_dir,

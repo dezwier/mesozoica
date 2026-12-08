@@ -6,9 +6,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.features.accounts.public import CelebrationNotificationDescriptor
-from app.schemas.auth import UserProfileResponse
-from app.schemas.fossil import FossilSummary
+from app.features.accounts.public import CelebrationNotificationDescriptor, UserProfileResponse
+from app.features.specimens.public import FossilSummary
 
 
 class OwnedOccurrenceThumb(BaseModel):

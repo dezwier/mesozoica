@@ -9,6 +9,7 @@ from app.core.analytics import analytics
 from app.core.database import get_session
 from app.core.exceptions import ValidationError
 from app.core.security import get_current_admin_user, get_current_user, get_optional_current_user
+from app.features.accounts.public import User
 from app.features.media.public import ORIGINAL_VERSION
 from app.features.tools.application.actions import (
     cancel_aerial_session,
@@ -39,7 +40,6 @@ from app.features.tools.application.catalog.list import ListMode, ToolListRow, o
 from app.features.tools.application.catalog.update_params import update_tool_instance_params
 from app.features.tools.models.tool_session import AERIAL_ACTION_KEYS, ToolSession
 from app.features.tools.models.tool_type import ToolType
-from app.models.user import User
 from app.features.tools.schemas.tool import (
     CollectToolRequest,
     ToolCategoryItem,

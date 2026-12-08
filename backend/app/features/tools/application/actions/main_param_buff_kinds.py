@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.core.exceptions import ValidationError
-from app.core.game_config import (
+from app.features.game_config.public import (
     MainParamBuffActionConfig,
     ToolActionsConfig,
     get_game_config,

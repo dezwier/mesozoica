@@ -17,6 +17,7 @@ from app.features.field.public import (
     enqueue_field_site_ensure,
     get_field_ensure_job,
 )
+from app.features.sites.public import USER_SITE_ROLE_DISCOVERER, Site, UserSite
 from app.features.tools.application.actions.aerial_action_keys import (
     config_for_action_key,
     is_aerial_action_key,
@@ -41,7 +42,6 @@ from app.features.tools.application.actions.tool_session.lifecycle import (
     ensure_exclusive_tool_session,
 )
 from app.features.tools.application.catalog.collect import resolve_owned_tool_selection
-from app.models.site import Site
 from app.features.tools.models.tool_session import (
     AERIAL_ACTION_KEYS,
     LIVE_STATUSES,
@@ -64,7 +64,6 @@ from app.features.tools.models.tool_session_event import (
     ToolSessionEvent,
 )
 from app.features.tools.models.tool_type import ToolType
-from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
 from app.features.tools.models.user_tool import USER_TOOL_ACTION_DEPLOYED, UserTool
 from app.shared.data_sources import DATA_SOURCE_FIELD
 from app.shared.geography.geo_utils import haversine_km

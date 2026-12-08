@@ -2,22 +2,13 @@
 
 from __future__ import annotations
 
+import random
 from decimal import Decimal
 from functools import partial
-import random
 
 from sqlmodel import Session, col, select
 
-from app.core.game_config import get_game_config
-from app.features.field.application.field_jobs import queue as field_queue
-from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
-from app.features.specimens.models.dinosaur_type import DinosaurType
-from app.features.specimens.models.fossil import Fossil
-from app.features.sites.models.site import Site
-from app.features.sites.models.site_type import SiteType
 from app.features.accounts.models.user import User
-from app.features.specimens.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
-from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
 from app.features.field.application.field_fossil_generate import (
     FIELD_FOSSIL_ID_START,
     count_field_fossils_for_site,
@@ -27,15 +18,23 @@ from app.features.field.application.field_fossil_generate import (
 from app.features.field.application.field_fossil_onboard import (
     ensure_fossils_on_site_discovery,
 )
+from app.features.field.application.field_jobs import queue as field_queue
 from app.features.field.application.field_survey_queue import (
     STATUS_PENDING,
     enqueue_field_survey,
 )
+from app.features.game_config.domain import get_game_config
 from app.features.sites.application.discover import discover_site
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
+from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+from app.features.specimens.models.dinosaur_type import DinosaurType
+from app.features.specimens.models.fossil import Fossil
+from app.features.specimens.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
 from app.workers.field_ensure_worker import survey_step
-from tests.helpers.field_jobs import survey_jobs
 from tests.factories import seed_field_site, user_with_headers
-
+from tests.helpers.field_jobs import survey_jobs
 
 _seed_field_site = partial(seed_field_site, site_id=1_000_000_501)
 
@@ -97,7 +96,7 @@ def _seed_archive_pool(session: Session) -> tuple[Site, list[DinosaurType]]:
 def test_sample_depth_cm_surface_bucket():
     get_game_config.cache_clear()
     buckets = get_game_config().fossil_generation.depth_buckets
-    from app.core.game_config import FossilDepthBucket
+    from app.features.game_config.domain import FossilDepthBucket
 
     depth = sample_depth_cm(
         [FossilDepthBucket(weight=1.0, min_cm=0, max_cm=0)],
@@ -121,7 +120,7 @@ def test_ensure_field_fossils_zero_dino_stays_done(session: Session, monkeypatch
     session.add(field_site)
     session.commit()
 
-    from app.core.game_config import FossilOddNoiseConfig
+    from app.features.game_config.domain import FossilOddNoiseConfig
 
     real_cfg = get_game_config().site_stewardship
 

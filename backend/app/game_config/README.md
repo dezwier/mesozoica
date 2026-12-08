@@ -2,7 +2,7 @@
 
 Single source of truth for Mesozoica game-mechanics knobs.
 
-- **Backend** loads these YAML files via `app.core.game_config`.
+- **Backend** loads these YAML files via `app.features.game_config.domain`.
 - **Flutter** loads the same files via the symlink
   `flutter/assets/game_config` → `backend/app/game_config`.
 
@@ -248,7 +248,7 @@ thresholds). Subcategory remains a pure archive weighted sample.
 ## Adding a new domain
 
 1. Add `<domain>.yaml` here (skill domains: `NN_skill_id.yaml`).
-2. Add a pydantic section in `app/core/game_config.py`.
+2. Add a pydantic section in `app/features/game_config/domain.py`.
 3. Add a matching Dart section in `flutter/lib/config/game_config.dart`.
 4. Point the service/coordinator at the new section.
 5. List the asset in `flutter/pubspec.yaml`.

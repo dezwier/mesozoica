@@ -10,7 +10,8 @@ from typing import Literal
 from sqlmodel import Session, col, select
 
 from app.core.exceptions import NotFoundError, ValidationError
-from app.core.game_config import get_game_config
+from app.features.accounts.public import User
+from app.features.game_config.public import get_game_config
 from app.features.progression.public import (
     award_disguise_of_site_xp,
     get_skill_xp,
@@ -18,12 +19,18 @@ from app.features.progression.public import (
     resolve_site_stewardship_main_params,
     tool_mods_from_session_params,
 )
+from app.features.sites.public import (
+    STATUS_ROLES,
+    USER_SITE_ROLE_DISCOVERER,
+    USER_SITE_ROLE_DISGUISER,
+    Site,
+    UserSite,
+)
 from app.features.tools.application.actions.tool_session.lifecycle import (
     close_session,
     expire_if_needed,
 )
 from app.features.tools.application.catalog.collect import resolve_owned_tool_selection
-from app.models.site import Site
 from app.features.tools.models.tool_session import (
     ACTION_KEY_BLACKOUT_COVER,
     ACTION_KEY_BRUSH_SCRIM,
@@ -35,13 +42,6 @@ from app.features.tools.models.tool_session import (
     ToolSession,
 )
 from app.features.tools.models.tool_type import ToolType
-from app.models.user import User
-from app.models.user_site import (
-    STATUS_ROLES,
-    USER_SITE_ROLE_DISCOVERER,
-    USER_SITE_ROLE_DISGUISER,
-    UserSite,
-)
 from app.shared.data_sources import DATA_SOURCE_FIELD
 
 TOOL_NAME_BRUSH_SCRIM = "Brush Scrim"
@@ -316,7 +316,7 @@ def _resolve_cover_rival_discovery(
         "rival_discovery_chance" not in tool_mods
         and params.get("discovery_chance_multiplier") is not None
     ):
-        from app.core.game_config import ParamModifier
+        from app.features.game_config.public import ParamModifier
 
         tool_mods = {
             **tool_mods,

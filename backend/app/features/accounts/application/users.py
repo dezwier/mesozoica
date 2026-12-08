@@ -7,12 +7,11 @@ from sqlalchemy import delete, func
 from sqlalchemy.orm.attributes import flag_modified
 from sqlmodel import Session, col, select
 
+from app.features.accounts.models.user import User
+from app.features.accounts.schemas.auth import UserListEntry, UserProfileResponse, UserResponse
 from app.features.progression.public import empty_skill_xp, sync_career_from_skills
-from app.models.user import User
-from app.models.user_dinosaur import UserDinosaur
-from app.models.user_fossil import UserFossil
-from app.models.user_site import UserSite
-from app.schemas.auth import UserListEntry, UserProfileResponse, UserResponse
+from app.features.sites.public import UserSite
+from app.features.specimens.public import UserDinosaur, UserFossil
 
 
 def collection_counts(session: Session, user_id: int) -> dict[str, int]:
@@ -40,8 +39,8 @@ def collection_counts(session: Session, user_id: int) -> dict[str, int]:
 
 
 def user_to_response(user: User) -> UserResponse:
+    from app.features.accounts.schemas.auth import CareerState, SkillState
     from app.features.progression.public import all_skill_states, career_state
-    from app.schemas.auth import CareerState, SkillState
 
     display = user.display_name or user.full_name or user.username
     career = career_state(user)
@@ -107,9 +106,7 @@ def user_to_list_entry(session: Session, user: User) -> UserListEntry:
 
 def delete_user_data(session: Session, user: User) -> None:
     """Delete everything the user collected or earned; keep the account, profile and friends."""
-    from app.models.tool_session import ToolSession
-    from app.models.tool_session_event import ToolSessionEvent
-    from app.models.user_tool import UserTool
+    from app.features.tools.public import ToolSession, ToolSessionEvent, UserTool
 
     session_ids = select(ToolSession.id).where(col(ToolSession.user_id) == user.id)
     # user_site.tool_session_id is SET NULL; clear the rest explicitly so it works without FK cascades too.

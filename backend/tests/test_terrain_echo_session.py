@@ -9,7 +9,11 @@ import pytest
 from sqlmodel import Session, select
 
 from app.core.exceptions import ValidationError
-from app.core.game_config import get_game_config
+from app.features.game_config.domain import get_game_config
+from app.features.tools.application.actions.tool_session import (
+    get_active_timed_session,
+    start_timed_session,
+)
 from app.features.tools.models.tool_session import (
     ACTION_KEY_ORBIT_SURVEY,
     ACTION_KEY_TERRAIN_ECHO,
@@ -18,12 +22,7 @@ from app.features.tools.models.tool_session import (
     SESSION_STATUS_COMPLETED,
     ToolSession,
 )
-from app.features.tools.application.actions.tool_session import (
-    get_active_timed_session,
-    start_timed_session,
-)
 from tests.factories import auth_headers, grant_tool, make_tool_type, make_user
-
 
 _user = partial(make_user, username="echo")
 _tool = partial(make_tool_type, scientific_tool="radar remote sensing", action="Ping")

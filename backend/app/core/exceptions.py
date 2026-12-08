@@ -1,16 +1,7 @@
-"""Application-level exceptions mapped to HTTP responses in app_factory."""
+"""The app's errors are the shared lfd-api ones; ``add_error_handlers`` maps them to statuses."""
 
-
-class MesozoicaException(Exception):
-    """Base exception for domain errors."""
-
-
-class NotFoundError(MesozoicaException):
-    """Resource not found."""
-
-
-class ValidationError(MesozoicaException):
-    """Invalid input or business rule violation."""
+from lfd_api.errors import AppError as MesozoicaException  # noqa: F401
+from lfd_api.errors import NotFoundError, ValidationError  # noqa: F401
 
 
 class DiscoveryChanceMissError(ValidationError):

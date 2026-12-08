@@ -11,7 +11,7 @@ from lfd_analytics import events_router
 
 from app.core.analytics import analytics
 from app.core.security import get_optional_current_user
-from app.models.user import User
+from app.features.accounts.models.user import User
 
 
 def _user_id(user: User | None = Depends(get_optional_current_user)) -> int | None:

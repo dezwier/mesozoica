@@ -7,10 +7,10 @@ from functools import partial
 
 from sqlmodel import Session
 
-from app.core.game_config import get_game_config
-from app.features.specimens.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
-from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+from app.features.accounts.application.users import user_to_profile_response
+from app.features.accounts.application.walk_distance import apply_distance_update
 from app.features.accounts.schemas.auth import UpdateDistanceRequest
+from app.features.game_config.domain import get_game_config
 from app.features.progression.application import (
     CAREER_THRESHOLDS,
     SKILL_THRESHOLDS,
@@ -30,11 +30,10 @@ from app.features.progression.application import (
     xp_for_level,
 )
 from app.features.progression.application.backfill import compute_skill_xp_from_history
-from app.features.accounts.application.users import user_to_profile_response
-from app.features.accounts.application.walk_distance import apply_distance_update
-from tests.helpers.parents import seed_fossils, seed_sites
+from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+from app.features.specimens.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
 from tests.factories import make_user
-
+from tests.helpers.parents import seed_fossils, seed_sites
 
 _make_user = partial(make_user, username="leveler")
 

@@ -15,9 +15,9 @@ from mesozoica_ai.common.errors import (
 
 from app.core.analytics import analytics
 from app.core.security import get_current_user
+from app.features.accounts.public import User
 from app.features.assistant.application.ask import ask_question
 from app.features.assistant.schemas import AskRequest, AskResponse
-from app.models.user import User
 
 logger = logging.getLogger(__name__)
 

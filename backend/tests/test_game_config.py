@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from app.core.game_config import (
+from app.features.game_config.domain import (
     DOCUMENT_FILES,
     DOCUMENT_IDS,
     build_game_config,

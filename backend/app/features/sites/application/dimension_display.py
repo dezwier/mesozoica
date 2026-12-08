@@ -7,7 +7,7 @@ import random
 from dataclasses import dataclass
 from enum import IntEnum
 
-from app.core.game_config import get_game_config
+from app.features.game_config.public import get_game_config
 from app.features.progression.public import resolve_scalar_main_param
 
 # Keep in sync with Flutter site_dimension_display.dart

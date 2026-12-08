@@ -9,6 +9,7 @@ from sqlmodel import Session, col, select
 
 from app.core.exceptions import NotFoundError, ValidationError
 from app.features.accounts.public import (
+    UserNotificationType,
     create_site_celebration_notification,
     deliver_site_celebration_notification,
 )
@@ -28,7 +29,6 @@ from app.features.sites.models.site import (
     HOW_DISCOVERED_WALK,
     Site,
 )
-from app.models.user_notification import UserNotificationType
 from app.features.sites.models.user_site import (
     ROLE_TO_STATUS,
     SITE_STATUS_DISCOVERED,
@@ -158,11 +158,11 @@ def set_site_status(
         apply_site_discovery_enrichment(session, site, how_discovered=how)
 
     if is_new_role and role == USER_SITE_ROLE_DISCOVERER:
+        from app.features.accounts.public import User
         from app.features.progression.public import (
             award_discover_site_as_first_xp,
             award_site_discover_xp,
         )
-        from app.models.user import User
 
         user = session.get(User, user_id)
         if user is not None:

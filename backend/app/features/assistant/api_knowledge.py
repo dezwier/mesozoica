@@ -7,13 +7,13 @@ from sqlmodel import Session
 
 from app.core.database import get_session
 from app.core.security import get_current_user
+from app.features.accounts.public import User
 from app.features.assistant.application.list_sources import list_subject_sources
 from app.features.assistant.application.list_subjects import list_indexed_subjects
 from app.features.assistant.schemas import (
     KnowledgeSourcesResponse,
     KnowledgeSubjectsResponse,
 )
-from app.models.user import User
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 

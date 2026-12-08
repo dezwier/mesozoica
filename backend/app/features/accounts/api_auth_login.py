@@ -4,31 +4,20 @@ The route and its rules are the shared lfd-account (learnfromdata shared/account
 Mesozoica only says how a new user starts and what the response holds.
 """
 
-import uuid
-
-from lfd_account import Claims, firebase_router
-from sqlmodel import Session, select
+from lfd_account import Claims, firebase_router, unique_username
+from sqlmodel import Session
 
 from app.core.analytics import analytics
 from app.core.database import get_session
 from app.core.security import create_access_token
 from app.features.accounts.application.users import user_to_response
-from app.models.user import User
-from app.schemas.auth import AuthResponse, FirebaseLoginRequest
-
-
-def _unique_username(session: Session, email: str | None) -> str:
-    base = ((email or "").split("@")[0].replace(".", "_")[:30]) or "user"
-    username, n = base, 0
-    while session.exec(select(User).where(User.username == username)).first():
-        n += 1
-        username = f"{base}{n}" if n < 100 else f"{base}_{uuid.uuid4().hex[:8]}"
-    return username
+from app.features.accounts.models.user import User
+from app.features.accounts.schemas.auth import AuthResponse, FirebaseLoginRequest
 
 
 def _create(session: Session, claims: Claims, body: FirebaseLoginRequest) -> User:
     return User(
-        username=_unique_username(session, claims.email),
+        username=unique_username(session, User, claims.email, numbered=100),
         email=claims.email or f"firebase_{claims.uid}@placeholder.local",
         firebase_uid=claims.uid,
         full_name=claims.name,

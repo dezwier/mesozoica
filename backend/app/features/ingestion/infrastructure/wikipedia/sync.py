@@ -22,7 +22,7 @@ from app.features.ingestion.infrastructure.wikipedia.content_hash import (
 )
 from app.features.ingestion.infrastructure.wikipedia.metadata import fetch_page_metadata
 from app.features.ingestion.infrastructure.wikipedia.parser import parse_article_html
-from app.models.dinosaur_type import DinosaurType
+from app.features.specimens.public import DinosaurType
 
 logger = logging.getLogger("wikipedia_sync")
 

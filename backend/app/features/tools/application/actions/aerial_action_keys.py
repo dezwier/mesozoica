@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.core.exceptions import ValidationError
-from app.core.game_config import AerialActionConfig, ToolActionsConfig, get_game_config
+from app.features.game_config.public import AerialActionConfig, ToolActionsConfig, get_game_config
 from app.features.tools.models.tool_session import (
     ACTION_KEY_AERIAL_RECON,
     ACTION_KEY_AERIAL_SCOUT,

@@ -6,13 +6,13 @@ from decimal import Decimal
 
 from sqlmodel import Session
 
-from app.core.game_config import get_game_config
-from app.features.sites.models.site import Site
-from app.features.sites.models.site_type import SiteType
+from app.features.game_config.domain import get_game_config
 from app.features.sites.domain.discovery_params import (
     ResolvedSiteDiscoveryParams,
     resolve_site_discovery_params,
 )
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
 
 
 def _seed_site(session: Session) -> Site:

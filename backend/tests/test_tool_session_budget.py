@@ -7,7 +7,13 @@ from functools import partial
 
 from sqlmodel import Session, select
 
-from app.core.game_config import get_game_config
+from app.features.game_config.domain import get_game_config
+from app.features.tools.application.actions.tool_session import (
+    cancel_timed_session,
+    get_active_timed_session,
+    remaining_duration_s,
+    start_timed_session,
+)
 from app.features.tools.models.tool_session import (
     ACTION_KEY_GEO_COMPASS,
     SESSION_STATUS_CANCELLED,
@@ -16,14 +22,7 @@ from app.features.tools.models.tool_session import (
     STOP_REASON_MANUAL,
     ToolSession,
 )
-from app.features.tools.application.actions.tool_session import (
-    cancel_timed_session,
-    get_active_timed_session,
-    remaining_duration_s,
-    start_timed_session,
-)
 from tests.factories import auth_headers, grant_tool, make_tool_type, make_user
-
 
 _user = partial(make_user, username="budget")
 _tool = partial(make_tool_type, name="Geo Compass", scientific_tool="guidance", action="Consult")

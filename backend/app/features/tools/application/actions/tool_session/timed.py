@@ -8,8 +8,8 @@ from typing import Any
 from sqlmodel import Session, col, select
 
 from app.core.exceptions import NotFoundError, ValidationError
-from app.core.game_config import get_game_config
 from app.features.field.public import enqueue_field_site_ensure
+from app.features.game_config.public import get_game_config
 from app.features.tools.application.actions.guidance_kinds import (
     config_for_action_key as guidance_config_for_action_key,
 )
@@ -38,7 +38,6 @@ from app.features.tools.application.actions.tool_session.lifecycle import (
     expire_if_needed,
 )
 from app.features.tools.application.catalog.collect import resolve_owned_tool_selection
-from app.features.weather.public import period_at
 from app.features.tools.models.tool_session import (
     ACTION_KEY_FORMATION_MAP,
     ACTION_KEY_ORBIT_SURVEY,
@@ -52,6 +51,7 @@ from app.features.tools.models.tool_session import (
 )
 from app.features.tools.models.tool_type import ToolType
 from app.features.tools.models.user_tool import USER_TOOL_ACTION_DEPLOYED, UserTool
+from app.features.weather.public import period_at
 from app.shared.geography.survey_grid import (
     footprint_for_center,
     snap_to_cell_center,

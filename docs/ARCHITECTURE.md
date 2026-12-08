@@ -90,7 +90,7 @@ api / cron / worker / script entrypoint
                   infrastructure
 ```
 
-- Feature code must not import the transitional `app.services` layer.
+- Feature code must not import an `app.services` layer (the old one is gone; the check keeps it from coming back).
 - A feature may import another feature only through `app.features.<name>.public`.
 - Domain code does not depend on FastAPI, a live SQLModel session, or concrete external clients.
 - Infrastructure is replaceable at tests/use-case boundaries.
@@ -103,15 +103,15 @@ api / cron / worker / script entrypoint
 
 SQLModel persistence types are owned by features. Importing a SQLModel class registers table metadata, so `backend/app/model_registry.py` deliberately imports every persistent model once. Alembic uses that registry rather than scanning feature internals or compatibility packages.
 
-`app/core/database.py` owns the engine and FastAPI session dependency. Application use cases define transaction intent; infrastructure helpers perform feature-owned queries. Existing Alembic revisions remain immutable. Structural moves must leave metadata unchanged.
+`app/core/database.py` owns the engine and FastAPI session dependency (the shared `lfd_api.database.Database`). Application use cases define transaction intent; infrastructure helpers perform feature-owned queries. Existing Alembic revisions remain immutable. Structural moves must leave metadata unchanged.
 
 The connection pool uses pre-ping, bounded pool/overflow, recycling, and timeout. Readiness performs `SELECT 1` with an application timeout. Session close errors caused by stale sockets are contained and invalidated.
 
 ### Authentication and errors
 
-Core security resolves bearer credentials into actor context; feature application code makes business authorization decisions. External Firebase verification and push delivery belong behind account infrastructure.
+Core security resolves bearer credentials into actor context (the shared `lfd_account` `AppTokens` and `UserAuth`, with Mesozoica's 403 without a token); feature application code makes business authorization decisions. External Firebase verification and push delivery belong behind account infrastructure.
 
-Validation, not-found, database timeout/operational, and unhandled errors are mapped centrally. Production hides tracebacks; development includes details for diagnosis. Endpoint extraction must retain status codes and response bodies.
+Validation, not-found, database timeout/operational, and unhandled errors are mapped centrally (the shared `lfd_api.errors.add_error_handlers`). Production hides tracebacks; development includes details for diagnosis. Endpoint extraction must retain status codes and response bodies.
 
 ### Game configuration
 
@@ -221,9 +221,9 @@ cron schedule -> ingestion job -> Wikipedia/PBDB -> catalog snapshot
 
 ## Compatibility and transitional code
 
-Compatibility facades keep existing imports/types stable while ownership moves. They may re-export feature implementations but must not gain new logic or consumers. Removal requires proving no scripts, migrations, tests, or UI consumers use the old path.
+Compatibility facades keep existing imports/types stable while ownership moves (the backend's `app.models`/`app.schemas`/`app.services` aliases are gone: features import models through each other's `public.py`, whose application names load on first use so model imports never close a cycle). They may re-export feature implementations but must not gain new logic or consumers. Removal requires proving no scripts, migrations, tests, or UI consumers use the old path.
 
-Known transitional surfaces include backend `app/api/v1/endpoints`, `app/services`, and some core config aliases, plus Flutter global controllers/services/models/widgets/screens. Their presence is tracked structural debt, not a contradiction of feature-first ownership.
+Known transitional surfaces include backend `app/api/v1/endpoints`, plus Flutter global controllers/services/models/widgets/screens. Their presence is tracked structural debt, not a contradiction of feature-first ownership.
 
 ## Enforcement
 

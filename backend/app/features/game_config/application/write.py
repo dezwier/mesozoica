@@ -8,17 +8,17 @@ from typing import Any, Optional
 
 from sqlmodel import Session, select
 
-from app.core.game_config import (
-    DOCUMENT_IDS,
-    RawDocuments,
-    build_game_config,
-    canonical_checksum,
-)
 from app.features.game_config.application.locked_paths import (
     GameConfigLocked,
     assert_locked_paths_unchanged,
 )
 from app.features.game_config.application.read import StoredConfig, read_active_config
+from app.features.game_config.domain import (
+    DOCUMENT_IDS,
+    RawDocuments,
+    build_game_config,
+    canonical_checksum,
+)
 from app.features.game_config.models_release import RELEASE_ROW_ID, GameConfigRelease
 from app.features.game_config.models_revision import GameConfigRevision
 
@@ -145,7 +145,7 @@ def publish_documents(
 
     # The writing process should see its own change immediately; every other
     # process picks it up on its next version poll.
-    from app.core.game_config_provider import invalidate_game_config_cache
+    from app.features.game_config.provider import invalidate_game_config_cache
 
     invalidate_game_config_cache()
 

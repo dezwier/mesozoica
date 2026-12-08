@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.core.exceptions import ValidationError
-from app.core.game_config import GuidanceActionConfig, ToolActionsConfig, get_game_config
+from app.features.game_config.public import GuidanceActionConfig, ToolActionsConfig, get_game_config
 from app.features.tools.models.tool_session import (
     ACTION_KEY_GEO_COMPASS,
     ACTION_KEY_PROXIMITY_SCANNER,

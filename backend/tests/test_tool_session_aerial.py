@@ -7,9 +7,15 @@ from functools import partial
 
 from sqlmodel import Session, select
 
-from app.core.game_config import get_game_config
-from app.shared.data_sources import DATA_SOURCE_FIELD
+from app.features.accounts.models.user import User
+from app.features.game_config.domain import get_game_config
 from app.features.sites.models.site import Site
+from app.features.tools.application.actions.tool_session import (
+    cancel_aerial_session,
+    process_due_events,
+    promote_pending_sessions,
+    start_aerial_session,
+)
 from app.features.tools.models.tool_session import (
     ACTION_KEY_AERIAL_RECON,
     ACTION_KEY_AERIAL_SCOUT,
@@ -28,17 +34,10 @@ from app.features.tools.models.tool_session_event import (
     ToolSessionEvent,
 )
 from app.features.tools.models.tool_type import ToolType
-from app.features.accounts.models.user import User
-from app.features.tools.application.actions.tool_session import (
-    cancel_aerial_session,
-    process_due_events,
-    promote_pending_sessions,
-    start_aerial_session,
-)
+from app.shared.data_sources import DATA_SOURCE_FIELD
+from tests.factories import auth_headers, grant_tool, make_user
 from tests.helpers.field_jobs import ensure_jobs, finish_all
 from tests.helpers.parents import seed_sites
-from tests.factories import auth_headers, grant_tool, make_user
-
 
 _user = partial(make_user, username="pilot")
 
@@ -556,12 +555,12 @@ def test_prefix_up_to_fraction():
 
 
 def test_cells_along_route_covers_crossed_squares():
-    from app.shared.geography.survey_grid import cell_indices
     from app.features.tools.application.actions.route_geometry import (
         RoutePoint,
         cells_along_route,
         route_length_km,
     )
+    from app.shared.geography.survey_grid import cell_indices
 
     route = [
         RoutePoint(40.0, -100.0),

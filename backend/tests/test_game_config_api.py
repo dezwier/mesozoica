@@ -11,10 +11,10 @@ import copy
 
 import pytest
 
-from app.core import game_config_provider as provider
 from app.core.app_factory import GAME_CONFIG_VERSION_HEADER
-from app.core.game_config import load_yaml_documents
+from app.features.game_config import provider as provider
 from app.features.game_config.application import publish_documents, seed_from_yaml
+from app.features.game_config.domain import load_yaml_documents
 from tests.factories import headers_for
 
 PUBLIC = "/api/v1/game-config"

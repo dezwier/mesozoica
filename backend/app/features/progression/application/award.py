@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Mapping
 
-from app.core.game_config import ParamModifier
+from app.features.accounts.public import User
+from app.features.game_config.public import ParamModifier
 from app.features.progression.application.main_params import (
     resolve_bone_quarry_main_params,
     resolve_site_discovery_main_params,
@@ -17,7 +18,6 @@ from app.features.progression.application.skills import (
     total_skill_xp,
 )
 from app.features.progression.application.xp_table import level_for_xp
-from app.models.user import User
 
 
 def sync_career_from_skills(user: User) -> None:

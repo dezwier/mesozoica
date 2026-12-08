@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.core.game_config import LevelModifierEntry, ParamModifier, get_game_config
+from app.features.game_config.domain import LevelModifierEntry, ParamModifier, get_game_config
 from app.features.progression.application.main_params import (
     apply_ambient_modifiers,
     apply_level_modifiers,
@@ -304,7 +304,7 @@ def test_level_modifier_entry_shape() -> None:
 
 
 def test_modifies_main_params_multi_skill() -> None:
-    from app.core.game_config import ModifiesMainParams
+    from app.features.game_config.domain import ModifiesMainParams
 
     mods = ModifiesMainParams.model_validate(
         {
@@ -336,7 +336,7 @@ def test_modifies_main_params_multi_skill() -> None:
 
 
 def test_modifies_main_params_single_skill_shorthand() -> None:
-    from app.core.game_config import ModifiesMainParams
+    from app.features.game_config.domain import ModifiesMainParams
 
     mods = ModifiesMainParams.model_validate(
         {

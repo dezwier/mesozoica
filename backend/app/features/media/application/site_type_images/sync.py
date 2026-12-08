@@ -11,7 +11,7 @@ from app.features.media.application.curated_images.versions import (
     VersionedImageFile,
     latest_version_with_stem,
 )
-from app.models.site_type import SiteType
+from app.features.sites.public import SiteType
 
 CARDS = CardImages(plural="site-types", upload_slug="site-type", header_word="Site-Type", env_prefix="SITE_TYPE")
 CURATED_MEDIA_PATH = CARDS.media_path

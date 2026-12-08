@@ -24,8 +24,7 @@ from app.features.ingestion.application.fossil_enrichment.validate import valida
 from app.features.ingestion.infrastructure.llm.client import call_openai_api
 from app.features.ingestion.public import dino_name_match_clause
 from app.features.media.public import DINOSAUR_CURATED_MEDIA_PATH as CURATED_MEDIA_PATH
-from app.models.dinosaur_type import DinosaurType
-from app.models.fossil import Fossil
+from app.features.specimens.public import DinosaurType, Fossil
 from app.shared.data_sources import DATA_SOURCE_ARCHIVE
 
 logger = logging.getLogger("fossil_enrich")

@@ -8,17 +8,17 @@ from functools import partial
 import pytest
 from sqlmodel import Session, select
 
-from app.core.game_config import get_game_config
+from app.features.game_config.domain import get_game_config
+from app.features.sites.domain.discovery_params import resolve_site_discovery_params
+from app.features.tools.application.actions.tool_session import start_timed_session
 from app.features.tools.models.tool_session import (
     ACTION_KEY_NOCTURNE_LENS,
     SESSION_STATUS_ACTIVE,
     SESSION_STATUS_CANCELLED,
     ToolSession,
 )
-from app.features.sites.domain.discovery_params import resolve_site_discovery_params
-from app.features.tools.application.actions.tool_session import start_timed_session
-from app.features.weather.infrastructure.service import WeatherSnapshot, cell_for
 from app.features.weather.domain_solar import period_at
+from app.features.weather.infrastructure.service import WeatherSnapshot, cell_for
 from tests.factories import (
     auth_headers,
     grant_tool,
@@ -26,7 +26,6 @@ from tests.factories import (
     make_tool_type,
     make_user,
 )
-
 
 _user = partial(make_user, username="nocturne")
 _tool = partial(make_tool_type, name="Nocturne Lens", scientific_tool="night-vision goggles", action="Pierce", rarity=2)

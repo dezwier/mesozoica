@@ -8,8 +8,8 @@ from fastapi import HTTPException, status
 from sqlmodel import Session
 
 from app.features.accounts.application.users import user_to_profile_response
-from app.models.user import User
-from app.schemas.auth import UpdateDistanceRequest, UserProfileResponse
+from app.features.accounts.models.user import User
+from app.features.accounts.schemas.auth import UpdateDistanceRequest, UserProfileResponse
 
 # Cap reported growth vs last sync (~200 km/day) to blunt trivial tampering.
 _MAX_METERS_PER_DAY = 200_000.0

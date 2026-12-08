@@ -14,9 +14,8 @@ from app.features.sites.application.rules import (
     period_for_ages,
     rock_type_for_site,
 )
-from app.models.dinosaur_type import DinosaurType
-from app.models.fossil import Fossil
 from app.features.sites.models.site import Site
+from app.features.specimens.public import DinosaurType, Fossil
 from app.shared.data_sources import DATA_SOURCE_ARCHIVE
 
 

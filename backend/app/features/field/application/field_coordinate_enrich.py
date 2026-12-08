@@ -6,10 +6,10 @@ from dataclasses import dataclass
 
 from sqlmodel import Session
 
-from app.features.sites.public import lookup_country_state
-from app.models.site import (
+from app.features.sites.public import (
     HOW_DISCOVERED_VALUES,
     Site,
+    lookup_country_state,
 )
 
 

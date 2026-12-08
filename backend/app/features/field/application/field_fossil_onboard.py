@@ -15,10 +15,8 @@ from app.features.field.application.field_survey_queue import (
     requeue_field_survey,
     survey_state,
 )
-from app.features.sites.public import SiteRow, get_site_by_id
-from app.models.fossil import Fossil
-from app.models.site import Site
-from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+from app.features.sites.public import USER_SITE_ROLE_DISCOVERER, Site, SiteRow, UserSite, get_site_by_id
+from app.features.specimens.public import Fossil
 from app.shared.data_sources import DATA_SOURCE_FIELD
 
 
@@ -181,8 +179,8 @@ def award_surface_locate_to_user(
         return surface_ids
 
     if not discoverer.locate_in_situ_awarded:
+        from app.features.accounts.public import User
         from app.features.progression.public import award_fossil_discover_xp
-        from app.models.user import User
 
         user = session.get(User, user_id)
         if user is not None:

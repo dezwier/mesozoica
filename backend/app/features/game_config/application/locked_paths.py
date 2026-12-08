@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import Any, Iterator
 
-from app.core.game_config import RawDocuments
-from app.core.game_config_docs import LOCKED_PATHS
+from app.features.game_config.domain import RawDocuments
+from app.features.game_config.metadata import LOCKED_PATHS
 
 _MISSING = object()
 

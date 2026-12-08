@@ -15,7 +15,6 @@ from sqlalchemy.orm import aliased
 from sqlmodel import Session, col, select
 
 from app.core.database import engine
-from app.core.game_config import SiteGenerationConfig, get_game_config
 from app.features.field.application.field_coordinate_filter import (
     CoordinateSampleConfig,
     CoordinateSampler,
@@ -30,19 +29,18 @@ from app.features.field.application.field_distributions import (
     nearby_distribution,
     sample_pair,
 )
+from app.features.game_config.public import SiteGenerationConfig, get_game_config
 from app.features.media.public import latest_site_type_image_version
 from app.features.sites.public import (
+    SITE_STATUS_EXHAUSTED,
+    Site,
     SiteRow,
+    SiteType,
+    UserSite,
     count_sites_in_cell,
     latest_user_site_join_condition,
     latest_user_site_subquery,
     list_sites_in_cell,
-)
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.models.user_site import (
-    SITE_STATUS_EXHAUSTED,
-    UserSite,
     role_to_status,
 )
 from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD

@@ -1,27 +1,24 @@
 """Auth profile endpoints. Owned by the accounts feature."""
 
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from lfd_account import profile_jpeg
 from sqlmodel import Session, select
 
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.features.accounts.application.user_images import (
     delete_user_image_file,
-    process_user_profile_image,
     save_user_image,
 )
 from app.features.accounts.application.users import user_to_response
-from app.models.user import User
-from app.schemas.auth import (
+from app.features.accounts.models.user import User
+from app.features.accounts.schemas.auth import (
     AuthResponse,
-    AvailabilityResponse,
     UpdateProfileRequest,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
-
-
 
 
 @router.post("/upload-profile-image", response_model=AuthResponse)
@@ -32,7 +29,10 @@ async def upload_profile_image(
 ):
     try:
         file_content = await file.read()
-        image_bytes = process_user_profile_image(file_content)
+        try:
+            image_bytes = profile_jpeg(file_content, max_edge=512, quality=85)
+        except ValueError as error:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
         save_user_image(current_user.username, image_bytes)
         image_url = f"/media/users/{current_user.username}.jpg"
         if current_user.image_url and current_user.image_url != image_url:
@@ -53,18 +53,6 @@ async def upload_profile_image(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to upload profile image: {error}",
         ) from error
-
-
-@router.get("/check-username", response_model=AvailabilityResponse)
-async def check_username(
-    username: str = Query(..., min_length=3, max_length=50),
-    current_user: User = Depends(get_current_user),
-    session: Session = Depends(get_session),
-):
-    if username == current_user.username:
-        return AvailabilityResponse(available=True)
-    existing_user = session.exec(select(User).where(User.username == username)).first()
-    return AvailabilityResponse(available=existing_user is None)
 
 
 @router.patch("/update-profile", response_model=AuthResponse)

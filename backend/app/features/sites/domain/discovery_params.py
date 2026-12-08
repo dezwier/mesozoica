@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from sqlmodel import Session
 
-from app.core.game_config import get_game_config
+from app.features.game_config.public import get_game_config
 from app.features.progression.public import (
     get_skill_xp,
     level_for_xp,
@@ -14,9 +14,9 @@ from app.features.progression.public import (
     tool_mods_from_session_params,
 )
 from app.features.sites.application.nearby import list_discoverable_sites_in_radius
-from app.features.weather.public import period_at
 from app.features.sites.models.site import Site
-from app.models.tool_session import GLOBAL_BUFF_ACTION_KEYS, GUIDANCE_ACTION_KEYS
+from app.features.tools.public import GLOBAL_BUFF_ACTION_KEYS, GUIDANCE_ACTION_KEYS
+from app.features.weather.public import period_at
 from app.shared.geography.geo_utils import haversine_km
 
 
@@ -61,7 +61,7 @@ def nearest_discoverable_site_id(
 
 
 def _skill_level_for_user(session: Session, user_id: int) -> int:
-    from app.models.user import User
+    from app.features.accounts.public import User
 
     user = session.get(User, user_id)
     if user is None:

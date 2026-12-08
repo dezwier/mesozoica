@@ -10,7 +10,7 @@ from sqlalchemy import func
 from sqlmodel import Session, col, delete, select
 
 from app.features.field.application.field_coordinate_filter import build_osm_coordinate_filter
-from app.models.site import Site
+from app.features.sites.public import Site
 from app.shared.data_sources import DATA_SOURCE_FIELD
 
 logger = logging.getLogger(__name__)

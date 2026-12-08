@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Mapping
 
-from app.core.game_config import (
+from app.features.game_config.public import (
     FieldSurveyConfig,
     LevelModifierEntry,
     ParamModifier,

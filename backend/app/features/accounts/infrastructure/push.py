@@ -6,22 +6,18 @@ shared lfd-notifications (learnfromdata/shared/notifications); nothing is sent w
 from __future__ import annotations
 
 from lfd_notifications import DeviceTokens
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.features.accounts.models.user_device_token import UserDeviceToken
 
 device_tokens = DeviceTokens(UserDeviceToken)
 
 
-def _get_unread_notification_badge_count(session: Session, user_id: int) -> int:
-    from app.models.user_notification import UserNotification
+def _badge(session: Session, user_id: int) -> int:
+    """The app icon badge: every unread notification (lfd-notifications ``Inbox.badge_count``)."""
+    from app.features.accounts.application.notification_enrichment import inbox
 
-    rows = session.exec(
-        select(UserNotification.id)
-        .where(UserNotification.user_id == user_id)
-        .where(UserNotification.read == False)  # noqa: E712
-    ).all()
-    return len(rows)
+    return inbox.badge_count(session, user_id)
 
 
 def send_site_celebration_push(
@@ -56,5 +52,5 @@ def send_site_celebration_push(
             "site_id": str(site_id),
             "notification_id": str(notification_id),
         },
-        badge=_get_unread_notification_badge_count(session, user_id),
+        badge=_badge(session, user_id),
     )

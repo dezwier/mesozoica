@@ -12,6 +12,7 @@ from app.core.security import (
     get_current_user,
     get_optional_current_user,
 )
+from app.features.accounts.public import User
 from app.features.ingestion.public import (
     prepare_article_for_display,
     resolve_catalog_group_query,
@@ -32,7 +33,6 @@ from app.features.specimens.application.dinosaurs.list import (
     viewer_status_for_occurrence,
     viewer_statuses_for_types,
 )
-from app.models.user import User
 from app.features.specimens.models.user_dinosaur import DINOSAUR_STATUS_HIDDEN
 from app.features.specimens.schemas.dinosaur import (
     CollectDinosaurRequest,

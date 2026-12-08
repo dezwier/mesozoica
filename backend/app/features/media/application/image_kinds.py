@@ -64,11 +64,9 @@ from app.features.media.infrastructure.image_generation.prompting import (
     tool_image_prompt_template,
 )
 from app.features.media.infrastructure.image_generation.runner import generate_with_retries
-from app.models.dinosaur_type import DinosaurType
-from app.models.fossil import Fossil
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.models.tool_type import ToolType
+from app.features.sites.public import Site, SiteType
+from app.features.specimens.public import DinosaurType, Fossil
+from app.features.tools.public import ToolType
 from app.shared.data_sources import DATA_SOURCE_ARCHIVE
 
 

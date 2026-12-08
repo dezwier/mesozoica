@@ -7,9 +7,9 @@ from datetime import datetime, timezone
 from lfd_social import REQUEST_ACCEPTED, REQUEST_RECEIVED, Relationships
 from sqlmodel import Session
 
-from app.models.user import User
-from app.models.user_notification import UserNotification, UserNotificationType
-from app.models.user_user import UserUser
+from app.features.accounts.models.user import User
+from app.features.accounts.models.user_notification import UserNotification, UserNotificationType
+from app.features.accounts.models.user_user import UserUser
 
 _EVENTS = {
     REQUEST_RECEIVED: UserNotificationType.FRIEND_REQUEST_RECEIVED,

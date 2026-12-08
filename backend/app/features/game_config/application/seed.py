@@ -8,9 +8,9 @@ from typing import Optional
 
 from sqlmodel import Session
 
-from app.core.game_config import canonical_checksum, load_yaml_documents
 from app.features.game_config.application.read import read_active_config
 from app.features.game_config.application.write import normalize_documents, publish_documents
+from app.features.game_config.domain import canonical_checksum, load_yaml_documents
 
 logger = logging.getLogger(__name__)
 

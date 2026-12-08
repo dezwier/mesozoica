@@ -31,7 +31,7 @@ The complete documentation index is [`docs/README.md`](docs/README.md). Product 
 - Keep gameplay logic out of `backend/app/core` and `flutter/lib/core`. Core is platform-wide plumbing.
 - Preserve the YAML documents under `backend/app/game_config/`. Flutter consumes linked copies under `flutter/assets/game_config/`; do not let the two drift.
 - Preserve map source/layer identifiers, marker diff semantics, rendering order, camera behavior, cache switching, polling, and retry timing unless the task explicitly changes them.
-- Do not add new imports from transitional backend `app.services` or global Flutter layers. Existing compatibility modules may remain until their consumers move.
+- Do not recreate backend `app.services` or alias modules, or add imports from global Flutter layers. Existing Flutter compatibility modules may remain until their consumers move.
 - Never assume a clean worktree. Inspect `git status`, preserve unrelated user changes, and review the final diff.
 - Never run production-mutating jobs just to validate code. Cron, sync, prune, backfill, migration, and image upload commands require explicit task scope.
 

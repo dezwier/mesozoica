@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Request, Response, status
 
-from app.core.game_config_provider import get_active_snapshot
+from app.features.game_config.provider import get_active_snapshot
 from app.features.game_config.schemas.game_config import GameConfigResponse, GameConfigVersionResponse
 
 router = APIRouter(prefix="/game-config", tags=["game-config"])

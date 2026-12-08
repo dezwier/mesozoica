@@ -9,6 +9,7 @@ from sqlmodel import Session, col, select
 
 from app.core.exceptions import NotFoundError, ValidationError
 from app.features.accounts.public import (
+    UserNotificationType,
     create_site_celebration_notification,
     deliver_site_celebration_notification,
 )
@@ -17,18 +18,16 @@ from app.features.field.public import (
     apply_site_discovery_enrichment,
     ensure_fossils_on_site_discovery,
 )
-from app.features.sites.public import get_site_by_id, site_display_title
-from app.models.site import (
+from app.features.sites.public import (
     HOW_DISCOVERED_AERIAL_RECON,
     HOW_DISCOVERED_VALUES,
-    Site,
-)
-from app.models.user_notification import UserNotificationType
-from app.models.user_site import (
     SITE_STATUS_DISCOVERED,
     SITE_STATUS_HIDDEN,
     USER_SITE_ROLE_DISCOVERER,
+    Site,
     UserSite,
+    get_site_by_id,
+    site_display_title,
 )
 from app.shared.data_sources import DATA_SOURCE_FIELD
 from app.shared.geography.geo_utils import haversine_km
@@ -129,12 +128,12 @@ def discover_site_from_aerial(
         notification_type=UserNotificationType.SITE_DISCOVERED,
     )
 
+    from app.features.accounts.public import User
     from app.features.progression.public import (
         award_discover_site_as_first_xp,
         award_site_discover_xp,
     )
     from app.features.weather.public import period_at
-    from app.models.user import User
 
     user = session.get(User, user_id)
     if user is not None:

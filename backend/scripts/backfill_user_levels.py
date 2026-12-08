@@ -9,9 +9,9 @@ import sys
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.core.game_config import get_game_config
 from app.crons.railway_guard import require_railway_database
 from app.features.accounts.models.user import User
+from app.features.game_config.domain import get_game_config
 from app.features.progression.application.backfill import backfill_user_levels
 
 logger = logging.getLogger(__name__)

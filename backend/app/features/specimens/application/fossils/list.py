@@ -15,11 +15,9 @@ from app.features.media.public import (
     DINOSAUR_CURATED_MEDIA_PATH,
     FOSSIL_CURATED_MEDIA_PATH,
 )
-from app.features.sites.public import effective_site_type
+from app.features.sites.public import Site, SiteType, effective_site_type
 from app.features.specimens.models.dinosaur_type import DinosaurType
 from app.features.specimens.models.fossil import Fossil
-from app.models.site import Site
-from app.models.site_type import SiteType
 from app.shared.catalog_paging import (
     normalize_ma_range,
     normalize_text,
@@ -322,7 +320,7 @@ def fossil_row_to_summary(
         elif fossil.depth_cm == 0 and fossil.site_id is not None:
             # Depth-0 fossils are in situ for site discoverers without a
             # user_fossil link (collection link is created on extraction).
-            from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+            from app.features.sites.public import USER_SITE_ROLE_DISCOVERER, UserSite
 
             discoverer = session.exec(
                 select(UserSite.id).where(

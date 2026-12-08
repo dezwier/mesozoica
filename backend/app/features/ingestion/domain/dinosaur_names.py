@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from sqlalchemy import func, or_
 
-from app.models.dinosaur_type import DinosaurType
+from app.features.specimens.public import DinosaurType
 
 
 def parse_dino_names(raw: list[str] | None) -> list[str] | None:

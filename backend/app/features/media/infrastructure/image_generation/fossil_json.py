@@ -5,7 +5,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any
 
-from app.models.fossil import Fossil
+from app.features.specimens.public import Fossil
 
 _DEFAULT_STRING_CAP = 400
 
