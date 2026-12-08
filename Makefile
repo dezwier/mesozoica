@@ -7,7 +7,7 @@ RAILWAY_SERVICE_FLAG = $(if $(RAILWAY_SERVICE),--service $(RAILWAY_SERVICE),)
 CRON_EXTRA ?=
 PYTHON ?= python3
 
-.PHONY: release patch minor major beta secrets shared status promote rollback phone ios android help architecture-check architecture-report docs-check backend-runtime-check backend-install backend-test run-backend flutter-analyze flutter-test run-flutter run-flutter-prod test-all quality run-cron run-game-config-seed run-field-ensure-worker fetch-coordinate-masks upload-coordinate-masks-railway run-field-site-coordinate-prune run-weather-sync run-dinosaur-wiki-sync run-dinosaur-llm-enrich run-fossil-pbdb-sync run-fossil-llm-enrich run-site-sync run-site-type-sync run-tool-sync run-dinosaur-image-generate run-fossil-image-generate run-site-type-image-generate run-tool-image-generate run-tool-image-generate-local sync-dinosaur-images sync-fossil-images sync-site-type-images sync-tool-images sync-bundled-version-meta backfill-user-levels make-admin
+.PHONY: release patch minor major beta secrets shared status promote rollback staging-refresh phone ios android help architecture-check architecture-report docs-check backend-runtime-check backend-install backend-test run-backend flutter-analyze flutter-test run-flutter run-flutter-prod test-all quality run-cron run-game-config-seed run-field-ensure-worker fetch-coordinate-masks upload-coordinate-masks-railway run-field-site-coordinate-prune run-weather-sync run-dinosaur-wiki-sync run-dinosaur-llm-enrich run-fossil-pbdb-sync run-fossil-llm-enrich run-site-sync run-site-type-sync run-tool-sync run-dinosaur-image-generate run-fossil-image-generate run-site-type-image-generate run-tool-image-generate run-tool-image-generate-local sync-dinosaur-images sync-fossil-images sync-site-type-images sync-tool-images sync-bundled-version-meta backfill-user-levels make-admin
 
 help:
 	@echo "Available targets:"
@@ -227,6 +227,12 @@ promote:
 
 rollback:
 	$(abspath $(DEPLOY)) rollback $(SHA)
+
+# Staging gets a scrubbed copy of production: database (backend/scripts/staging_scrub.sql runs on it), media
+# bucket, volume files, then mesozoica redeploys so its migrations run on the copy (learnfromdata shared/deploy/README.md).
+staging-refresh:
+	RAILWAY_PROJECT=5d3b1c93-dc81-496e-96cb-dac829f0c673 STAGING_SCRUB=backend/scripts/staging_scrub.sql STAGING_REDEPLOY="mesozoica" \
+	STAGING_MEDIA_SERVICE="mesozoica" STAGING_VOLUME="mesozoica:/data" $(abspath $(DEPLOY)) staging-refresh
 
 status:
 	@:
