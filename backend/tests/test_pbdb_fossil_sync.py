@@ -8,8 +8,6 @@ from unittest.mock import MagicMock
 
 from sqlmodel import Session, select
 
-from app.features.specimens.models.dinosaur_type import DinosaurType
-from app.features.specimens.models.fossil import Fossil
 from app.features.ingestion.infrastructure.pbdb.sync import (
     SyncCounters,
     SyncSummary,
@@ -18,6 +16,8 @@ from app.features.ingestion.infrastructure.pbdb.sync import (
     sync_exit_code,
     sync_fossils,
 )
+from app.features.specimens.models.dinosaur_type import DinosaurType
+from app.features.specimens.models.fossil import Fossil
 
 
 def _dinosaur(

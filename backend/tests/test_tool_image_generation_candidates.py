@@ -6,8 +6,8 @@ from pathlib import Path
 
 from sqlmodel import Session
 
-from app.features.tools.models.tool_type import ToolType
 from app.features.media.application.image_kinds import select_tools as _select_candidates
+from app.features.tools.models.tool_type import ToolType
 
 
 def test_select_candidates_skips_existing_local_image(

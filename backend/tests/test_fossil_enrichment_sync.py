@@ -8,14 +8,14 @@ from unittest.mock import patch
 import pytest
 from sqlmodel import Session
 
-from app.features.specimens.models.dinosaur_type import DinosaurType
-from app.features.specimens.models.fossil import Fossil
 from app.features.ingestion.application.fossil_enrichment.sync import (
     EnrichCounters,
     EnrichSummary,
     enrich_exit_code,
     enrich_fossils,
 )
+from app.features.specimens.models.dinosaur_type import DinosaurType
+from app.features.specimens.models.fossil import Fossil
 
 
 def _llm_response():

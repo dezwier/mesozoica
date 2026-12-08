@@ -8,16 +8,7 @@ from conftest import register_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session, col, select
 
-from app.shared.data_sources import DATA_SOURCE_FIELD
-from app.features.sites.models.site import Site
-from app.features.sites.models.site_type import SiteType
 from app.features.accounts.models.user_notification import UserNotification, UserNotificationType
-from app.features.sites.models.user_site import (
-    USER_SITE_ROLE_DISCOVERER,
-    USER_SITE_ROLE_IDENTIFIER,
-    UserSite,
-)
-from app.features.sites.schemas.site import SiteExplorationEntry, SiteExplorationUpdateRequest
 from app.features.progression.application import (
     get_skill_xp,
     identification_xp_for_attempt,
@@ -32,8 +23,16 @@ from app.features.sites.application.identify import (
 from app.features.sites.application.list import get_site_by_id
 from app.features.sites.application.site_type_fallback import load_site_types_by_period
 from app.features.sites.application.summary import site_row_to_summary
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
+from app.features.sites.models.user_site import (
+    USER_SITE_ROLE_DISCOVERER,
+    USER_SITE_ROLE_IDENTIFIER,
+    UserSite,
+)
+from app.features.sites.schemas.site import SiteExplorationEntry, SiteExplorationUpdateRequest
+from app.shared.data_sources import DATA_SOURCE_FIELD
 from tests.factories import make_user, seed_field_site
-
 
 _make_user = partial(make_user, username="identifier")
 

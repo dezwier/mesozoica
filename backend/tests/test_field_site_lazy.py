@@ -11,15 +11,7 @@ import pytest
 from shapely.geometry import box
 from sqlmodel import Session, col, select
 
-from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
-from app.features.sites.models.site import Site
-from app.features.sites.models.site_type import SiteType
 from app.features.accounts.models.user import User
-from app.features.sites.models.user_site import (
-    SITE_STATUS_HIDDEN,
-    USER_SITE_ROLE_EXHAUSTER,
-    UserSite,
-)
 from app.features.field.application.field_coordinate_filter import CoordinateSampler, LandPolygonFilter
 from app.features.field.application.field_ensure_queue import cell_key
 from app.features.field.application.field_generate import (
@@ -27,6 +19,14 @@ from app.features.field.application.field_generate import (
     FieldSiteLazyConfig,
     ensure_field_sites_nearby,
 )
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
+from app.features.sites.models.user_site import (
+    SITE_STATUS_HIDDEN,
+    USER_SITE_ROLE_EXHAUSTER,
+    UserSite,
+)
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
 from app.shared.geography.survey_grid import (
     cell_indices,
     footprint_for_center,

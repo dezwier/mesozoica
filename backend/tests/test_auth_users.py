@@ -33,21 +33,21 @@ def test_profile_collection_counts_from_link_tables(
 ):
     from decimal import Decimal
 
-    from app.features.specimens.models.dinosaur import Dinosaur
-    from app.features.specimens.models.dinosaur_type import DinosaurType
-    from app.features.specimens.models.fossil import Fossil
     from app.features.sites.models.site import Site
     from app.features.sites.models.site_type import SiteType
-    from app.features.specimens.models.user_dinosaur import (
-        USER_DINOSAUR_ROLE_MODELLED,
-        UserDinosaur,
-    )
-    from app.features.specimens.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
     from app.features.sites.models.user_site import (
         USER_SITE_ROLE_DISCOVERER,
         USER_SITE_ROLE_DOCUMENTER,
         UserSite,
     )
+    from app.features.specimens.models.dinosaur import Dinosaur
+    from app.features.specimens.models.dinosaur_type import DinosaurType
+    from app.features.specimens.models.fossil import Fossil
+    from app.features.specimens.models.user_dinosaur import (
+        USER_DINOSAUR_ROLE_MODELLED,
+        UserDinosaur,
+    )
+    from app.features.specimens.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
 
     registered = _register_user(client, "collector", "collector@example.com")
     user_id = registered["user"]["id"]
@@ -259,17 +259,17 @@ def test_delete_data_requires_auth(client: TestClient):
 def _seed_progress(client: TestClient, session: Session):
     from decimal import Decimal
 
+    from app.features.sites.models.site import Site
+    from app.features.sites.models.site_type import SiteType
+    from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
     from app.features.specimens.models.dinosaur import Dinosaur
     from app.features.specimens.models.dinosaur_type import DinosaurType
     from app.features.specimens.models.fossil import Fossil
-    from app.features.sites.models.site import Site
-    from app.features.sites.models.site_type import SiteType
     from app.features.specimens.models.user_dinosaur import (
         USER_DINOSAUR_ROLE_MODELLED,
         UserDinosaur,
     )
     from app.features.specimens.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
-    from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
 
     user_a = _register_user(client, "wipe_a", "wipe_a@example.com")
     user_b = _register_user(client, "wipe_b", "wipe_b@example.com")
@@ -358,9 +358,9 @@ def _seed_progress(client: TestClient, session: Session):
 def _progress_counts(session: Session, user_id: int) -> tuple[int, int, int]:
     from sqlmodel import col, select
 
+    from app.features.sites.models.user_site import UserSite
     from app.features.specimens.models.user_dinosaur import UserDinosaur
     from app.features.specimens.models.user_fossil import UserFossil
-    from app.features.sites.models.user_site import UserSite
 
     return tuple(
         len(session.exec(select(model).where(col(model.user_id) == user_id)).all())

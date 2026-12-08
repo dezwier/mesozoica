@@ -6,9 +6,9 @@ from pathlib import Path
 
 from sqlmodel import Session
 
+from app.features.media.application.image_kinds import select_site_types as _select_candidates
 from app.features.sites.models.site import Site
 from app.features.sites.models.site_type import SiteType
-from app.features.media.application.image_kinds import select_site_types as _select_candidates
 
 
 def _site_type(*, period: str, rock_type: str) -> SiteType:

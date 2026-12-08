@@ -6,22 +6,22 @@ from decimal import Decimal
 
 from sqlmodel import Session, col, select
 
+from app.features.accounts.models.user import User
+from app.features.field.application.field_data_purge import purge_all_field_data
 from app.features.field.application.field_jobs import queue as field_queue
-from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
-from app.features.specimens.models.dinosaur_type import DinosaurType
-from app.features.specimens.models.fossil import Fossil
 from app.features.sites.models.site import Site
 from app.features.sites.models.site_type import SiteType
+from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+from app.features.specimens.models.dinosaur_type import DinosaurType
+from app.features.specimens.models.fossil import Fossil
+from app.features.specimens.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
 from app.features.tools.models.tool import Tool
 from app.features.tools.models.tool_session import ACTION_KEY_AERIAL_RECON, ToolSession
 from app.features.tools.models.tool_session_event import ToolSessionEvent
 from app.features.tools.models.tool_type import ToolType
-from app.features.accounts.models.user import User
-from app.features.specimens.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
-from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
-from app.features.field.application.field_data_purge import purge_all_field_data
-from tests.helpers.field_jobs import ensure_jobs, survey_jobs
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
 from tests.factories import user_with_headers
+from tests.helpers.field_jobs import ensure_jobs, survey_jobs
 
 
 def _seed_field_world(session: Session) -> tuple[Site, Fossil, User]:

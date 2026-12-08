@@ -5,11 +5,11 @@ from decimal import Decimal
 from sqlmodel import Session
 
 from app.core.security import create_access_token
-from app.features.specimens.models.dinosaur_type import DinosaurType
-from app.features.specimens.models.fossil import Fossil
+from app.features.accounts.models.user import User
 from app.features.sites.models.site import Site
 from app.features.sites.models.site_type import SiteType
-from app.features.accounts.models.user import User
+from app.features.specimens.models.dinosaur_type import DinosaurType
+from app.features.specimens.models.fossil import Fossil
 from app.features.specimens.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
 
 

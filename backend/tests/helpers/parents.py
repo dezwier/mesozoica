@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from sqlmodel import Session
 
-from app.shared.data_sources import DATA_SOURCE_FIELD
+from app.features.sites.models.site import Site
 from app.features.specimens.models.dinosaur_type import DinosaurType
 from app.features.specimens.models.fossil import Fossil
-from app.features.sites.models.site import Site
+from app.shared.data_sources import DATA_SOURCE_FIELD
 
 
 def seed_dinosaurs(session: Session, *ids: int) -> None:

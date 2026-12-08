@@ -9,14 +9,14 @@ from sqlmodel import Session
 
 import app.core.config as config_module
 from app.core.app_factory import create_app
-from app.features.specimens.models.fossil import Fossil
-from app.features.media.application.curated_images.versions import ORIGINAL_VERSION
 from app.features.media.application.curated_images.common import (
     file_content_version,
     needs_curated_image_resync,
 )
 from app.features.media.application.curated_images.named_cards import CardImages
+from app.features.media.application.curated_images.versions import ORIGINAL_VERSION
 from app.features.media.application.fossil_images.sync import CARDS, match_image_files
+from app.features.specimens.models.fossil import Fossil
 
 build_curated_image_url = CARDS.build_url
 is_curated_image_url = CARDS.is_curated_url

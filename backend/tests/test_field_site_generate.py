@@ -9,9 +9,6 @@ from decimal import Decimal
 import pytest
 from shapely.geometry import box
 
-from app.shared.data_sources import DATA_SOURCE_ARCHIVE
-from app.features.sites.models.site import Site
-from app.features.sites.models.site_type import SiteType
 from app.features.field.application.field_coordinate_filter import (
     CoordinateSampleConfig,
     CoordinateSampler,
@@ -26,6 +23,9 @@ from app.features.field.application.field_distributions import (
     nearby_distribution,
     sample_pair,
 )
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE
 
 
 def _archive_site(

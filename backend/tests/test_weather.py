@@ -9,16 +9,14 @@ from unittest.mock import MagicMock
 import httpx
 from sqlmodel import Session, col, select
 
-from app.shared.data_sources import DATA_SOURCE_FIELD
-from app.features.sites.models.site import Site
 from app.features.accounts.models.user import User
+from app.features.sites.models.site import Site
 from app.features.sites.models.user_site import (
     USER_SITE_ROLE_DISCOVERER,
     USER_SITE_ROLE_EXHAUSTER,
     UserSite,
 )
-from app.features.weather.models import Weather
-from app.shared.geography.constants import FIELD_SITE_ID_START
+from app.features.weather.domain_solar import elevation_degrees, period_at
 from app.features.weather.infrastructure.persist import (
     HourlySample,
     fetch_hourly_for_cells,
@@ -34,7 +32,9 @@ from app.features.weather.infrastructure.service import (
     get_weather,
     weather_type_from_wmo,
 )
-from app.features.weather.domain_solar import elevation_degrees, period_at
+from app.features.weather.models import Weather
+from app.shared.data_sources import DATA_SOURCE_FIELD
+from app.shared.geography.constants import FIELD_SITE_ID_START
 from tests.factories import auth_headers
 
 

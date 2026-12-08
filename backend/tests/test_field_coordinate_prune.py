@@ -7,14 +7,14 @@ from decimal import Decimal
 from shapely.geometry import box
 from sqlmodel import Session, select
 
-from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
-from app.features.sites.models.site import Site
 from app.features.field.application.field_coordinate_filter import (
     CompositeCoordinateFilter,
     PolygonSetFilter,
     WaterExclusionFilter,
 )
 from app.features.field.application.field_coordinate_prune import prune_invalid_field_sites
+from app.features.sites.models.site import Site
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
 
 
 def _field_site(*, site_id: int, lat: float, lon: float) -> Site:

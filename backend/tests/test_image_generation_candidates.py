@@ -7,14 +7,14 @@ from pathlib import Path
 
 from sqlmodel import Session
 
-from app.features.specimens.models.dinosaur_type import DinosaurType
-from app.features.specimens.models.fossil import Fossil
 from app.features.media.application.image_kinds import select_dinosaurs as select_dino_candidates
 from app.features.media.application.image_kinds import select_fossils as select_fossil_candidates
 from app.features.media.infrastructure.image_generation.local_files import (
     has_local_image,
     scan_existing_stems,
 )
+from app.features.specimens.models.dinosaur_type import DinosaurType
+from app.features.specimens.models.fossil import Fossil
 from tests.helpers.dinosaur_fixtures import seed_dinosaur_type
 
 

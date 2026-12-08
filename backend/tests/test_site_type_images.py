@@ -6,12 +6,12 @@ from pathlib import Path
 
 from sqlmodel import Session
 
-from app.features.sites.models.site_type import SiteType
 from app.features.media.application.curated_images.named_cards import CardImages
 from app.features.media.application.site_type_images.sync import (
     match_image_files,
     site_type_image_key,
 )
+from app.features.sites.models.site_type import SiteType
 
 
 def _stub_upload(monkeypatch, fake) -> None:

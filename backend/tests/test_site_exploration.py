@@ -8,6 +8,14 @@ from conftest import register_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session, col, select
 
+from app.features.progression.application import get_skill_xp
+from app.features.sites.application.dimension_display import (
+    SiteDimensionKey,
+    apply_documentation_progress,
+    build_site_dimension_bands,
+)
+from app.features.sites.application.exploration import apply_site_exploration_update
+from app.features.sites.application.summary import SiteRow, site_row_to_summary
 from app.features.sites.models.site import Site
 from app.features.sites.models.user_site import (
     USER_SITE_ROLE_DISCOVERER,
@@ -15,16 +23,7 @@ from app.features.sites.models.user_site import (
     UserSite,
 )
 from app.features.sites.schemas.site import SiteExplorationEntry, SiteExplorationUpdateRequest
-from app.features.progression.application import get_skill_xp
-from app.features.sites.application.exploration import apply_site_exploration_update
-from app.features.sites.application.dimension_display import (
-    SiteDimensionKey,
-    apply_documentation_progress,
-    build_site_dimension_bands,
-)
-from app.features.sites.application.summary import SiteRow, site_row_to_summary
 from tests.factories import make_user, seed_field_site
-
 
 _seed_field_site = partial(seed_field_site, site_id=1_000_000_701)
 _make_user = partial(make_user, username="explorer")

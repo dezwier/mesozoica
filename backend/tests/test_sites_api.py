@@ -7,20 +7,19 @@ from functools import partial
 from sqlmodel import Session
 
 from app.core.security import create_access_token
-from app.features.specimens.models.dinosaur_type import DinosaurType
-from app.features.specimens.models.fossil import Fossil
+from app.features.accounts.models.user import User
 from app.features.sites.models.site import Site
 from app.features.sites.models.site_type import SiteType
-from app.features.accounts.models.user import User
 from app.features.sites.models.user_site import (
     USER_SITE_ROLE_DISCOVERER,
     USER_SITE_ROLE_PROTECTOR,
     UserSite,
 )
-from app.features.weather.infrastructure.service import WeatherSnapshot, cell_for
+from app.features.specimens.models.dinosaur_type import DinosaurType
+from app.features.specimens.models.fossil import Fossil
 from app.features.weather.domain_solar import period_at
+from app.features.weather.infrastructure.service import WeatherSnapshot, cell_for
 from tests.factories import headers_for
-
 
 _admin_auth_headers = partial(headers_for, is_admin=True)
 
@@ -889,8 +888,8 @@ def test_list_sites_bbox_requires_all_params(client, session):
 
 
 def test_list_sites_filters_by_how_discovered(client, session):
-    from app.shared.data_sources import DATA_SOURCE_FIELD
     from app.features.sites.models.site import HOW_DISCOVERED_AERIAL_RECON, HOW_DISCOVERED_WALK
+    from app.shared.data_sources import DATA_SOURCE_FIELD
 
     site_type = _seed_site_type(session)
     session.add(
@@ -986,8 +985,8 @@ def test_list_sites_sort_distance_requires_lat_lon(client, session):
 def test_list_sites_discovery_time_filter_and_sort(client, session):
     from datetime import datetime, timedelta
 
-    from app.shared.data_sources import DATA_SOURCE_FIELD
     from app.features.sites.models.site import HOW_DISCOVERED_WALK
+    from app.shared.data_sources import DATA_SOURCE_FIELD
 
     site_type = _seed_site_type(session)
     user = User(username="discoverer", email="d@example.com", password="x")

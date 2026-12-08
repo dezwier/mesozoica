@@ -7,7 +7,11 @@ from functools import partial
 
 from sqlmodel import Session
 
-from app.shared.data_sources import DATA_SOURCE_FIELD
+from app.features.field.application.field_coordinate_enrich import (
+    CoordinateEnrichment,
+    apply_site_discovery_enrichment,
+)
+from app.features.sites.application.discover import discover_site
 from app.features.sites.models.site import (
     HOW_DISCOVERED_AERIAL_RECON,
     HOW_DISCOVERED_AERIAL_SCOUT,
@@ -15,14 +19,9 @@ from app.features.sites.models.site import (
     HOW_DISCOVERED_WALK,
     Site,
 )
-from app.features.field.application.field_coordinate_enrich import (
-    CoordinateEnrichment,
-    apply_site_discovery_enrichment,
-)
-from app.features.sites.application.discover import discover_site
 from app.features.tools.application.actions.discover_session import discover_site_from_aerial
+from app.shared.data_sources import DATA_SOURCE_FIELD
 from tests.factories import make_user
-
 
 _user = partial(make_user, username="walker")
 
@@ -280,6 +279,7 @@ def test_aerial_discover_sets_aerial_recon(session: Session, monkeypatch):
 
     from sqlmodel import col, select
 
+    from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
     from app.features.tools.models.tool import Tool
     from app.features.tools.models.tool_session import (
         ACTION_KEY_AERIAL_RECON,
@@ -287,7 +287,6 @@ def test_aerial_discover_sets_aerial_recon(session: Session, monkeypatch):
         ToolSession,
     )
     from app.features.tools.models.tool_type import ToolType
-    from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
 
     site = _field_site(session, site_id=2_000_000_002)
     user = _user(session, username="pilot")
@@ -445,6 +444,9 @@ def test_aerial_discover_sets_aerial_scout(session: Session, monkeypatch):
 def test_site_summary_includes_viewer_discovery(session: Session):
     from datetime import datetime, timezone
 
+    from app.features.sites.application.list import get_site_by_id
+    from app.features.sites.application.summary import site_row_to_summary
+    from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
     from app.features.tools.models.tool import Tool
     from app.features.tools.models.tool_session import (
         ACTION_KEY_AERIAL_RECON,
@@ -452,9 +454,6 @@ def test_site_summary_includes_viewer_discovery(session: Session):
         ToolSession,
     )
     from app.features.tools.models.tool_type import ToolType
-    from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
-    from app.features.sites.application.list import get_site_by_id
-    from app.features.sites.application.summary import site_row_to_summary
 
     site = _field_site(session, site_id=2_000_000_003)
     user = _user(session, username="viewer")

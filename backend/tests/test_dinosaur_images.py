@@ -10,7 +10,6 @@ from sqlmodel import Session
 
 import app.core.config as config_module
 from app.core.app_factory import create_app
-from app.features.specimens.models.dinosaur_type import DinosaurType
 from app.features.media.application.curated_images.common import (
     DEFAULT_PRODUCTION_BASE_URL,
     file_content_version,
@@ -20,6 +19,7 @@ from app.features.media.application.curated_images.common import (
 )
 from app.features.media.application.curated_images.named_cards import CardImages
 from app.features.media.application.dinosaur_images.sync import CARDS
+from app.features.specimens.models.dinosaur_type import DinosaurType
 
 build_curated_image_url = CARDS.build_url
 is_curated_image_url = CARDS.is_curated_url

@@ -2,13 +2,13 @@
 
 from decimal import Decimal
 
-from app.features.sites.models.site import Site
-from app.features.sites.models.site_type import SiteType
 from app.features.sites.application.site_type_fallback import (
     effective_site_type,
     pick_site_type_for_period,
 )
 from app.features.sites.application.summary import SiteRow, site_row_to_summary
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
 
 
 def _site_type(

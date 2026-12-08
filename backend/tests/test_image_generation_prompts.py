@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from app.features.specimens.models.fossil import Fossil
 from app.features.media.infrastructure.image_generation.article_text import extract_article_text
 from app.features.media.infrastructure.image_generation.fossil_json import (
     fossil_to_enrichment_prompt_dict,
@@ -18,6 +17,7 @@ from app.features.media.infrastructure.image_generation.prompting import (
     build_site_type_image_prompt,
     build_tool_image_prompt,
 )
+from app.features.specimens.models.fossil import Fossil
 
 
 def test_build_dinosaur_image_prompt_includes_name_and_article():

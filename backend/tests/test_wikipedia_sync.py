@@ -8,7 +8,6 @@ from unittest.mock import MagicMock
 import pytest
 from sqlmodel import Session, select
 
-from app.features.specimens.models.dinosaur_type import DinosaurType
 from app.features.ingestion.infrastructure.wikipedia.category import CategoryMember
 from app.features.ingestion.infrastructure.wikipedia.metadata import PageMetadata
 from app.features.ingestion.infrastructure.wikipedia.parser import ParsedArticle
@@ -18,6 +17,7 @@ from app.features.ingestion.infrastructure.wikipedia.sync import (
     sync_dinosaurs,
     sync_exit_code,
 )
+from app.features.specimens.models.dinosaur_type import DinosaurType
 from tests.helpers.dinosaur_fixtures import seed_dinosaur_type
 
 
