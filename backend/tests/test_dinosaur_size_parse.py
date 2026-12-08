@@ -1,6 +1,6 @@
 """Unit tests for dinosaur length/mass string parsing."""
 
-from app.services.dinosaur_service.size_parse import (
+from app.features.specimens.application.dinosaurs.size_parse import (
     parse_length_m,
     parse_mass_kg,
     ranges_overlap,

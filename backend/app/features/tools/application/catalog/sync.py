@@ -10,7 +10,7 @@ from pathlib import Path
 
 from sqlmodel import Session, col, delete, select
 
-from app.models.tool_type import ToolType
+from app.features.tools.models.tool_type import ToolType
 
 logger = logging.getLogger("tool_sync")
 

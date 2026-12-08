@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Literal
@@ -11,22 +10,25 @@ from sqlalchemy import func, or_
 from sqlmodel import Session, col, select
 from sqlmodel import func as sqlmodel_func
 
-from app.core.exceptions import NotFoundError, ValidationError
+from app.core.exceptions import NotFoundError
 from app.features.media.public import (
     DINOSAUR_CURATED_MEDIA_PATH,
     FOSSIL_CURATED_MEDIA_PATH,
 )
 from app.features.sites.public import effective_site_type
-from app.models.dinosaur_type import DinosaurType
-from app.models.fossil import Fossil
+from app.features.specimens.models.dinosaur_type import DinosaurType
+from app.features.specimens.models.fossil import Fossil
 from app.models.site import Site
 from app.models.site_type import SiteType
+from app.shared.catalog_paging import (
+    normalize_ma_range,
+    normalize_text,
+    require_seed,
+    seeded_random_page,
+)
 from app.shared.data_sources import normalize_data_source
 
 SortOption = Literal["name", "random"]
-_MAX_SEED_LEN = 64
-MESOZOIC_YOUNGER_MA = 66.0
-MESOZOIC_OLDER_MA = 252.0
 
 
 @dataclass(frozen=True)
@@ -62,15 +64,10 @@ def list_fossils(
     capped_limit = max(1, min(limit, 500))
     capped_offset = max(0, offset)
     normalized_data_source = normalize_data_source(data_source)
-    normalized_q, normalized_dino_q, normalized_fossil_q, younger, older, time_filter_active = (
-        _normalize_filters(
-            q=q,
-            dino_q=dino_q,
-            fossil_q=fossil_q,
-            ma_younger=ma_younger,
-            ma_older=ma_older,
-        )
-    )
+    normalized_q = normalize_text(q)
+    normalized_dino_q = normalize_text(dino_q)
+    normalized_fossil_q = normalize_text(fossil_q)
+    younger, older, time_filter_active = normalize_ma_range(ma_younger, ma_older)
     search_active = (
         normalized_q is not None
         or normalized_dino_q is not None
@@ -90,7 +87,7 @@ def list_fossils(
         dinosaur_id=dinosaur_id,
         data_source=normalized_data_source,
     )
-    from app.models.user_fossil import UserFossil
+    from app.features.specimens.models.user_fossil import UserFossil
     from app.shared.data_sources import DATA_SOURCE_FIELD
 
     # Field fossils are collection-gated for all viewers unless an admin
@@ -113,18 +110,16 @@ def list_fossils(
     ).one()
 
     if sort == "random":
-        normalized_seed = (seed or "").strip()
-        if not normalized_seed:
-            raise ValidationError("seed is required when sort=random")
-        normalized_seed = normalized_seed[:_MAX_SEED_LEN]
-        rows = _list_fossils_random(
+        page = seeded_random_page(
             session,
-            filtered=filtered,
-            seed=normalized_seed,
+            filtered,
+            id_column=Fossil.id,
+            row_id=lambda row: row[0].id,
+            seed=require_seed(seed),
             offset=capped_offset,
             limit=capped_limit,
         )
-        return rows, int(total)
+        return [_row_from_tuple(row) for row in page], int(total)
 
     rows = session.exec(
         filtered.order_by(
@@ -153,35 +148,6 @@ def get_fossil_by_id(
     if row is None:
         raise NotFoundError(f"Fossil {fossil_id} not found")
     return _row_from_tuple(row)
-
-
-def _normalize_filters(
-    *,
-    q: str | None,
-    dino_q: str | None,
-    fossil_q: str | None,
-    ma_younger: float | None,
-    ma_older: float | None,
-) -> tuple[str | None, str | None, str | None, float | None, float | None, bool]:
-    normalized_q = (q or "").strip() or None
-    normalized_dino_q = (dino_q or "").strip() or None
-    normalized_fossil_q = (fossil_q or "").strip() or None
-
-    if ma_younger is None and ma_older is None:
-        return normalized_q, normalized_dino_q, normalized_fossil_q, None, None, False
-
-    if ma_younger is None or ma_older is None:
-        raise ValidationError("ma_younger and ma_older must both be provided")
-
-    younger = max(MESOZOIC_YOUNGER_MA, min(float(ma_younger), MESOZOIC_OLDER_MA))
-    older = max(MESOZOIC_YOUNGER_MA, min(float(ma_older), MESOZOIC_OLDER_MA))
-    if younger > older:
-        raise ValidationError("ma_younger must be less than or equal to ma_older")
-
-    time_filter_active = not (
-        younger <= MESOZOIC_YOUNGER_MA and older >= MESOZOIC_OLDER_MA
-    )
-    return normalized_q, normalized_dino_q, normalized_fossil_q, younger, older, time_filter_active
 
 
 def _filtered_select(
@@ -239,29 +205,6 @@ def _filtered_select(
             col(Fossil.max_age_ma) >= ma_younger,
         )
     return stmt
-
-
-def _list_fossils_random(
-    session: Session,
-    *,
-    filtered,
-    seed: str,
-    offset: int,
-    limit: int,
-) -> list[FossilRow]:
-    dialect_name = session.get_bind().dialect.name
-    if dialect_name == "postgresql":
-        order = func.md5(func.concat(Fossil.id, seed))
-        rows = session.exec(
-            filtered.order_by(order).offset(offset).limit(limit)
-        ).all()
-        return [_row_from_tuple(row) for row in rows]
-
-    all_rows = session.exec(filtered).all()
-    all_rows.sort(
-        key=lambda row: hashlib.md5(f"{row[0].id}{seed}".encode()).hexdigest()
-    )
-    return [_row_from_tuple(row) for row in all_rows[offset : offset + limit]]
 
 
 def _row_from_tuple(row: tuple) -> FossilRow:
@@ -326,7 +269,7 @@ def fossil_row_to_summary(
     session: Session | None = None,
 ):
     """Build API schema from a joined fossil row."""
-    from app.models.user_fossil import (
+    from app.features.specimens.models.user_fossil import (
         FOSSIL_STATUS_DISCOVERED,
         FOSSIL_STATUS_HIDDEN,
         FOSSIL_STATUS_IN_SITU,
@@ -334,7 +277,7 @@ def fossil_row_to_summary(
         UserFossil,
         role_to_status,
     )
-    from app.schemas.fossil import FossilSummary
+    from app.features.specimens.schemas.fossil import FossilSummary
 
     fossil = row.fossil
     payload = {

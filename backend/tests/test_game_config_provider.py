@@ -8,7 +8,7 @@ import pytest
 
 from app.core import game_config_provider as provider
 from app.core.game_config import get_game_config, load_yaml_documents
-from app.services.game_config_service import publish_documents, seed_from_yaml
+from app.features.game_config.application import publish_documents, seed_from_yaml
 from tests.helpers.game_config import load_game_config
 
 

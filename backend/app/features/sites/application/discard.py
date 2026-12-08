@@ -5,8 +5,8 @@ from __future__ import annotations
 from sqlmodel import Session, col, select
 
 from app.core.exceptions import NotFoundError
-from app.models.site import Site
-from app.models.user_site import UserSite
+from app.features.sites.models.site import Site
+from app.features.sites.models.user_site import UserSite
 from app.shared.data_sources import DATA_SOURCE_FIELD
 
 

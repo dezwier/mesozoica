@@ -10,6 +10,7 @@ import 'package:mesozoica/models/catalog_data_source.dart';
 import 'package:mesozoica/models/site.dart';
 import 'package:mesozoica/models/site_type.dart';
 import 'package:mesozoica/core/networking/api_client.dart';
+import 'package:mesozoica/features/collection/collection.dart';
 
 class SiteService {
   SiteService({http.Client? client, ApiTransport? transport})
@@ -668,14 +669,10 @@ class SiteService {
   }
 }
 
-class SiteServiceException implements Exception {
-  const SiteServiceException(this.message, {this.type});
+class SiteServiceException extends CatalogServiceException {
+  const SiteServiceException(super.message, {this.type});
 
-  final String message;
   final String? type;
 
   bool get isDiscoveryChanceMiss => type == 'DiscoveryChanceMissError';
-
-  @override
-  String toString() => message;
 }

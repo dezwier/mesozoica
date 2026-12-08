@@ -1,25 +1,17 @@
-import 'dart:convert';
-
-import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
-
 import 'package:mesozoica/config/api_endpoints.dart';
-import 'package:mesozoica/core/networking/api_transport.dart';
 import 'package:mesozoica/models/dinosaur.dart';
 import 'package:mesozoica/models/dinosaur_article.dart';
-import 'package:mesozoica/core/networking/api_client.dart';
 
-class DinosaurService {
-  DinosaurService({http.Client? client, ApiTransport? transport})
-    : _client = client ?? http.Client(),
-      _transport = transport ?? ApiClient.instance;
+import 'catalog_repository.dart';
 
-  final http.Client _client;
-  final ApiTransport _transport;
+class DinosaurService extends CatalogRepository {
+  DinosaurService({super.client, super.transport});
 
-  Future<Map<String, String>> _headers({bool jsonBody = false}) async {
-    return jsonBody ? const {'Content-Type': 'application/json'} : const {};
-  }
+  @override
+  String get logName => 'DinosaurService';
+
+  @override
+  Exception error(String message) => DinosaurServiceException(message);
 
   Future<DinosaurListResponse> fetchDinosaurs({
     int limit = 200,
@@ -57,110 +49,46 @@ class DinosaurService {
       mode: mode,
       group: group,
     );
-    if (kDebugMode) {
-      debugPrint('DinosaurService GET $uri');
-    }
-    final response = await _transport
-        .sendGet(uri, client: _client, headers: await _headers())
-        .timeout(const Duration(seconds: 15));
-
-    if (response.statusCode != 200) {
-      throw DinosaurServiceException(
-        'Failed to load dinosaurs (${response.statusCode})',
-      );
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const DinosaurServiceException('Invalid dinosaurs response');
-    }
-    return DinosaurListResponse.fromJson(decoded);
+    return DinosaurListResponse.fromJson(
+      await getJson(
+        uri,
+        failure: 'Failed to load dinosaurs',
+        invalid: 'Invalid dinosaurs response',
+      ),
+    );
   }
 
   Future<DinosaurSummary> fetchDinosaurById(int id) async {
-    final uri = ApiEndpoints.dinosaurUri(id);
-    if (kDebugMode) {
-      debugPrint('DinosaurService GET $uri');
-    }
-    final response = await _transport
-        .sendGet(uri, client: _client, headers: await _headers())
-        .timeout(const Duration(seconds: 15));
-
-    if (response.statusCode == 404) {
-      throw DinosaurServiceException('Dinosaur not found');
-    }
-    if (response.statusCode != 200) {
-      throw DinosaurServiceException(
-        'Failed to load dinosaur (${response.statusCode})',
-      );
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const DinosaurServiceException('Invalid dinosaur response');
-    }
-    return DinosaurSummary.fromJson(decoded);
+    return DinosaurSummary.fromJson(
+      await getJson(
+        ApiEndpoints.dinosaurUri(id),
+        notFound: 'Dinosaur not found',
+        failure: 'Failed to load dinosaur',
+        invalid: 'Invalid dinosaur response',
+      ),
+    );
   }
 
   Future<DinosaurArticle> fetchDinosaurArticle(int id) async {
-    final uri = ApiEndpoints.dinosaurArticleUri(id);
-    final response = await _transport
-        .sendGet(uri, client: _client, headers: await _headers())
-        .timeout(const Duration(seconds: 20));
-
-    if (response.statusCode == 404) {
-      throw DinosaurServiceException('Dinosaur article not found');
-    }
-    if (response.statusCode != 200) {
-      throw DinosaurServiceException(
-        'Failed to load dinosaur article (${response.statusCode})',
-      );
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const DinosaurServiceException('Invalid dinosaur article response');
-    }
-    return DinosaurArticle.fromJson(decoded);
+    return DinosaurArticle.fromJson(
+      await getJson(
+        ApiEndpoints.dinosaurArticleUri(id),
+        log: false,
+        timeout: const Duration(seconds: 20),
+        notFound: 'Dinosaur article not found',
+        failure: 'Failed to load dinosaur article',
+        invalid: 'Invalid dinosaur article response',
+      ),
+    );
   }
 
   Future<List<String>> listDinosaurImageVersions() async {
-    final uri = ApiEndpoints.dinosaurImageVersionsUri();
-    if (kDebugMode) {
-      debugPrint('DinosaurService GET $uri');
-    }
-    final response = await _transport
-        .sendGet(uri, client: _client, headers: await _headers())
-        .timeout(const Duration(seconds: 15));
-
-    if (response.statusCode != 200) {
-      throw DinosaurServiceException(
-        'Failed to load dinosaur image versions (${response.statusCode})',
-      );
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const DinosaurServiceException(
-        'Invalid dinosaur image versions response',
-      );
-    }
-    final items = decoded['items'];
-    if (items is! List) {
-      throw const DinosaurServiceException(
-        'Invalid dinosaur image versions items',
-      );
-    }
-    final names = <String>[];
-    for (final item in items) {
-      if (item is Map<String, dynamic>) {
-        final name = (item['name'] as String?)?.trim();
-        if (name != null && name.isNotEmpty) {
-          names.add(name);
-        }
-      }
-    }
-    return names;
+    final decoded = await getJson(
+      ApiEndpoints.dinosaurImageVersionsUri(),
+      failure: 'Failed to load dinosaur image versions',
+      invalid: 'Invalid dinosaur image versions response',
+    );
+    return imageVersionNames(decoded, 'Invalid dinosaur image versions items');
   }
 
   Future<DinosaurSummary> collectDinosaur({
@@ -168,58 +96,23 @@ class DinosaurService {
     required String status,
     required String version,
   }) async {
-    final uri = ApiEndpoints.dinosaurCollectUri(dinosaurTypeId);
-    if (kDebugMode) {
-      debugPrint('DinosaurService POST $uri status=$status version=$version');
-    }
-    final response = await _transport
-        .sendPost(
-          uri,
-          client: _client,
-          headers: await _headers(jsonBody: true),
-          body: jsonEncode({'status': status, 'version': version}),
-        )
-        .timeout(const Duration(seconds: 15));
-
-    if (response.statusCode != 200) {
-      throw DinosaurServiceException(
-        'Failed to collect dinosaur (${response.statusCode})',
-      );
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const DinosaurServiceException('Invalid dinosaur collect response');
-    }
-    return DinosaurSummary.fromJson(decoded);
+    return DinosaurSummary.fromJson(
+      await postJson(
+        ApiEndpoints.dinosaurCollectUri(dinosaurTypeId),
+        logDetail: 'status=$status version=$version',
+        body: {'status': status, 'version': version},
+        failure: 'Failed to collect dinosaur',
+        invalid: 'Invalid dinosaur collect response',
+      ),
+    );
   }
 
-  Future<void> discardDinosaur(int dinosaurId) async {
-    final uri = ApiEndpoints.dinosaurDiscardUri(dinosaurId);
-    if (kDebugMode) {
-      debugPrint('DinosaurService POST $uri');
-    }
-    final response = await _transport
-        .sendPost(uri, client: _client, headers: await _headers())
-        .timeout(const Duration(seconds: 15));
-
-    if (response.statusCode != 204) {
-      throw DinosaurServiceException(
-        'Failed to discard dinosaur (${response.statusCode})',
-      );
-    }
-  }
-
-  void dispose() {
-    _client.close();
-  }
+  Future<void> discardDinosaur(int dinosaurId) => postNoContent(
+    ApiEndpoints.dinosaurDiscardUri(dinosaurId),
+    failure: 'Failed to discard dinosaur',
+  );
 }
 
-class DinosaurServiceException implements Exception {
-  const DinosaurServiceException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
+class DinosaurServiceException extends CatalogServiceException {
+  const DinosaurServiceException(super.message);
 }

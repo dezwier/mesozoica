@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
-import '../../services/token_storage.dart';
+import '../../core/networking/api_client.dart';
 
 /// Shared drawing for the map pucks that show a player's avatar (own location, aerial scouts).
 
@@ -21,7 +21,7 @@ Future<ui.Image?> loadPuckAvatar(String? imageUrl) async {
     );
     if (cached != null) return cached;
     try {
-      final token = await TokenStorage.loadToken();
+      final token = await ApiClient.session.token();
       final response = await http.get(
         Uri.parse(imageUrl),
         headers: {

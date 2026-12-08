@@ -19,38 +19,29 @@ import '../../models/aerial_action_kind.dart';
 import '../../models/tool.dart';
 import '../../models/tool_session.dart';
 import '../../services/tool_service.dart';
-import '../../theme/dino_card_theme.dart';
 import '../common/app_toast.dart';
 import '../tools/filters/tool_params_edit_sheet.dart';
 import 'card_discard_helper.dart';
+import 'catalog_turnable_card.dart';
 import 'tool_card_back.dart';
 import 'tool_card_extension.dart';
 import 'tool_card_front.dart';
-import 'turnable_y_axis_card.dart';
 
-class ToolTurnableCard extends StatefulWidget {
+class ToolTurnableCard extends CatalogTurnableCard {
   const ToolTurnableCard({
     super.key,
     required this.tool,
-    this.turnable = true,
-    this.enableDragFlip = true,
-    this.enableLongPressActions = false,
-    this.outerPadding = const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-    this.fixedFaceHeight,
-    this.titleFontSize = 36,
-    this.subtitleFontSize = 10,
-    this.overlayHeightFactor = 0.52,
+    super.turnable,
+    super.enableDragFlip,
+    super.enableLongPressActions,
+    super.outerPadding,
+    super.fixedFaceHeight,
+    super.titleFontSize,
+    super.subtitleFontSize,
+    super.overlayHeightFactor,
   });
 
   final ToolSummary tool;
-  final bool turnable;
-  final bool enableDragFlip;
-  final bool enableLongPressActions;
-  final EdgeInsets outerPadding;
-  final double? fixedFaceHeight;
-  final double titleFontSize;
-  final double subtitleFontSize;
-  final double overlayHeightFactor;
 
   @override
   State<ToolTurnableCard> createState() => _ToolTurnableCardState();
@@ -496,21 +487,10 @@ class _ToolTurnableCardState extends State<ToolTurnableCard> {
       onHistoryTap: _onHistoryTap,
     );
 
-    return TurnableYAxisCard(
+    return widget.buildShell(
+      context,
       resetIdentity: widget.tool.id,
-      borderRadius: DinoCardTheme.borderRadius,
-      outerPadding: widget.outerPadding,
-      fixedFaceHeight: widget.fixedFaceHeight,
-      decoration: DinoCardTheme.of(context).chromeDecoration(),
-      turnable: widget.turnable,
-      enableDragFlip: widget.enableDragFlip,
-      enableLongPressActions: widget.enableLongPressActions,
-      onSettingsPressed: widget.enableLongPressActions
-          ? () => openInventoryCardSettings(
-              context: context,
-              onThrowAway: () => discardToolFromInventory(context, widget.tool),
-            )
-          : null,
+      onThrowAway: () => discardToolFromInventory(context, widget.tool),
       front: ToolCardFront(
         tool: widget.tool,
         titleFontSize: widget.titleFontSize,

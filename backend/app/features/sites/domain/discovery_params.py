@@ -15,7 +15,7 @@ from app.features.progression.public import (
 )
 from app.features.sites.application.nearby import list_discoverable_sites_in_radius
 from app.features.weather.public import period_at
-from app.models.site import Site
+from app.features.sites.models.site import Site
 from app.models.tool_session import GLOBAL_BUFF_ACTION_KEYS, GUIDANCE_ACTION_KEYS
 from app.shared.geography.geo_utils import haversine_km
 

@@ -7,9 +7,9 @@ from decimal import Decimal
 from sqlmodel import Session
 
 from app.core.game_config import get_game_config
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.services.site_common.discovery_params import (
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
+from app.features.sites.domain.discovery_params import (
     ResolvedSiteDiscoveryParams,
     resolve_site_discovery_params,
 )
@@ -67,10 +67,10 @@ def test_resolve_site_discovery_params_boost_hook(
         )
 
     monkeypatch.setattr(
-        "app.services.site_common.discovery_params.resolve_site_discovery_params",
+        "app.features.sites.domain.discovery_params.resolve_site_discovery_params",
         boosted,
     )
-    from app.services.site_common import discovery_params as mod
+    from app.features.sites.domain import discovery_params as mod
 
     params = mod.resolve_site_discovery_params(session, user_id=1, site=site)
     assert params.discovery_chance == min(1.0, base * 2.0)

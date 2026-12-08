@@ -14,9 +14,8 @@ import pytest
 from app.core import game_config_provider as provider
 from app.core.app_factory import GAME_CONFIG_VERSION_HEADER
 from app.core.game_config import load_yaml_documents
-from app.core.security import create_access_token
-from app.models.user import User
-from app.services.game_config_service import publish_documents, seed_from_yaml
+from app.features.game_config.application import publish_documents, seed_from_yaml
+from tests.factories import headers_for
 
 PUBLIC = "/api/v1/game-config"
 ADMIN = "/api/v1/admin/game-config"
@@ -29,19 +28,6 @@ def db_source(monkeypatch):
     provider.invalidate_game_config_cache()
     yield
     provider.invalidate_game_config_cache()
-
-
-def _headers(session, *, username: str, is_admin: bool) -> dict[str, str]:
-    user = User(
-        username=username,
-        email=f"{username}@example.com",
-        password="x",
-        is_admin=is_admin,
-    )
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    return {"Authorization": f"Bearer {create_access_token({'sub': str(user.id)})}"}
 
 
 def _tweaked(chance: float) -> dict:
@@ -187,14 +173,14 @@ def test_admin_config_requires_authentication(client) -> None:
 
 
 def test_admin_config_rejects_non_admin(client, session) -> None:
-    headers = _headers(session, username="cfg_plain", is_admin=False)
+    headers = headers_for(session, username="cfg_plain", is_admin=False)
 
     assert client.get(ADMIN, headers=headers).status_code == 403
 
 
 def test_admin_write_rejects_non_admin(client, session) -> None:
     seed_from_yaml(session)
-    headers = _headers(session, username="cfg_plain_write", is_admin=False)
+    headers = headers_for(session, username="cfg_plain_write", is_admin=False)
 
     response = client.put(ADMIN, headers=headers, json={"documents": _tweaked(0.4)})
 
@@ -207,14 +193,14 @@ def test_admin_write_rejects_non_admin(client, session) -> None:
 
 
 def test_admin_config_404s_before_seeding(client, session) -> None:
-    headers = _headers(session, username="cfg_admin_empty", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_empty", is_admin=True)
 
     assert client.get(ADMIN, headers=headers).status_code == 404
 
 
 def test_admin_config_returns_the_active_revision(client, session) -> None:
     seed_from_yaml(session)
-    headers = _headers(session, username="cfg_admin_read", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_read", is_admin=True)
 
     body = client.get(ADMIN, headers=headers).json()
 
@@ -224,7 +210,7 @@ def test_admin_config_returns_the_active_revision(client, session) -> None:
 
 
 def test_admin_schema_lists_documents_and_locked_paths(client, session) -> None:
-    headers = _headers(session, username="cfg_admin_schema", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_schema", is_admin=True)
 
     body = client.get(f"{ADMIN}/schema", headers=headers).json()
 
@@ -239,7 +225,7 @@ def test_admin_schema_lists_documents_and_locked_paths(client, session) -> None:
 def test_admin_revisions_flag_the_active_one(client, session) -> None:
     seed_from_yaml(session)
     publish_documents(session, documents=_tweaked(0.6), base_version=1)
-    headers = _headers(session, username="cfg_admin_revs", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_revs", is_admin=True)
 
     body = client.get(f"{ADMIN}/revisions", headers=headers).json()
 
@@ -251,7 +237,7 @@ def test_admin_revisions_flag_the_active_one(client, session) -> None:
 def test_admin_revisions_respects_limit(client, session) -> None:
     seed_from_yaml(session)
     publish_documents(session, documents=_tweaked(0.6), base_version=1)
-    headers = _headers(session, username="cfg_admin_limit", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_limit", is_admin=True)
 
     body = client.get(f"{ADMIN}/revisions?limit=1", headers=headers).json()
 
@@ -262,7 +248,7 @@ def test_admin_revisions_respects_limit(client, session) -> None:
 def test_admin_reads_a_single_revision(client, session) -> None:
     seed_from_yaml(session)
     publish_documents(session, documents=_tweaked(0.6), base_version=1)
-    headers = _headers(session, username="cfg_admin_one", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_one", is_admin=True)
 
     body = client.get(f"{ADMIN}/revisions/1", headers=headers).json()
 
@@ -275,7 +261,7 @@ def test_admin_reads_a_single_revision(client, session) -> None:
 
 def test_admin_unknown_revision_404s(client, session) -> None:
     seed_from_yaml(session)
-    headers = _headers(session, username="cfg_admin_missing", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_missing", is_admin=True)
 
     assert client.get(f"{ADMIN}/revisions/999", headers=headers).status_code == 404
 
@@ -286,7 +272,7 @@ def test_admin_unknown_revision_404s(client, session) -> None:
 
 
 def test_validate_accepts_the_bundled_board(client, session) -> None:
-    headers = _headers(session, username="cfg_admin_ok", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_ok", is_admin=True)
 
     body = client.post(
         f"{ADMIN}/validate", headers=headers, json={"documents": load_yaml_documents()}
@@ -297,7 +283,7 @@ def test_validate_accepts_the_bundled_board(client, session) -> None:
 
 def test_validate_reports_a_bad_value_without_writing(client, session) -> None:
     seed_from_yaml(session)
-    headers = _headers(session, username="cfg_admin_bad", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_bad", is_admin=True)
     documents = _tweaked("not-a-number")
 
     body = client.post(
@@ -310,7 +296,7 @@ def test_validate_reports_a_bad_value_without_writing(client, session) -> None:
 
 
 def test_validate_reports_a_missing_document(client, session) -> None:
-    headers = _headers(session, username="cfg_admin_gap", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_gap", is_admin=True)
     documents = load_yaml_documents()
     del documents["leveling"]
 
@@ -329,7 +315,7 @@ def test_validate_reports_a_missing_document(client, session) -> None:
 
 def test_publish_bundle_creates_the_next_version(client, session) -> None:
     seed_from_yaml(session)
-    headers = _headers(session, username="cfg_admin_pub", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_pub", is_admin=True)
 
     response = client.put(
         ADMIN,
@@ -346,7 +332,7 @@ def test_publish_bundle_creates_the_next_version(client, session) -> None:
 
 def test_publish_records_the_editing_admin(client, session) -> None:
     seed_from_yaml(session)
-    headers = _headers(session, username="cfg_admin_attrib", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_attrib", is_admin=True)
 
     client.put(
         ADMIN, headers=headers, json={"documents": _tweaked(0.55), "base_version": 1}
@@ -359,7 +345,7 @@ def test_publish_records_the_editing_admin(client, session) -> None:
 def test_publish_with_a_stale_base_version_conflicts(client, session) -> None:
     seed_from_yaml(session)
     publish_documents(session, documents=_tweaked(0.6), base_version=1)
-    headers = _headers(session, username="cfg_admin_conflict", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_conflict", is_admin=True)
 
     response = client.put(
         ADMIN, headers=headers, json={"documents": _tweaked(0.9), "base_version": 1}
@@ -370,7 +356,7 @@ def test_publish_with_a_stale_base_version_conflicts(client, session) -> None:
 
 def test_publish_rejects_a_locked_path(client, session) -> None:
     seed_from_yaml(session)
-    headers = _headers(session, username="cfg_admin_locked", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_locked", is_admin=True)
     documents = copy.deepcopy(load_yaml_documents())
     documents["period_colors"]["site_markers"]["jurassic"] = "#123456"
 
@@ -384,7 +370,7 @@ def test_publish_rejects_a_locked_path(client, session) -> None:
 
 def test_publish_rejects_an_invalid_value(client, session) -> None:
     seed_from_yaml(session)
-    headers = _headers(session, username="cfg_admin_invalid", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_invalid", is_admin=True)
 
     response = client.put(
         ADMIN,
@@ -403,7 +389,7 @@ def test_publish_rejects_an_invalid_value(client, session) -> None:
 
 def test_patch_document_carries_the_others_over(client, session) -> None:
     seed_from_yaml(session)
-    headers = _headers(session, username="cfg_admin_patch", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_patch", is_admin=True)
     document = copy.deepcopy(load_yaml_documents()["field_survey"])
     document["main_params"]["discovery_chance"] = 0.66
 
@@ -422,7 +408,7 @@ def test_patch_document_carries_the_others_over(client, session) -> None:
 
 def test_patch_document_defaults_the_note(client, session) -> None:
     seed_from_yaml(session)
-    headers = _headers(session, username="cfg_admin_patchnote", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_patchnote", is_admin=True)
     document = copy.deepcopy(load_yaml_documents()["field_survey"])
     document["main_params"]["discovery_chance"] = 0.44
 
@@ -438,7 +424,7 @@ def test_patch_document_defaults_the_note(client, session) -> None:
 
 def test_patch_unknown_document_404s(client, session) -> None:
     seed_from_yaml(session)
-    headers = _headers(session, username="cfg_admin_nodoc", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_nodoc", is_admin=True)
 
     response = client.patch(
         f"{ADMIN}/documents/not_a_document", headers=headers, json={"data": {}}
@@ -449,7 +435,7 @@ def test_patch_unknown_document_404s(client, session) -> None:
 
 def test_patch_rejects_a_locked_path(client, session) -> None:
     seed_from_yaml(session)
-    headers = _headers(session, username="cfg_admin_patchlock", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_patchlock", is_admin=True)
     document = copy.deepcopy(load_yaml_documents()["leveling"])
     document["career_titles"][0] = "Supreme Dino Boss"
 
@@ -464,7 +450,7 @@ def test_patch_rejects_a_locked_path(client, session) -> None:
 
 
 def test_patch_before_seeding_404s(client, session) -> None:
-    headers = _headers(session, username="cfg_admin_patchempty", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_patchempty", is_admin=True)
 
     response = client.patch(
         f"{ADMIN}/documents/field_survey", headers=headers, json={"data": {}}
@@ -484,7 +470,7 @@ def test_rollback_republishes_old_content_as_a_new_version(client, session) -> N
         "discovery_chance"
     ]
     publish_documents(session, documents=_tweaked(0.95), base_version=1)
-    headers = _headers(session, username="cfg_admin_roll", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_roll", is_admin=True)
 
     response = client.post(
         f"{ADMIN}/rollback", headers=headers, json={"to_version": 1, "note": "undo"}
@@ -501,7 +487,7 @@ def test_rollback_republishes_old_content_as_a_new_version(client, session) -> N
 
 def test_rollback_to_unknown_version_404s(client, session) -> None:
     seed_from_yaml(session)
-    headers = _headers(session, username="cfg_admin_rollmiss", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_rollmiss", is_admin=True)
 
     response = client.post(
         f"{ADMIN}/rollback", headers=headers, json={"to_version": 42}
@@ -523,7 +509,7 @@ def test_admin_publish_is_visible_to_the_public_endpoint(
     provider.invalidate_game_config_cache()
     assert client.get(PUBLIC).json()["version"] == 1
 
-    headers = _headers(session, username="cfg_admin_e2e", is_admin=True)
+    headers = headers_for(session, username="cfg_admin_e2e", is_admin=True)
     client.put(
         ADMIN, headers=headers, json={"documents": _tweaked(0.73), "base_version": 1}
     )

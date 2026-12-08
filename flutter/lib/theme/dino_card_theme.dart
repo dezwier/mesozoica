@@ -258,6 +258,30 @@ class DinoCardTheme {
     );
   }
 
+  /// Title of a card header: on the front image, in the front tone, or plain.
+  TextStyle headerTitleStyle({
+    required double fontSize,
+    bool overlayOnImage = false,
+    bool frontTone = false,
+  }) {
+    if (overlayOnImage) return frontOverlayTitleStyle(fontSize: fontSize);
+    if (frontTone) return frontTitleStyle(fontSize: fontSize);
+    return titleStyle(fontSize: fontSize);
+  }
+
+  /// Subtitle of a card header: on the front image, else [subtitleStyle],
+  /// [muted] by default.
+  TextStyle headerSubtitleStyle({
+    required double fontSize,
+    bool overlayOnImage = false,
+    bool muted = true,
+  }) {
+    if (overlayOnImage) return frontOverlaySubtitleStyle(fontSize: fontSize);
+    final style = subtitleStyle(fontSize: fontSize);
+    if (!muted) return style;
+    return style.copyWith(color: cardTextMuted, fontWeight: FontWeight.w500);
+  }
+
   TextStyle statLabelStyle({double fontSize = 9}) {
     return TextStyle(
       color: cardTextSecondary,

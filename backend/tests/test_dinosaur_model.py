@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 from sqlmodel import Session, select
 
-from app.models.dinosaur_type import DinosaurType
+from app.features.specimens.models.dinosaur_type import DinosaurType
 from tests.helpers.dinosaur_fixtures import seed_dinosaur_type
 
 

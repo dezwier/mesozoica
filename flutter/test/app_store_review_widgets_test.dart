@@ -1,12 +1,20 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lfd_account/lfd_account.dart';
 import 'package:lfd_settings/lfd_settings.dart';
 import 'package:mesozoica/controllers/map_appearance.dart';
 import 'package:mesozoica/services/location_service.dart';
-import 'package:mesozoica/widgets/profile/auth_view.dart';
 import 'package:mesozoica/widgets/profile/settings_app_tab.dart';
+import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+class _Auth extends Mock implements FirebaseAuth {}
+
+class _Flows extends Mock implements ProviderFlows {}
+
+class _Backend extends Mock implements AccountBackend {}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -18,28 +26,33 @@ void main() {
   testWidgets('auth screen uses official Sign in with Apple label', (
     tester,
   ) async {
-    final username = TextEditingController();
-    final password = TextEditingController();
-    addTearDown(username.dispose);
-    addTearDown(password.dispose);
+    registerFallbackValue(SignInMethod.google);
+    final firebase = _Auth();
+    final flows = _Flows();
+    when(() => firebase.userChanges()).thenAnswer((_) => const Stream.empty());
+    when(() => flows.isAvailable(any())).thenAnswer((_) async => true);
+    final account = AccountController(
+      backend: _Backend(),
+      methods: {SignInMethod.password, SignInMethod.google, SignInMethod.apple},
+      auth: firebase,
+      flows: flows,
+    );
 
+    // As the profile screen shows it: Apple's own button, Google under it.
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: SizedBox(
             height: 800,
-            child: AuthView(
-              usernameController: username,
-              passwordController: password,
-              isLoading: false,
-              onLogin: () {},
-              onSignInWithGoogle: ({bool loginOnly = false}) async {},
-              onSignInWithApple: ({bool loginOnly = false}) async {},
+            child: SignInView(
+              account: account,
+              socialButtons: SocialButtons.stacked,
             ),
           ),
         ),
       ),
     );
+    await tester.pumpAndSettle();
     await tester.pump();
 
     expect(find.text('Sign in with Apple'), findsOneWidget);

@@ -5,7 +5,7 @@ import importlib
 from pathlib import Path
 
 PACKAGE = Path(__file__).parents[1] / "src" / "mesozoica_ai"
-PACKAGES = {"common", "sources", "index", "generate", "evaluate"}
+PACKAGES = {"common", "index", "generate"}
 
 
 def test_root_contains_only_init_and_typed_marker():
@@ -32,18 +32,15 @@ def test_root_public_surface_is_pipeline_callables():
         "index_chunks",
         "prompt_rag",
         "retrieve_chunks",
-        "retrieve_openalex",
         "sync_documents",
     }
 
 
 def test_feature_packages_only_depend_on_allowed_peers():
-    """sources→common; index→common; generate→common+index; evaluate→common+index."""
+    """index→common; generate→common+index."""
     allowed = {
-        "sources": {"mesozoica_ai.common"},
         "index": {"mesozoica_ai.common"},
         "generate": {"mesozoica_ai.common", "mesozoica_ai.index"},
-        "evaluate": {"mesozoica_ai.common", "mesozoica_ai.index"},
     }
     for owner, allowed_for in allowed.items():
         for path in (PACKAGE / owner).rglob("*.py"):
@@ -71,19 +68,14 @@ def test_feature_packages_only_depend_on_allowed_peers():
 
 def test_domain_packages_export_expected_helpers():
     common = importlib.import_module("mesozoica_ai.common")
-    assert {"store_documents", "acquire_knowledge"} <= set(common.__all__)
-    sources = importlib.import_module("mesozoica_ai.sources")
-    assert set(sources.__all__) == {"retrieve_openalex"}
+    assert {"AiConfig", "Document", "SqlModelKnowledgeRepository"} <= set(common.__all__)
     index = importlib.import_module("mesozoica_ai.index")
-    assert "index_knowledge" in index.__all__
-    assert "embed_knowledge" in index.__all__
-    assert "ingest_knowledge" in index.__all__
+    assert {"embed_query", "retrieve_chunks"} <= set(index.__all__)
     generate = importlib.import_module("mesozoica_ai.generate")
-    assert {"generate_quiz", "answer_from_index", "answer_question", "prompt_rag", "GroundedAnswer"} <= set(
-        generate.__all__
-    )
-    evaluate = importlib.import_module("mesozoica_ai.evaluate")
-    assert {"evaluate_knowledge", "evaluate_against_index", "prepare_retrieval_cases"} <= set(
-        evaluate.__all__
-    )
-    assert "FoundryRagEvaluator" not in evaluate.__all__
+    assert set(generate.__all__) == {
+        "answer_from_index",
+        "answer_question",
+        "prompt_rag",
+        "retrieved_chunk_record",
+        "GroundedAnswer",
+    }

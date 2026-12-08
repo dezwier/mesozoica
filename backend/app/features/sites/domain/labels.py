@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.models.site import Site
+from app.features.sites.models.site import Site
 from app.shared.geography.constants import FIELD_SITE_ID_START
 
 

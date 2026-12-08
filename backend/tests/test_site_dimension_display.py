@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from app.models.site import Site
-from app.services.site_service.dimension_display import (
+from app.features.sites.models.site import Site
+from app.features.sites.application.dimension_display import (
     SiteDimensionKey,
     apply_dimension_accuracy_noise,
     build_site_dimension_bands,
     resolve_site_dimension_band,
 )
-from app.services.site_service.summary import SiteRow, site_row_to_summary
+from app.features.sites.application.summary import SiteRow, site_row_to_summary
 
 
 def test_dimension_accuracy_noise_is_stable_and_varies_by_axis():

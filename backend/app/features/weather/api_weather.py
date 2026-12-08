@@ -10,7 +10,7 @@ from app.core.security import get_current_user
 from app.features.weather.infrastructure.persist import weather_series
 from app.features.weather.infrastructure.service import cell_for, get_weather
 from app.models.user import User
-from app.schemas.weather import (
+from app.features.weather.schemas.weather import (
     WeatherCellInfo,
     WeatherForecastResponse,
     WeatherHourPoint,

@@ -1,6 +1,7 @@
 import 'fossil.dart' show FossilSummary;
+import 'catalog_page.dart';
 
-class FossilListResponse {
+class FossilListResponse implements CatalogPage<FossilSummary> {
   const FossilListResponse({
     required this.items,
     required this.total,
@@ -9,12 +10,15 @@ class FossilListResponse {
     required this.hasNext,
   });
 
+  @override
   final List<FossilSummary> items;
+  @override
   final int total;
   final int limit;
   final int offset;
   final bool hasNext;
 
+  @override
   bool get hasMore => hasNext;
 
   factory FossilListResponse.fromJson(Map<String, dynamic> json) {

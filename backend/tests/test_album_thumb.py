@@ -7,7 +7,7 @@ from pathlib import Path
 
 from PIL import Image as PILImage
 
-from app.services.curated_image_service.album_thumb import (
+from app.features.media.application.curated_images.album_thumb import (
     ALBUM_MAX_HEIGHT,
     ALBUM_MAX_WIDTH,
     album_relative_path_for,
@@ -15,7 +15,7 @@ from app.services.curated_image_service.album_thumb import (
     generate_album_thumb_bytes,
     write_album_thumb,
 )
-from app.services.curated_image_service.versions import ORIGINAL_VERSION
+from app.features.media.application.curated_images.versions import ORIGINAL_VERSION
 
 
 def _rgb_png_bytes(width: int, height: int) -> bytes:
@@ -57,7 +57,7 @@ def test_write_album_thumb(tmp_path: Path):
 
 
 def test_ensure_local_album_thumb_writes_beside_full(tmp_path: Path):
-    from app.services.curated_image_service.album_thumb import ensure_local_album_thumb
+    from app.features.media.application.curated_images.album_thumb import ensure_local_album_thumb
 
     version = tmp_path / "Original"
     version.mkdir()

@@ -1,27 +1,20 @@
-import 'dart:convert';
-
-import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 import 'package:mesozoica/config/api_endpoints.dart';
-import 'package:mesozoica/core/networking/api_transport.dart';
 import 'package:mesozoica/config/app_config.dart';
 import 'package:mesozoica/models/tool.dart';
 import 'package:mesozoica/models/tool_session.dart';
-import 'package:mesozoica/core/networking/api_client.dart';
 
-class ToolService {
-  ToolService({http.Client? client, ApiTransport? transport})
-    : _client = client ?? http.Client(),
-      _transport = transport ?? ApiClient.instance;
+import 'catalog_repository.dart';
 
-  final http.Client _client;
-  final ApiTransport _transport;
+class ToolService extends CatalogRepository {
+  ToolService({super.client, super.transport});
 
-  Future<Map<String, String>> _headers({bool jsonBody = false}) async {
-    return jsonBody ? const {'Content-Type': 'application/json'} : const {};
-  }
+  @override
+  String get logName => 'ToolService';
+
+  @override
+  Exception error(String message) => ToolServiceException(message);
 
   Future<ToolListResponse> fetchTools({
     int limit = 200,
@@ -45,48 +38,24 @@ class ToolService {
       hasCustomImage: hasCustomImage,
       showAll: showAll,
     );
-    if (kDebugMode) {
-      debugPrint('ToolService GET $uri');
-    }
-    final response = await _transport
-        .sendGet(uri, client: _client, headers: await _headers())
-        .timeout(const Duration(seconds: 15));
-
-    if (response.statusCode != 200) {
-      throw ToolServiceException(
-        'Failed to load tools (${response.statusCode})',
-      );
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const ToolServiceException('Invalid tools response');
-    }
-    return ToolListResponse.fromJson(decoded);
+    return ToolListResponse.fromJson(
+      await getJson(
+        uri,
+        failure: 'Failed to load tools',
+        invalid: 'Invalid tools response',
+      ),
+    );
   }
 
   Future<List<ToolCategoryOption>> fetchCategories({
     bool showAll = false,
     String mode = 'inventory',
   }) async {
-    final uri = ApiEndpoints.toolCategoriesUri(showAll: showAll, mode: mode);
-    if (kDebugMode) {
-      debugPrint('ToolService GET $uri');
-    }
-    final response = await _transport
-        .sendGet(uri, client: _client, headers: await _headers())
-        .timeout(const Duration(seconds: 15));
-
-    if (response.statusCode != 200) {
-      throw ToolServiceException(
-        'Failed to load tool categories (${response.statusCode})',
-      );
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const ToolServiceException('Invalid tool categories response');
-    }
+    final decoded = await getJson(
+      ApiEndpoints.toolCategoriesUri(showAll: showAll, mode: mode),
+      failure: 'Failed to load tool categories',
+      invalid: 'Invalid tool categories response',
+    );
     final rawItems = decoded['items'];
     if (rawItems is! List) return const [];
     return rawItems
@@ -97,152 +66,64 @@ class ToolService {
   }
 
   Future<ToolSummary> fetchToolById(int id) async {
-    final uri = ApiEndpoints.toolUri(id);
-    if (kDebugMode) {
-      debugPrint('ToolService GET $uri');
-    }
-    final response = await _transport
-        .sendGet(uri, client: _client, headers: await _headers())
-        .timeout(const Duration(seconds: 15));
-
-    if (response.statusCode == 404) {
-      throw ToolServiceException('Tool not found');
-    }
-    if (response.statusCode != 200) {
-      throw ToolServiceException(
-        'Failed to load tool (${response.statusCode})',
-      );
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const ToolServiceException('Invalid tool response');
-    }
-    return ToolSummary.fromJson(decoded);
+    return ToolSummary.fromJson(
+      await getJson(
+        ApiEndpoints.toolUri(id),
+        notFound: 'Tool not found',
+        failure: 'Failed to load tool',
+        invalid: 'Invalid tool response',
+      ),
+    );
   }
 
   Future<List<String>> listToolImageVersions() async {
-    final uri = ApiEndpoints.toolImageVersionsUri();
-    if (kDebugMode) {
-      debugPrint('ToolService GET $uri');
-    }
-    final response = await _transport
-        .sendGet(uri, client: _client, headers: await _headers())
-        .timeout(const Duration(seconds: 15));
-
-    if (response.statusCode != 200) {
-      throw ToolServiceException(
-        'Failed to load tool image versions (${response.statusCode})',
-      );
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const ToolServiceException('Invalid tool image versions response');
-    }
-    final items = decoded['items'];
-    if (items is! List) {
-      throw const ToolServiceException('Invalid tool image versions items');
-    }
-    final names = <String>[];
-    for (final item in items) {
-      if (item is Map<String, dynamic>) {
-        final name = item['name'];
-        if (name is String && name.trim().isNotEmpty) {
-          names.add(name.trim());
-        }
-      }
-    }
-    return names;
+    final decoded = await getJson(
+      ApiEndpoints.toolImageVersionsUri(),
+      failure: 'Failed to load tool image versions',
+      invalid: 'Invalid tool image versions response',
+    );
+    return imageVersionNames(decoded, 'Invalid tool image versions items');
   }
 
   Future<ToolSummary> collectTool(int id, {required String version}) async {
-    final uri = ApiEndpoints.toolCollectUri(id);
-    if (kDebugMode) {
-      debugPrint('ToolService POST $uri version=$version');
-    }
-    final response = await _transport
-        .sendPost(
-          uri,
-          client: _client,
-          headers: await _headers(jsonBody: true),
-          body: jsonEncode({'version': version}),
-        )
-        .timeout(const Duration(seconds: 15));
-
-    if (response.statusCode != 200) {
-      throw ToolServiceException(
-        'Failed to collect tool (${response.statusCode})',
-      );
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const ToolServiceException('Invalid collect response');
-    }
-    return ToolSummary.fromJson(decoded);
+    return ToolSummary.fromJson(
+      await postJson(
+        ApiEndpoints.toolCollectUri(id),
+        logDetail: 'version=$version',
+        body: {'version': version},
+        failure: 'Failed to collect tool',
+        invalid: 'Invalid collect response',
+      ),
+    );
   }
 
-  Future<void> discardTool(int toolId) async {
-    final uri = ApiEndpoints.toolDiscardUri(toolId);
-    if (kDebugMode) {
-      debugPrint('ToolService POST $uri');
-    }
-    final response = await _transport
-        .sendPost(uri, client: _client, headers: await _headers())
-        .timeout(const Duration(seconds: 15));
-
-    if (response.statusCode != 204) {
-      throw ToolServiceException(
-        'Failed to discard tool (${response.statusCode})',
-      );
-    }
-  }
+  Future<void> discardTool(int toolId) => postNoContent(
+    ApiEndpoints.toolDiscardUri(toolId),
+    failure: 'Failed to discard tool',
+  );
 
   Future<ToolSessionListResponse> fetchToolSessions(int toolId) async {
-    final uri = ApiEndpoints.toolSessionsUri(toolId);
-    if (kDebugMode) debugPrint('ToolService GET $uri');
-    final response = await _transport
-        .sendGet(uri, client: _client, headers: await _headers())
-        .timeout(const Duration(seconds: 15));
-    if (response.statusCode != 200) {
-      throw ToolServiceException(
-        'Failed to load tool sessions (${response.statusCode})',
-      );
-    }
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const ToolServiceException('Invalid tool sessions response');
-    }
-    return ToolSessionListResponse.fromJson(decoded);
+    return ToolSessionListResponse.fromJson(
+      await getJson(
+        ApiEndpoints.toolSessionsUri(toolId),
+        failure: 'Failed to load tool sessions',
+        invalid: 'Invalid tool sessions response',
+      ),
+    );
   }
 
   Future<ToolSummary> updateToolParams(
     int toolId,
     Map<String, dynamic> params,
   ) async {
-    final uri = Uri.parse(
-      '${AppConfig.baseApiUrl}/api/v1/tools/$toolId/params',
+    return ToolSummary.fromJson(
+      await patchJson(
+        Uri.parse('${AppConfig.baseApiUrl}/api/v1/tools/$toolId/params'),
+        body: {'params': params},
+        failure: 'Failed to update tool params',
+        invalid: 'Invalid update params response',
+      ),
     );
-    if (kDebugMode) debugPrint('ToolService PATCH $uri');
-    final response = await _transport
-        .sendPatch(
-          uri,
-          client: _client,
-          headers: await _headers(jsonBody: true),
-          body: jsonEncode({'params': params}),
-        )
-        .timeout(const Duration(seconds: 15));
-    if (response.statusCode != 200) {
-      throw ToolServiceException(
-        'Failed to update tool params (${response.statusCode})',
-      );
-    }
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const ToolServiceException('Invalid update params response');
-    }
-    return ToolSummary.fromJson(decoded);
   }
 
   Future<ToolSession> startToolSession({
@@ -268,51 +149,25 @@ class ToolService {
     if (lat != null) body['lat'] = lat;
     if (lon != null) body['lon'] = lon;
     if (siteId != null) body['site_id'] = siteId;
-    if (kDebugMode) {
-      debugPrint('ToolService POST $uri');
-    }
-    final response = await _transport
-        .sendPost(
-          uri,
-          client: _client,
-          headers: await _headers(jsonBody: true),
-          body: jsonEncode(body),
-        )
-        .timeout(const Duration(seconds: 30));
-
-    if (response.statusCode != 201 && response.statusCode != 202) {
-      throw ToolServiceException(
-        _errorDetail(response.body) ??
-            'Failed to start tool session (${response.statusCode})',
-      );
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const ToolServiceException('Invalid tool session response');
-    }
-    return ToolSession.fromJson(decoded);
+    return ToolSession.fromJson(
+      await postJson(
+        uri,
+        body: body,
+        ok: const {201, 202},
+        detailFromBody: true,
+        timeout: const Duration(seconds: 30),
+        failure: 'Failed to start tool session',
+        invalid: 'Invalid tool session response',
+      ),
+    );
   }
 
   Future<List<ToolSession>> fetchActiveSessions({String? actionKey}) async {
-    final uri = ApiEndpoints.activeToolSessionsUri(actionKey: actionKey);
-    if (kDebugMode) {
-      debugPrint('ToolService GET $uri');
-    }
-    final response = await _transport
-        .sendGet(uri, client: _client, headers: await _headers())
-        .timeout(const Duration(seconds: 15));
-
-    if (response.statusCode != 200) {
-      throw ToolServiceException(
-        'Failed to load active sessions (${response.statusCode})',
-      );
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const ToolServiceException('Invalid active sessions response');
-    }
+    final decoded = await getJson(
+      ApiEndpoints.activeToolSessionsUri(actionKey: actionKey),
+      failure: 'Failed to load active sessions',
+      invalid: 'Invalid active sessions response',
+    );
     return ToolSessionListResponse.fromJson(decoded).items;
   }
 
@@ -325,69 +180,28 @@ class ToolService {
   }
 
   Future<ToolSession> fetchSession(int sessionId) async {
-    final uri = ApiEndpoints.toolSessionUri(sessionId);
-    if (kDebugMode) {
-      debugPrint('ToolService GET $uri');
-    }
-    final response = await _transport
-        .sendGet(uri, client: _client, headers: await _headers())
-        .timeout(const Duration(seconds: 15));
-
-    if (response.statusCode != 200) {
-      throw ToolServiceException(
-        _errorDetail(response.body) ??
-            'Failed to load session (${response.statusCode})',
-      );
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const ToolServiceException('Invalid tool session response');
-    }
-    return ToolSession.fromJson(decoded);
+    return ToolSession.fromJson(
+      await getJson(
+        ApiEndpoints.toolSessionUri(sessionId),
+        detailFromBody: true,
+        failure: 'Failed to load session',
+        invalid: 'Invalid tool session response',
+      ),
+    );
   }
 
   Future<ToolSession> cancelSession(int sessionId) async {
-    final uri = ApiEndpoints.toolSessionCancelUri(sessionId);
-    if (kDebugMode) {
-      debugPrint('ToolService POST $uri');
-    }
-    final response = await _transport
-        .sendPost(uri, client: _client, headers: await _headers(jsonBody: true))
-        .timeout(const Duration(seconds: 15));
-
-    if (response.statusCode != 200) {
-      throw ToolServiceException(
-        _errorDetail(response.body) ??
-            'Failed to cancel session (${response.statusCode})',
-      );
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const ToolServiceException('Invalid session cancel response');
-    }
-    return ToolSession.fromJson(decoded);
-  }
-
-  static String? _errorDetail(String body) {
-    final decoded = AppConfig.decodeJson(body);
-    if (decoded == null) return null;
-    final detail = decoded['detail'];
-    if (detail is String && detail.isNotEmpty) return detail;
-    return null;
-  }
-
-  void dispose() {
-    _client.close();
+    return ToolSession.fromJson(
+      await postJson(
+        ApiEndpoints.toolSessionCancelUri(sessionId),
+        detailFromBody: true,
+        failure: 'Failed to cancel session',
+        invalid: 'Invalid session cancel response',
+      ),
+    );
   }
 }
 
-class ToolServiceException implements Exception {
-  const ToolServiceException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
+class ToolServiceException extends CatalogServiceException {
+  const ToolServiceException(super.message);
 }

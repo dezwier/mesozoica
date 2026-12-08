@@ -11,7 +11,6 @@ from mesozoica_ai.index import (
     retrieve_chunks,
     sync_documents,
 )
-from mesozoica_ai.sources import retrieve_openalex
 
 __all__ = [
     "AiConfig",
@@ -22,6 +21,5 @@ __all__ = [
     "index_chunks",
     "prompt_rag",
     "retrieve_chunks",
-    "retrieve_openalex",
     "sync_documents",
 ]

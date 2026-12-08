@@ -13,7 +13,7 @@ from app.features.field.application.field_survey_queue import (
     enqueue_field_survey,
     mark_site_surveyed,
 )
-from app.models.site import Site
+from app.features.sites.models.site import Site
 from app.shared.data_sources import DATA_SOURCE_FIELD
 from tests.helpers.field_jobs import survey_jobs
 

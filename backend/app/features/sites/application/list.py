@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 from datetime import datetime
 from typing import Literal
 
@@ -19,9 +18,15 @@ from app.features.sites.application.status_join import (
     latest_user_sites_for_ids,
 )
 from app.features.sites.application.summary import SiteRow
-from app.models.site import HOW_DISCOVERED_VALUES, Site
-from app.models.site_type import SiteType
-from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite, role_to_status
+from app.features.sites.models.site import HOW_DISCOVERED_VALUES, Site
+from app.features.sites.models.site_type import SiteType
+from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite, role_to_status
+from app.shared.catalog_paging import (
+    normalize_ma_range,
+    normalize_text,
+    require_seed,
+    seeded_random_page,
+)
 from app.shared.data_sources import DATA_SOURCE_FIELD, normalize_data_source
 from app.shared.geography.geo_utils import haversine_km
 
@@ -32,9 +37,6 @@ SortOption = Literal[
     "discovered_at",
     "discovered_at_desc",
 ]
-_MAX_SEED_LEN = 64
-MESOZOIC_YOUNGER_MA = 66.0
-MESOZOIC_OLDER_MA = 252.0
 # Probe one past Flutter MapConfig.showAllMaxSites so dense viewports fail
 # fast without counting the entire bbox.
 _SHOW_ALL_COUNT_PROBE = 1001
@@ -82,11 +84,8 @@ def list_sites(
     capped_limit = max(1, min(limit, 500))
     capped_offset = max(0, offset)
     normalized_data_source = normalize_data_source(data_source)
-    normalized_q, younger, older, time_filter_active = _normalize_filters(
-        q=q,
-        ma_younger=ma_younger,
-        ma_older=ma_older,
-    )
+    normalized_q = normalize_text(q)
+    younger, older, time_filter_active = normalize_ma_range(ma_younger, ma_older)
     effective_time_filter = time_filter_active and normalized_q is None
     how_values = _normalize_how_discovered(how_discovered)
     discovery_viewer_id = _require_discovery_viewer(
@@ -157,18 +156,16 @@ def list_sites(
         return _site_rows_from_pairs(session, pairs), total
 
     if sort == "random":
-        normalized_seed = (seed or "").strip()
-        if not normalized_seed:
-            raise ValidationError("seed is required when sort=random")
-        normalized_seed = normalized_seed[:_MAX_SEED_LEN]
-        rows = _list_sites_random(
+        pairs = seeded_random_page(
             session,
-            filtered=filtered,
-            seed=normalized_seed,
+            filtered,
+            id_column=Site.site_id,
+            row_id=lambda row: row[0].site_id,
+            seed=require_seed(seed),
             offset=capped_offset,
             limit=capped_limit,
         )
-        return rows, total
+        return _site_rows_from_pairs(session, pairs), total
 
     if sort == "distance":
         assert origin_lat is not None and origin_lon is not None
@@ -237,31 +234,6 @@ def get_site_by_id(
             session, [site_row], viewer_user_id=viewer_user_id
         )[0]
     return site_row
-
-
-def _normalize_filters(
-    *,
-    q: str | None,
-    ma_younger: float | None,
-    ma_older: float | None,
-) -> tuple[str | None, float | None, float | None, bool]:
-    normalized_q = (q or "").strip() or None
-
-    if ma_younger is None and ma_older is None:
-        return normalized_q, None, None, False
-
-    if ma_younger is None or ma_older is None:
-        raise ValidationError("ma_younger and ma_older must both be provided")
-
-    younger = max(MESOZOIC_YOUNGER_MA, min(float(ma_younger), MESOZOIC_OLDER_MA))
-    older = max(MESOZOIC_YOUNGER_MA, min(float(ma_older), MESOZOIC_OLDER_MA))
-    if younger > older:
-        raise ValidationError("ma_younger must be less than or equal to ma_older")
-
-    time_filter_active = not (
-        younger <= MESOZOIC_YOUNGER_MA and older >= MESOZOIC_OLDER_MA
-    )
-    return normalized_q, younger, older, time_filter_active
 
 
 def _normalize_how_discovered(values: list[str] | None) -> list[str] | None:
@@ -516,31 +488,6 @@ def _filtered_select(
             col(Site.longitude) <= box_max_lon,
         )
     return stmt
-
-
-def _list_sites_random(
-    session: Session,
-    *,
-    filtered,
-    seed: str,
-    offset: int,
-    limit: int,
-) -> list[SiteRow]:
-    dialect_name = session.get_bind().dialect.name
-    if dialect_name == "postgresql":
-        order = func.md5(func.concat(Site.site_id, seed))
-        pairs = session.exec(
-            filtered.order_by(order).offset(offset).limit(limit)
-        ).all()
-        return _site_rows_from_pairs(session, pairs)
-
-    all_pairs = session.exec(filtered).all()
-    all_pairs.sort(
-        key=lambda row: hashlib.md5(
-            f"{row[0].site_id}{seed}".encode()
-        ).hexdigest()
-    )
-    return _site_rows_from_pairs(session, all_pairs[offset : offset + limit])
 
 
 def _list_sites_by_distance(

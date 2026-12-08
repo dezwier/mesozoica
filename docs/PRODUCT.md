@@ -18,15 +18,15 @@ Every major element in the game exists as a collectible, flippable "Card" or Ite
  * **Dinosaurs (Card 4):** The ultimate reward. Fully assembled, historically accurate species populated entirely via automated live data snapshots.
 ## 3. Data Pipeline & Wikipedia Engine
 To maintain absolute scientific realism, the database relies on an automated scraping engine rather than manual data entry.
- * **The Wikipedia API Script:** A Python cron job (`app/crons/jobs/dinosaur_wiki_sync.py`) that weekly queries `Category:Dinosaur_genera` on English Wikipedia.
+ * **The Wikipedia API Script:** A Python cron job (`app/features/ingestion/jobs/dinosaur_wiki_sync.py`) that weekly queries `Category:Dinosaur_genera` on English Wikipedia.
  * **Data Extraction:** Parses full Parsoid HTML articles, infobox quick-facts (temporal range, taxonomy, diet), and lead paragraphs. Short descriptions are **not** set here — they are produced by the LLM enrichment cron.
  * **Cladogram Parsing:** Extracts phylogenetic data from the infobox biota table (Kingdom → Genus, plus Species when present) into JSON for the Tree of Life.
  * **Lead Image:** Wikipedia sync fetches the page lead image via MediaWiki `pageimages` and stores it in `main_image_url` on insert; existing non-null URLs are preserved on update. Card fronts use **curated** images only (see below); Wikipedia URLs are not shown on the card front.
  * **Curated Card Images:** Source files live in repo `images/dinosaurs/` (filename stem = `dinosaur.name`, e.g. `Tyrannosaurus.webp`). `make sync-dinosaur-images` uploads files to a Railway volume via `railway volume files upload` and sets `main_image_url` to `{PUBLIC_BASE_URL}/media/dinosaurs/{filename}`. The FastAPI backend serves files from the mounted volume at `/media/dinosaurs/`.
  * **Snapshot Schema:** The sync can be rerun safely — it skips up-to-date records, refreshes stale ones by Wikipedia revision date, preserves `insert_date` and `main_image_url` on updates, and resets `llm_enriched=false` when article content is refreshed.
  * **Manual run:** `make run-dinosaur-wiki-sync` or `python -m app.crons.runner --job dinosaur_wiki_sync`
- * **Curated image sync:** `make sync-dinosaur-images` or `python -m scripts.sync_dinosaur_images` (supports `--dry-run`)
- * **The LLM Enrichment Engine:** A second Python cron (`app/crons/jobs/dinosaur_llm_enrich.py`) runs after the Wikipedia sync. For each dinosaur with `llm_enriched=false`, it sends the full record (including article text) to OpenAI and fills `length`, `mass`, `location`, `diet_type`, and a catchy one-sentence `short_description`. Sets `llm_enriched=true` on success. Re-runs automatically when Wikipedia sync refreshes a stale article.
+ * **Curated image sync:** `make sync-dinosaur-images` or `python -m scripts.sync_images dinosaur` (supports `--dry-run`)
+ * **The LLM Enrichment Engine:** A second Python cron (`app/features/ingestion/jobs/dinosaur_llm_enrich.py`) runs after the Wikipedia sync. For each dinosaur with `llm_enriched=false`, it sends the full record (including article text) to OpenAI and fills `length`, `mass`, `location`, `diet_type`, and a catchy one-sentence `short_description`. Sets `llm_enriched=true` on success. Re-runs automatically when Wikipedia sync refreshes a stale article.
  * **LLM manual run:** `make run-dinosaur-llm-enrich` or `python -m app.crons.runner --job dinosaur_llm_enrich`
 ## 4. App Architecture & Screens
 ### Primary navigation (v0)
@@ -80,7 +80,7 @@ These remain part of the long-term vision but are deferred until core catalog + 
 mesozoica/
 ├── backend/          # FastAPI + PostgreSQL (deployed on Railway)
 │   ├── app/          # core/, api/v1/, models/, schemas/, services/, crons/
-│   ├── scripts/      # sync_dinosaur_images.py (curated card image upload)
+│   ├── scripts/      # sync_images.py (curated card image upload)
 │   ├── alembic/      # DB migrations
 │   ├── tests/
 │   ├── Dockerfile

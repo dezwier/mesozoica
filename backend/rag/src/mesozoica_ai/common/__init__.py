@@ -1,31 +1,6 @@
-"""Shared config, models, tokens, errors, and checkpoint primitives."""
+"""Shared config, models, tokens, and errors."""
 
-from mesozoica_ai.common.batch import (
-    DEFAULT_NAMESPACE,
-    DEFAULT_SUBJECT_KIND,
-    BatchSummary,
-    JobSummary,
-    snapshot_scope,
-    subject_metadata,
-    subject_query,
-)
-from mesozoica_ai.common.checkpoints import (
-    acquisition_needed,
-    begin_acquisition,
-    begin_embedding,
-    begin_indexing,
-    complete_acquisition,
-    complete_embedding,
-    complete_indexing,
-    embedding_inventory_hash,
-    embedding_needed,
-    fail_acquisition,
-    fail_embedding,
-    fail_indexing,
-    indexing_needed,
-    reset_embedding,
-    reset_indexing,
-)
+from mesozoica_ai.common.batch import DEFAULT_NAMESPACE, DEFAULT_SUBJECT_KIND
 from mesozoica_ai.common.config import AiConfig
 from mesozoica_ai.common.errors import (
     BatchWriteError,
@@ -34,22 +9,9 @@ from mesozoica_ai.common.errors import (
     EmbeddingProviderError,
     IndexCompatibilityError,
     InsufficientEvidenceError,
-    RateLimitedError,
-    SourceFetchError,
     StructuredOutputError,
 )
-from mesozoica_ai.common.inventory import (
-    KnowledgeOverview,
-    StoreCounts,
-    log_knowledge_counts,
-    sql_embedded_overview,
-    sql_knowledge_overview,
-    sql_store_counts,
-)
-from mesozoica_ai.common.knowledge_repo import (
-    KnowledgeRepository,
-    SqlModelKnowledgeRepository,
-)
+from mesozoica_ai.common.knowledge_repo import SqlModelKnowledgeRepository
 from mesozoica_ai.common.metadata import SourceMetadata
 from mesozoica_ai.common.models import (
     Chunk,
@@ -68,14 +30,10 @@ from mesozoica_ai.common.models import (
     SourceDocument,
     SyncResult,
 )
-from mesozoica_ai.common.persist import acquire_knowledge, needs_acquisition, store_documents
-from mesozoica_ai.common.resume import UnitOfWork, run_resumable_item
-from mesozoica_ai.common.store import SessionUnitOfWork
 from mesozoica_ai.common.tokens import Encoding, TokenCounter, TokenizerError, load_encoding
 
 __all__ = [
     "AiConfig",
-    "BatchSummary",
     "BatchWriteError",
     "Chunk",
     "CitationError",
@@ -92,52 +50,18 @@ __all__ = [
     "IndexCompatibilityError",
     "IndexResult",
     "InsufficientEvidenceError",
-    "JobSummary",
-    "KnowledgeOverview",
-    "KnowledgeRepository",
-    "SqlModelKnowledgeRepository",
-    "StoreCounts",
-    "log_knowledge_counts",
-    "sql_embedded_overview",
-    "sql_knowledge_overview",
-    "sql_store_counts",
     "KnowledgeChunk",
     "KnowledgeDocument",
     "PrepareEmbeddingsResult",
     "RetrievalMode",
     "RetrievalResult",
     "RetrievedChunk",
-    "SessionUnitOfWork",
     "SourceDocument",
-    "RateLimitedError",
-    "SourceFetchError",
     "SourceMetadata",
+    "SqlModelKnowledgeRepository",
     "StructuredOutputError",
     "SyncResult",
     "TokenCounter",
     "TokenizerError",
-    "UnitOfWork",
-    "acquire_knowledge",
-    "acquisition_needed",
-    "begin_acquisition",
-    "begin_embedding",
-    "begin_indexing",
-    "complete_acquisition",
-    "complete_embedding",
-    "complete_indexing",
-    "embedding_inventory_hash",
-    "embedding_needed",
-    "fail_acquisition",
-    "fail_embedding",
-    "fail_indexing",
-    "indexing_needed",
     "load_encoding",
-    "needs_acquisition",
-    "reset_embedding",
-    "reset_indexing",
-    "run_resumable_item",
-    "snapshot_scope",
-    "store_documents",
-    "subject_metadata",
-    "subject_query",
 ]

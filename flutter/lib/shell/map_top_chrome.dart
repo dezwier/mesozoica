@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../features/assistant/assistant.dart';
 import '../widgets/common/catalog_mode_toggle.dart';
-import '../widgets/common/notification_icon_button.dart';
+import '../widgets/common/notification_bell.dart';
 import '../models/user_notification.dart';
 import 'map_chrome_insets.dart';
 import 'map_user_hud.dart';
@@ -113,7 +113,7 @@ class MapTopChrome extends StatelessWidget {
                                   const CatalogModeToggle(),
                                   if (showNotifications) ...[
                                     const SizedBox(width: 8),
-                                    NotificationIconButton(
+                                    NotificationBell(
                                       onTapNotification: onTapNotification,
                                     ),
                                   ],

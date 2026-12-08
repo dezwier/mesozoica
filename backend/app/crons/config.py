@@ -1,6 +1,6 @@
 """Where the scheduled jobs are defined: crons.yaml, then the admin's settings per job.
 
-The cron runner (app/features/ingestion/runner.py) and the shared admin's Ops page
+The cron runner (app/crons/runner.py) and the shared admin's Ops page
 (app/features/admin/api.py) both load them from here.
 """
 

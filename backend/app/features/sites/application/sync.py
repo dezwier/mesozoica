@@ -17,7 +17,7 @@ from app.features.sites.application.build import (
     site_members,
 )
 from app.models.fossil import Fossil
-from app.models.site import Site
+from app.features.sites.models.site import Site
 from app.shared.data_sources import DATA_SOURCE_ARCHIVE
 
 logger = logging.getLogger("site_sync")

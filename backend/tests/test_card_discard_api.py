@@ -4,48 +4,25 @@ from decimal import Decimal
 
 from sqlmodel import Session, col, select
 
-from app.core.security import create_access_token
-from app.models.data_source import DATA_SOURCE_FIELD
-from app.models.dinosaur import Dinosaur
-from app.models.fossil import Fossil
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.models.tool import Tool
-from app.models.tool_session import (
+from app.shared.data_sources import DATA_SOURCE_FIELD
+from app.features.specimens.models.dinosaur import Dinosaur
+from app.features.specimens.models.fossil import Fossil
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
+from app.features.tools.models.tool import Tool
+from app.features.tools.models.tool_session import (
     ACTION_KEY_ORBIT_SURVEY,
     SESSION_STATUS_ACTIVE,
     SESSION_STATUS_CANCELLED,
     ToolSession,
 )
-from app.models.tool_type import ToolType
-from app.models.user import User
-from app.models.user_dinosaur import USER_DINOSAUR_ROLE_MODELLED, UserDinosaur
-from app.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
-from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
-from app.models.user_tool import USER_TOOL_ACTION_OWNED, UserTool
+from app.features.tools.models.tool_type import ToolType
+from app.features.specimens.models.user_dinosaur import USER_DINOSAUR_ROLE_MODELLED, UserDinosaur
+from app.features.specimens.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
+from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+from app.features.tools.models.user_tool import USER_TOOL_ACTION_OWNED, UserTool
 from tests.helpers.dinosaur_fixtures import seed_dinosaur_type
-
-
-def _auth_headers(user: User) -> dict[str, str]:
-    return {"Authorization": f"Bearer {create_access_token({'sub': str(user.id)})}"}
-
-
-def _user(
-    session: Session,
-    *,
-    username: str,
-    is_admin: bool = False,
-) -> User:
-    user = User(
-        username=username,
-        email=f"{username}@example.com",
-        password="x",
-        is_admin=is_admin,
-    )
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    return user
+from tests.factories import auth_headers, make_user
 
 
 def _seed_site_type(session: Session) -> SiteType:
@@ -66,8 +43,8 @@ def test_discard_dinosaur_removes_from_inventory_and_keeps_other_user(
     dino_type = seed_dinosaur_type(
         session, name="Discardosaurus", wikipedia_page_id=900001
     )
-    owner = _user(session, username="dino_owner")
-    other = _user(session, username="dino_other")
+    owner = make_user(session, username="dino_owner")
+    other = make_user(session, username="dino_other")
     occurrence = Dinosaur(dinosaur_type_id=int(dino_type.id), version="Original")
     session.add(occurrence)
     session.flush()
@@ -93,14 +70,14 @@ def test_discard_dinosaur_removes_from_inventory_and_keeps_other_user(
 
     discarded = client.post(
         f"/api/v1/dinosaurs/{occurrence_id}/discard",
-        headers=_auth_headers(owner),
+        headers=auth_headers(owner),
     )
     assert discarded.status_code == 204
 
     owner_inventory = client.get(
         "/api/v1/dinosaurs",
         params={"mode": "inventory", "sort": "name"},
-        headers=_auth_headers(owner),
+        headers=auth_headers(owner),
     )
     assert owner_inventory.status_code == 200
     assert owner_inventory.json()["total"] == 0
@@ -108,7 +85,7 @@ def test_discard_dinosaur_removes_from_inventory_and_keeps_other_user(
     other_inventory = client.get(
         "/api/v1/dinosaurs",
         params={"mode": "inventory", "sort": "name"},
-        headers=_auth_headers(other),
+        headers=auth_headers(other),
     )
     assert other_inventory.status_code == 200
     assert other_inventory.json()["total"] == 1
@@ -133,8 +110,8 @@ def test_discard_tool_removes_from_inventory_and_cancels_live_session(
     )
     session.add(tool_type)
     session.flush()
-    owner = _user(session, username="tool_owner")
-    other = _user(session, username="tool_other")
+    owner = make_user(session, username="tool_owner")
+    other = make_user(session, username="tool_other")
     instance = Tool(tool_type_id=int(tool_type.id), level=1, version="Original")
     session.add(instance)
     session.flush()
@@ -170,14 +147,14 @@ def test_discard_tool_removes_from_inventory_and_cancels_live_session(
 
     discarded = client.post(
         f"/api/v1/tools/{instance_id}/discard",
-        headers=_auth_headers(owner),
+        headers=auth_headers(owner),
     )
     assert discarded.status_code == 204
 
     owner_inventory = client.get(
         "/api/v1/tools",
         params={"mode": "inventory", "sort": "name"},
-        headers=_auth_headers(owner),
+        headers=auth_headers(owner),
     )
     assert owner_inventory.status_code == 200
     assert owner_inventory.json()["total"] == 0
@@ -185,7 +162,7 @@ def test_discard_tool_removes_from_inventory_and_cancels_live_session(
     other_inventory = client.get(
         "/api/v1/tools",
         params={"mode": "inventory", "sort": "name"},
-        headers=_auth_headers(other),
+        headers=auth_headers(other),
     )
     assert other_inventory.status_code == 200
     assert other_inventory.json()["total"] == 1
@@ -217,8 +194,8 @@ def test_discard_site_removes_caller_links_only(client, session):
             data_source=DATA_SOURCE_FIELD,
         )
     )
-    owner = _user(session, username="site_owner")
-    other = _user(session, username="site_other")
+    owner = make_user(session, username="site_owner")
+    other = make_user(session, username="site_other")
     session.add(
         UserSite(
             user_id=int(owner.id),
@@ -240,14 +217,14 @@ def test_discard_site_removes_caller_links_only(client, session):
 
     discarded = client.post(
         "/api/v1/sites/91001/discard",
-        headers=_auth_headers(owner),
+        headers=auth_headers(owner),
     )
     assert discarded.status_code == 204
 
     owner_list = client.get(
         "/api/v1/sites",
         params={"data_source": "field", "sort": "name"},
-        headers=_auth_headers(owner),
+        headers=auth_headers(owner),
     )
     assert owner_list.status_code == 200
     assert owner_list.json()["total"] == 0
@@ -255,7 +232,7 @@ def test_discard_site_removes_caller_links_only(client, session):
     other_list = client.get(
         "/api/v1/sites",
         params={"data_source": "field", "sort": "name"},
-        headers=_auth_headers(other),
+        headers=auth_headers(other),
     )
     assert other_list.status_code == 200
     assert other_list.json()["total"] == 1
@@ -296,8 +273,8 @@ def test_discard_fossil_removes_caller_links_only(client, session):
             site_id=91002,
         )
     )
-    owner = _user(session, username="fossil_owner")
-    other = _user(session, username="fossil_other")
+    owner = make_user(session, username="fossil_owner")
+    other = make_user(session, username="fossil_other")
     session.add(
         UserFossil(
             user_id=int(owner.id),
@@ -319,14 +296,14 @@ def test_discard_fossil_removes_caller_links_only(client, session):
 
     discarded = client.post(
         "/api/v1/fossils/210010/discard",
-        headers=_auth_headers(owner),
+        headers=auth_headers(owner),
     )
     assert discarded.status_code == 204
 
     owner_list = client.get(
         "/api/v1/fossils",
         params={"data_source": "field", "sort": "name"},
-        headers=_auth_headers(owner),
+        headers=auth_headers(owner),
     )
     assert owner_list.status_code == 200
     assert owner_list.json()["total"] == 0
@@ -334,7 +311,7 @@ def test_discard_fossil_removes_caller_links_only(client, session):
     other_list = client.get(
         "/api/v1/fossils",
         params={"data_source": "field", "sort": "name"},
-        headers=_auth_headers(other),
+        headers=auth_headers(other),
     )
     assert other_list.status_code == 200
     assert other_list.json()["total"] == 1

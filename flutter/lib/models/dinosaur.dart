@@ -1,6 +1,7 @@
 import '../utils/display_text.dart';
 import '../utils/relative_time.dart';
 import 'owned_occurrence_thumb.dart';
+import 'catalog_page.dart';
 
 export 'owned_occurrence_thumb.dart';
 
@@ -300,7 +301,7 @@ class DinosaurSummary {
   }
 }
 
-class DinosaurListResponse {
+class DinosaurListResponse implements CatalogPage<DinosaurSummary> {
   const DinosaurListResponse({
     required this.items,
     required this.total,
@@ -309,12 +310,15 @@ class DinosaurListResponse {
     required this.hasNext,
   });
 
+  @override
   final List<DinosaurSummary> items;
+  @override
   final int total;
   final int limit;
   final int offset;
   final bool hasNext;
 
+  @override
   bool get hasMore => hasNext;
 
   factory DinosaurListResponse.fromJson(Map<String, dynamic> json) {

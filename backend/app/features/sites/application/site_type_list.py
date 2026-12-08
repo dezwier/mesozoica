@@ -7,10 +7,10 @@ from sqlmodel import Session, col, select
 from sqlmodel import func as sqlmodel_func
 
 from app.features.media.public import ORIGINAL_VERSION, resolve_site_type_card_image_url
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.models.user_site import UserSite
-from app.schemas.site import OwnedOccurrenceThumb, SiteTypeSummary
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
+from app.features.sites.models.user_site import UserSite
+from app.features.sites.schemas.site import OwnedOccurrenceThumb, SiteTypeSummary
 
 # Geological order: oldest → youngest.
 _PERIOD_ORDER = case(

@@ -13,9 +13,9 @@ from app.features.sites.application.status_join import (
     latest_user_site_subquery,
 )
 from app.features.sites.application.summary import SiteRow
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.models.user_site import UserSite
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
+from app.features.sites.models.user_site import UserSite
 from app.shared.data_sources import normalize_data_source
 from app.shared.geography.geo_utils import haversine_km
 
@@ -107,7 +107,7 @@ def list_discoverable_sites_in_radius(
 
     Includes globally ``hidden`` sites and sites already ``discovered`` by others.
     """
-    from app.models.user_site import (
+    from app.features.sites.models.user_site import (
         SITE_STATUS_DISCOVERED,
         SITE_STATUS_HIDDEN,
         USER_SITE_ROLE_DISCOVERER,
@@ -215,7 +215,7 @@ def count_sites_in_cell(
     data_source: str,
 ) -> int:
     """Count non-exhausted sites inside the meter-space density cell ``(ix, iy)``."""
-    from app.models.user_site import SITE_STATUS_EXHAUSTED
+    from app.features.sites.models.user_site import SITE_STATUS_EXHAUSTED
 
     items = list_sites_in_cell(
         session,

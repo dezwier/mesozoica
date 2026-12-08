@@ -4,11 +4,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from app.services.tool_image_service.sync import (
-    build_curated_image_url,
-    is_curated_image_url,
-    match_image_files,
-)
+from app.features.media.application.tool_images.sync import CARDS
+
+build_curated_image_url = CARDS.build_url
+is_curated_image_url = CARDS.is_curated_url
+match_image_files = CARDS.match_files
 
 
 def test_build_curated_image_url():

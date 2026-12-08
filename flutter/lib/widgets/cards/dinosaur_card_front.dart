@@ -4,11 +4,10 @@ import 'package:flutter/material.dart';
 
 import '../../models/dinosaur.dart';
 import '../../theme/dino_card_theme.dart';
+import 'card_front_scaffold.dart';
+import 'card_status_badge.dart';
 import 'dinosaur_card_header.dart';
-import 'museum_card_frame.dart';
 import 'dinosaur_card_image.dart';
-import 'dinosaur_status_badge.dart';
-import 'occurrence_id_badge.dart';
 
 class DinosaurCardFront extends StatelessWidget {
   const DinosaurCardFront({
@@ -40,67 +39,36 @@ class DinosaurCardFront extends StatelessWidget {
   Widget build(BuildContext context) {
     final cardTheme = DinoCardTheme.of(context);
     final status = dinosaur.status?.trim() ?? '';
-    final showIdBadge = showBadges && dinosaur.isInventoryOccurrence;
 
-    return AspectRatio(
-      aspectRatio: DinoCardTheme.cardAspectRatio,
-      child: Stack(
-        fit: StackFit.expand,
+    return CardFrontScaffold(
+      image: DinosaurCardImage(imageUrl: dinosaur.mainImageUrl),
+      overlayHeightFactor: overlayHeightFactor,
+      idBadgeLabel: showBadges && dinosaur.isInventoryOccurrence
+          ? dinosaur.occurrenceIdBadgeLabel
+          : null,
+      statusBadge: showBadges && showStatus && status.isNotEmpty
+          ? CardStatusBadge(status: status)
+          : null,
+      titleBottom: math.max(16, titleFontSize * 0.45),
+      title: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          DinosaurCardImage(imageUrl: dinosaur.mainImageUrl),
-          Positioned.fill(
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: FractionallySizedBox(
-                heightFactor: overlayHeightFactor,
-                widthFactor: 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: cardTheme.frontOverlayGradient(),
-                  ),
-                ),
-              ),
-            ),
+          DinosaurCardHeader(
+            dinosaur: dinosaur,
+            titleFontSize: titleFontSize,
+            subtitleFontSize: subtitleFontSize,
+            centered: true,
+            overlayOnImage: true,
           ),
-          if (showIdBadge)
-            Positioned(
-              top: 9,
-              left: 9,
-              child: OccurrenceIdBadge(label: dinosaur.occurrenceIdBadgeLabel),
+          if (showFacts) ...[
+            const SizedBox(height: 10),
+            Text(
+              _description,
+              textAlign: TextAlign.center,
+              style: cardTheme.frontOverlayBodyStyle(fontSize: 13),
             ),
-          if (showBadges && showStatus && status.isNotEmpty)
-            Positioned(
-              top: 9,
-              right: 9,
-              child: DinosaurStatusBadge(status: status),
-            ),
-          Positioned(
-            left: 18,
-            right: 18,
-            bottom: math.max(16, titleFontSize * 0.45),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                DinosaurCardHeader(
-                  dinosaur: dinosaur,
-                  titleFontSize: titleFontSize,
-                  subtitleFontSize: subtitleFontSize,
-                  centered: true,
-                  overlayOnImage: true,
-                ),
-                if (showFacts) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    _description,
-                    textAlign: TextAlign.center,
-                    style: cardTheme.frontOverlayBodyStyle(fontSize: 13),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const Positioned.fill(child: MuseumCardHairline()),
+          ],
         ],
       ),
     );

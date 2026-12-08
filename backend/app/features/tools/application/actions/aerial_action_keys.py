@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 from app.core.exceptions import ValidationError
 from app.core.game_config import AerialActionConfig, ToolActionsConfig, get_game_config
-from app.models.tool_session import (
+from app.features.tools.models.tool_session import (
     ACTION_KEY_AERIAL_RECON,
     ACTION_KEY_AERIAL_SCOUT,
     AERIAL_ACTION_KEYS,

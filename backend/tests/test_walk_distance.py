@@ -8,7 +8,7 @@ from conftest import register_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
-from app.models.user import User
+from app.features.accounts.models.user import User
 
 
 def _register_user(client: TestClient, username: str, email: str) -> dict:

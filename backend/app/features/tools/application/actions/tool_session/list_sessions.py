@@ -17,10 +17,10 @@ from app.features.tools.application.actions.tool_session.serialize import (
     discovered_site_ids_by_session,
     tool_session_response,
 )
-from app.models.tool import Tool
-from app.models.tool_session import LIVE_STATUSES, ToolSession
-from app.models.tool_type import ToolType
-from app.models.user_tool import (
+from app.features.tools.models.tool import Tool
+from app.features.tools.models.tool_session import LIVE_STATUSES, ToolSession
+from app.features.tools.models.tool_type import ToolType
+from app.features.tools.models.user_tool import (
     USER_TOOL_ACTION_DEPLOYED,
     USER_TOOL_ACTION_USED,
     UserTool,

@@ -16,7 +16,7 @@ from app.features.sites.application.rules import (
 )
 from app.models.dinosaur_type import DinosaurType
 from app.models.fossil import Fossil
-from app.models.site import Site
+from app.features.sites.models.site import Site
 from app.shared.data_sources import DATA_SOURCE_ARCHIVE
 
 

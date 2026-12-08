@@ -6,9 +6,9 @@ from pathlib import Path
 
 from sqlmodel import Session
 
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.services.site_type_image_generation_service.generate import _select_candidates
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
+from app.features.media.application.image_kinds import select_site_types as _select_candidates
 
 
 def _site_type(*, period: str, rock_type: str) -> SiteType:
@@ -70,11 +70,11 @@ def test_site_type_candidates_respect_site_type_ids_filter(
         session,
         output_dir=tmp_path,
         existing_stems=set(),
-        site_type_ids=[second.id],
+        only=[second.id],
     )
     assert skipped_existing == 0
     assert len(candidates) == 1
-    assert candidates[0].site_type.id == second.id
+    assert candidates[0].row.id == second.id
 
 
 def test_site_type_candidates_prioritize_by_site_count(session: Session, tmp_path: Path):
@@ -100,10 +100,10 @@ def test_site_type_candidates_prioritize_by_site_count(session: Session, tmp_pat
     )
     assert skipped_existing == 0
     assert len(candidates) == 2
-    assert candidates[0].site_type.id == popular.id
-    assert candidates[0].site_count == 3
-    assert candidates[1].site_type.id == rare.id
-    assert candidates[1].site_count == 1
+    assert candidates[0].row.id == popular.id
+    assert candidates[0].rank == 3
+    assert candidates[1].row.id == rare.id
+    assert candidates[1].rank == 1
 
 
 def test_site_type_candidates_include_all_missing_by_default(

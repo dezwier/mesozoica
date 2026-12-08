@@ -3,13 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../models/site.dart';
-import '../../theme/dino_card_theme.dart';
-import 'museum_card_frame.dart';
-import 'occurrence_id_badge.dart';
+import 'card_front_scaffold.dart';
+import 'card_status_badge.dart';
 import 'site_card_header.dart';
 import 'site_card_image.dart';
 import 'site_period_rock_type_lines.dart';
-import 'site_status_badge.dart';
 
 class SiteCardFront extends StatelessWidget {
   const SiteCardFront({
@@ -41,9 +39,7 @@ class SiteCardFront extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cardTheme = DinoCardTheme.of(context);
     final status = site.status?.trim();
-    final showIdBadge = site.isFieldOccurrence;
     final showStatus = showStatusBadge && status != null && status.isNotEmpty;
     final stars = site.documentationStars;
     final title = usePeriodRockTypeLines
@@ -67,72 +63,43 @@ class SiteCardFront extends StatelessWidget {
             titleMaxLines: titleMaxLines,
           );
 
-    return AspectRatio(
-      aspectRatio: DinoCardTheme.cardAspectRatio,
-      child: Stack(
-        fit: StackFit.expand,
+    return CardFrontScaffold(
+      image: SiteCardImage(imageUrl: site.mainImageUrl),
+      overlayHeightFactor: overlayHeightFactor,
+      idBadgeLabel: site.isFieldOccurrence ? site.occurrenceIdBadgeLabel : null,
+      statusBadge: showStatus
+          ? CardStatusBadge(
+              status: status,
+              options: kSiteStatusOptions,
+              tooltip: 'Change site status',
+              onStatusSelected: onStatusSelected,
+            )
+          : null,
+      titleInset: titleHorizontalInset,
+      titleBottom: math.max(
+        usePeriodRockTypeLines || titleMaxLines > 1 ? 5 : 16,
+        titleFontSize *
+            (usePeriodRockTypeLines
+                ? 0.28
+                : titleMaxLines > 1
+                ? 0.35
+                : 0.45),
+      ),
+      title: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SiteCardImage(imageUrl: site.mainImageUrl),
-          Positioned.fill(
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: FractionallySizedBox(
-                heightFactor: overlayHeightFactor,
-                widthFactor: 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: cardTheme.frontOverlayGradient(),
-                  ),
-                ),
+          if (stars != null) ...[
+            Center(
+              child: SiteRatingStars(
+                stars: stars,
+                starSize: titleFontSize * 0.52,
+                color: const Color(0xFFE6C35C),
               ),
             ),
-          ),
-          if (showIdBadge)
-            Positioned(
-              top: 9,
-              left: 9,
-              child: OccurrenceIdBadge(label: site.occurrenceIdBadgeLabel),
-            ),
-          if (showStatus)
-            Positioned(
-              top: 9,
-              right: 9,
-              child: SiteStatusBadge(
-                status: status,
-                onStatusSelected: onStatusSelected,
-              ),
-            ),
-          Positioned(
-            left: titleHorizontalInset,
-            right: titleHorizontalInset,
-            bottom: math.max(
-              usePeriodRockTypeLines || titleMaxLines > 1 ? 5 : 16,
-              titleFontSize *
-                  (usePeriodRockTypeLines
-                      ? 0.28
-                      : titleMaxLines > 1
-                      ? 0.35
-                      : 0.45),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (stars != null) ...[
-                  Center(
-                    child: SiteRatingStars(
-                      stars: stars,
-                      starSize: titleFontSize * 0.52,
-                      color: const Color(0xFFE6C35C),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                ],
-                title,
-              ],
-            ),
-          ),
-          const Positioned.fill(child: MuseumCardHairline()),
+            const SizedBox(height: 2),
+          ],
+          title,
         ],
       ),
     );

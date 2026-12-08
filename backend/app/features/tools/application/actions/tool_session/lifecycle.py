@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from sqlmodel import Session, col, select
 
 from app.core.exceptions import ValidationError
-from app.models.tool_session import (
+from app.features.tools.models.tool_session import (
     AERIAL_ACTION_KEYS,
     LIVE_STATUSES,
     SESSION_STATUS_ACTIVE,
@@ -130,7 +130,7 @@ def cancel_live_sessions_for_tool(
     if not rows:
         return
 
-    from app.models.tool_session_event import (
+    from app.features.tools.models.tool_session_event import (
         EVENT_STATUS_PENDING,
         EVENT_STATUS_SKIPPED,
         ToolSessionEvent,
@@ -161,8 +161,8 @@ def cancel_live_sessions_for_tool(
 
 
 def _tool_display_name(session: Session, *, instance_id: int) -> str:
-    from app.models.tool import Tool
-    from app.models.tool_type import ToolType
+    from app.features.tools.models.tool import Tool
+    from app.features.tools.models.tool_type import ToolType
 
     instance = session.get(Tool, instance_id)
     if instance is None:

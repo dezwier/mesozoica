@@ -1,6 +1,6 @@
 """Tests for fossil enrichment validation."""
 
-from app.services.fossil_enrichment_service.validate import (
+from app.features.ingestion.application.fossil_enrichment.validate import (
     BODY_SUBCATEGORIES,
     TRACE_SUBCATEGORIES,
     UNKNOWN,

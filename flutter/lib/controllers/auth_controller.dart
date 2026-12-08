@@ -255,16 +255,23 @@ class AuthController extends ChangeNotifier implements AccountBackend {
     return awards;
   }
 
-  Future<Map<String, dynamic>> checkUsername(String username) =>
-      _authService.checkUsername(username);
+  /// Whether [username] is free (the Profile tab's check).
+  Future<bool> usernameAvailable(String username) =>
+      _authService.usernameAvailable(username);
 
-  Future<Map<String, dynamic>> uploadProfileImage(List<int> bytes) =>
-      _authService.uploadProfileImage(bytes);
+  /// Uploads the photo and shows the updated profile.
+  Future<void> uploadProfileImage(List<int> bytes) async =>
+      applyUser(await _authService.uploadProfileImage(bytes));
 
-  Future<Map<String, dynamic>> updateProfile({
-    String? username,
-    String? fullName,
-  }) => _authService.updateProfile(username: username, fullName: fullName);
+  /// Saves the username and name, and shows the updated profile.
+  Future<void> updateProfile({String? username, String? fullName}) async =>
+      applyUser(
+        await _authService.updateProfile(
+          username: username,
+          fullName: fullName,
+        ),
+        announceXp: false,
+      );
 
   void _setLoading(bool value) {
     _isLoading = value;

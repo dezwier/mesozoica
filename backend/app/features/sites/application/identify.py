@@ -31,17 +31,17 @@ from app.features.sites.application.summary import (
     site_row_to_summary,
 )
 from app.features.sites.domain.labels import site_display_title
-from app.models.site import Site
-from app.models.site_type import SiteType
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
 from app.models.user import User
 from app.models.user_notification import UserNotificationType
-from app.models.user_site import (
+from app.features.sites.models.user_site import (
     USER_SITE_ROLE_DISCOVERER,
     USER_SITE_ROLE_IDENTIFIER,
     UserSite,
 )
 from app.schemas.auth import UserProfileResponse
-from app.schemas.site import SiteSummary
+from app.features.sites.schemas.site import SiteSummary
 from app.shared.data_sources import DATA_SOURCE_FIELD
 
 IDENTIFY_STEP_PERIOD = "period"

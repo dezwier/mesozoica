@@ -10,7 +10,6 @@ Image **generation** writes local PNGs to repo folders; **image sync** (`make sy
 
 | ID | Schedule (UTC) | Description |
 |----|----------------|-------------|
-| `dinosaur_knowledge` | daily 01:00 UTC (disabled) | Acquire Wikipedia/OpenAlex snapshots and index them into Azure AI Search for all dinosaurs |
 | `dinosaur_wiki_sync` | `0 3 * * 0` (Sun 03:00) | Sync enabled catalog groups from [`catalog_sources.yaml`](../features/ingestion/catalog_sources.yaml) into `dinosaur_type` |
 | `dinosaur_llm_enrich` | `0 4 * * 0` (Sun 04:00) | LLM enrichment (OpenAI) for dinosaurs |
 | `fossil_pbdb_sync` | `0 5 * * 0` (Sun 05:00) | Sync fossil occurrences from PBDB |
@@ -44,7 +43,6 @@ make run-cron
 # Run a single job
 make run-dinosaur-wiki-sync
 make run-dinosaur-llm-enrich
-make run-dinosaur-knowledge CRON_EXTRA='--dinos Tyrannosaurus --sources wikipedia openalex'
 make run-fossil-pbdb-sync
 make run-fossil-llm-enrich
 make run-site-sync
@@ -126,7 +124,6 @@ RAILWAY_RUN=1 railway run python -m app.crons.runner
 # Single job
 RAILWAY_RUN=1 railway run python -m app.crons.runner --job dinosaur_wiki_sync
 RAILWAY_RUN=1 railway run python -m app.crons.runner --job dinosaur_llm_enrich
-RAILWAY_RUN=1 railway run python -m app.crons.runner --job dinosaur_knowledge --dinos Tyrannosaurus
 RAILWAY_RUN=1 railway run python -m app.crons.runner --job fossil_pbdb_sync
 RAILWAY_RUN=1 railway run python -m app.crons.runner --job fossil_llm_enrich
 RAILWAY_RUN=1 railway run python -m app.crons.runner --job dinosaur_image_generate
@@ -149,41 +146,24 @@ RAILWAY_RUN=1 railway run python -m app.crons.runner --job tool_image_generate -
 | Flag | Effect |
 |------|--------|
 | `--job ID` | Run one job immediately (ignores schedule) |
-| `--overwrite` | Re-fetch / re-enrich even when already up to date. For `dinosaur_knowledge`, preserves current indexing when content is unchanged and resets it to pending when content changes, then resyncs eligible rows. For `dinosaur_wiki_sync`, forces a Wikipedia fetch and updates `dinosaur_type` in place when content changes significantly (LLM fields on the type are preserved). For `fossil_pbdb_sync`, also clears `fossils_insert_time` first so an interrupted run can resume without `--overwrite`. For `dinosaur_llm_enrich` and `fossil_llm_enrich`, clears `llm_enriched` first so an interrupted overwrite can resume without `--overwrite`. |
+| `--overwrite` | Re-fetch / re-enrich even when already up to date. For `dinosaur_wiki_sync`, forces a Wikipedia fetch and updates `dinosaur_type` in place when content changes significantly (LLM fields on the type are preserved). For `fossil_pbdb_sync`, also clears `fossils_insert_time` first so an interrupted run can resume without `--overwrite`. For `dinosaur_llm_enrich` and `fossil_llm_enrich`, clears `llm_enriched` first so an interrupted overwrite can resume without `--overwrite`. |
 | `--dinos NAME …` | Limit to specific Wikipedia titles (space- or comma-separated) |
-| `--sources NAME …` | `dinosaur_knowledge`: `wikipedia`, `openalex`, or both |
-| `--recreate-index` | `dinosaur_knowledge`: explicitly delete/rebuild the configured Azure Search index and mark acquired rows pending |
 | `--group ID` | `dinosaur_wiki_sync`: limit to one catalog group (repeatable). Omitted syncs every enabled group in `catalog_sources.yaml` |
 | `--category NAME` | `dinosaur_wiki_sync`: limit to one Wikipedia category. Requires exactly one `--group` |
 | `--stale-days N` | `fossil_pbdb_sync`: only genera with `fossils_insert_time` null or older than N days (ignored with `--overwrite`) |
 | `--since ISO8601` | `fossil_pbdb_sync`: only genera with `fossils_insert_time` null or before this UTC time (ignored with `--overwrite`) |
-| `--max-items N` | Knowledge or image generation jobs: cap selected/successful items per run |
+| `--max-items N` | Image generation jobs: cap successful items per run |
 | `--site-types ID …` | `site_type_image_generate`: limit to specific `site_type.id` values |
 | `--version NAME` | **Required** for all four image generate jobs: named folder (e.g. `Original`, `Summer 26`) |
 | `--tools NAME …` | `tool_sync` / `tool_image_generate`: limit to specific branded tool names |
 | `--prune` | `tool_sync`: delete DB tool rows whose `name` is no longer in `tools.json` |
-| `--dry-run` | `dinosaur_knowledge`: list selected work without external writes; image generation: list candidates without calling OpenAI or writing files; `site_sync` / `site_type_sync` / `tool_sync`: compute without DB writes |
+| `--dry-run` | image generation: list candidates without calling OpenAI or writing files; `site_sync` / `site_type_sync` / `tool_sync`: compute without DB writes |
 
-### Dinosaur knowledge workflow
+### Dinosaur knowledge
 
-The single `dinosaur_knowledge` cron is disabled by default (scheduled daily at
-01:00 UTC). It runs acquire → embed → ingest via
-[`01_acquire_dinosaur_knowledge.py`](../../rag/scripts/01_acquire_dinosaur_knowledge.py),
-[`02_embed_dinosaur_knowledge.py`](../../rag/scripts/02_embed_dinosaur_knowledge.py),
-and [`03_ingest_dinosaur_knowledge.py`](../../rag/scripts/03_ingest_dinosaur_knowledge.py).
-Configure the variables in [`../../rag/README.md`](../../rag/README.md), then run:
-
-```bash
-make run-dinosaur-knowledge
-make run-dinosaur-knowledge CRON_EXTRA='--dinos Tyrannosaurus --sources wikipedia openalex'
-.venv/bin/python rag/scripts/01_acquire_dinosaur_knowledge.py --dinos Tyrannosaurus
-.venv/bin/python rag/scripts/02_embed_dinosaur_knowledge.py --dinos Tyrannosaurus
-.venv/bin/python rag/scripts/03_ingest_dinosaur_knowledge.py --dinos Tyrannosaurus
-```
-
-Each dinosaur/source is committed independently as `dinosaur_knowledge_source` with child docs/chunks. Successful unchanged acquisitions are skipped, failed/running states retry, content changes replace docs, delete chunks, and reset that source's embed/index checkpoints, and a pipeline fingerprint change also makes a source eligible for re-embed/ingest without `--overwrite`. Embeddings are stored in `dinosaur_knowledge_chunk` first so a failed Azure ingest can be retried without re-embedding. Status/quiz/eval helpers live in the `mesozoica_ai` library (see [`../../rag/docs/USAGE.md`](../../rag/docs/USAGE.md)), not as app crons.
-
-Normal ingest validates the existing schema and vector dimensions and never deletes the index. `--recreate-index` is intentionally destructive for the configured index; it is the only workflow path that recreates it and causes all successfully embedded rows to be re-ingested from SQL.
+The field assistant reads the Azure AI Search index and the `dinosaur_knowledge_*`
+tables (see [`../../rag/README.md`](../../rag/README.md)). Nothing in the app fills
+them any more: the offline acquire/embed/ingest pipeline was removed.
 
 ### Procedural field sites (lazy, not a cron)
 

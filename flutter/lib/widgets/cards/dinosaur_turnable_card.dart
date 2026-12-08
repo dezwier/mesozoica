@@ -1,27 +1,26 @@
 import 'package:flutter/material.dart';
 
 import '../../models/dinosaur.dart';
-import '../../theme/dino_card_theme.dart';
 import 'card_discard_helper.dart';
+import 'catalog_turnable_card.dart';
 import 'dinosaur_card_back.dart';
 import 'dinosaur_card_front.dart';
-import 'turnable_y_axis_card.dart';
 
-class DinosaurTurnableCard extends StatefulWidget {
+class DinosaurTurnableCard extends CatalogTurnableCard {
   const DinosaurTurnableCard({
     super.key,
     required this.dinosaur,
     this.showFrontFacts = true,
     this.showFrontBadges = true,
     this.showArticleButton,
-    this.turnable = true,
-    this.enableDragFlip = true,
-    this.enableLongPressActions = false,
-    this.outerPadding = const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-    this.fixedFaceHeight,
-    this.titleFontSize = 36,
-    this.subtitleFontSize = 10,
-    this.overlayHeightFactor = 0.52,
+    super.turnable,
+    super.enableDragFlip,
+    super.enableLongPressActions,
+    super.outerPadding,
+    super.fixedFaceHeight,
+    super.titleFontSize,
+    super.subtitleFontSize,
+    super.overlayHeightFactor,
     this.onDinosaurUpdated,
   });
 
@@ -29,14 +28,6 @@ class DinosaurTurnableCard extends StatefulWidget {
   final bool showFrontFacts;
   final bool showFrontBadges;
   final bool? showArticleButton;
-  final bool turnable;
-  final bool enableDragFlip;
-  final bool enableLongPressActions;
-  final EdgeInsets outerPadding;
-  final double? fixedFaceHeight;
-  final double titleFontSize;
-  final double subtitleFontSize;
-  final double overlayHeightFactor;
   final ValueChanged<DinosaurSummary>? onDinosaurUpdated;
 
   @override
@@ -63,30 +54,17 @@ class _DinosaurTurnableCardState extends State<DinosaurTurnableCard> {
 
   @override
   Widget build(BuildContext context) {
-    final isCatalog = !_dinosaur.isInventoryOccurrence;
     final status = _dinosaur.status?.trim();
     final showInventoryStatus =
-        !isCatalog &&
+        _dinosaur.isInventoryOccurrence &&
         status != null &&
         status.isNotEmpty &&
         !_dinosaur.isHidden;
 
-    return TurnableYAxisCard(
+    return widget.buildShell(
+      context,
       resetIdentity: _dinosaur.id,
-      borderRadius: DinoCardTheme.borderRadius,
-      outerPadding: widget.outerPadding,
-      fixedFaceHeight: widget.fixedFaceHeight,
-      decoration: DinoCardTheme.of(context).chromeDecoration(),
-      turnable: widget.turnable,
-      enableDragFlip: widget.enableDragFlip,
-      enableLongPressActions: widget.enableLongPressActions,
-      onSettingsPressed: widget.enableLongPressActions
-          ? () => openInventoryCardSettings(
-              context: context,
-              onThrowAway: () =>
-                  discardDinosaurFromInventory(context, _dinosaur),
-            )
-          : null,
+      onThrowAway: () => discardDinosaurFromInventory(context, _dinosaur),
       front: DinosaurCardFront(
         dinosaur: _dinosaur,
         showFacts: widget.showFrontFacts,

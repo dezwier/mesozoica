@@ -7,9 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from app.services.curated_image_service.versions import (
+from app.features.media.application.curated_images.versions import (
     AUGUST_2026_VERSION,
-    BACKFILL_RUN_DATE,
     ORIGINAL_VERSION,
     SUMMER_26_VERSION,
     ImageVersionInfo,
@@ -20,7 +19,6 @@ from app.services.curated_image_service.versions import (
     latest_version_by_run_date,
     latest_version_name_with_bundled,
     load_image_versions,
-    migrate_flat_images_to_version,
     normalize_version_name,
     pick_version_for_created_at,
     require_generation_version,
@@ -28,7 +26,6 @@ from app.services.curated_image_service.versions import (
     safe_versioned_relative_path,
     version_name_for_created_at,
 )
-from app.services.image_generation_service.prompting import site_type_image_prompt_template
 
 
 def test_normalize_version_name():
@@ -67,30 +64,6 @@ def test_safe_versioned_relative_path_rejects_traversal():
         safe_versioned_relative_path("Original/../x.png")
     with pytest.raises(ValueError):
         safe_versioned_relative_path("flat.png")
-
-
-def test_migrate_flat_images_to_original(tmp_path: Path):
-    root = tmp_path / "site-types"
-    root.mkdir()
-    (root / "cretaceous_sandstone.png").write_bytes(b"img")
-    (root / "README.md").write_text("keep", encoding="utf-8")
-
-    summary = migrate_flat_images_to_version(
-        root,
-        version_name=ORIGINAL_VERSION,
-        default_prompt=site_type_image_prompt_template(),
-        backfill_run_date=BACKFILL_RUN_DATE,
-    )
-    assert summary["moved"] == 1
-    assert not (root / "cretaceous_sandstone.png").exists()
-    assert (root / ORIGINAL_VERSION / "cretaceous_sandstone.png").read_bytes() == b"img"
-    assert (root / "README.md").exists()
-
-    versions = load_image_versions(root)
-    assert len(versions) == 1
-    assert versions[0].name == ORIGINAL_VERSION
-    assert versions[0].run_date == BACKFILL_RUN_DATE
-    assert versions[0].prompt and "{rock_type}" in versions[0].prompt
 
 
 def test_ensure_version_meta_preserves_prompt_and_run_date(tmp_path: Path):
@@ -255,7 +228,7 @@ def test_dinosaur_image_version_for_created_at_uses_bundled(tmp_path: Path, monk
 
 def test_resolve_dinosaur_card_image_url_uses_version(tmp_path: Path, monkeypatch):
     import app.core.config as config_module
-    from app.services.curated_image_service.resolve import resolve_dinosaur_card_image_url
+    from app.features.media.application.curated_images.resolve import resolve_dinosaur_card_image_url
 
     root = tmp_path / "dinosaurs"
     original = root / ORIGINAL_VERSION

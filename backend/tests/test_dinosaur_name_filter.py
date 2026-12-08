@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.services.dinosaur_name_filter import parse_dino_names
+from app.features.ingestion.domain.dinosaur_names import parse_dino_names
 
 
 def test_parse_dino_names_none():

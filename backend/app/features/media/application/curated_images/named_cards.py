@@ -1,14 +1,15 @@
-"""Curated card images named after a catalog row (dinosaur and tool cards): matching files to
-names, their media URLs, upload settings and the latest version of each name.
+"""Curated card images of one kind.
 
-`dinosaur_images.sync` and `tool_images.sync` are one `NamedCardImages` each.
+`CardImages` is what every kind shares: media URLs, upload settings and the local source
+folder. `NamedCardImages` adds, for cards named after a catalog row (dinosaurs and tools),
+matching files to names and the latest version of each name. Fossil and site-type cards
+match their own way (see their `sync` modules).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable
 
 from app.features.media.application.curated_images.common import (
     remote_curated_image_exists,
@@ -21,63 +22,28 @@ from app.features.media.application.curated_images.versions import (
     VersionedImageFile,
     build_versioned_media_url,
     latest_version_with_stem,
-    migrate_flat_images_to_v1,
     resolve_versioned_image_path,
     scan_versioned_image_files,
 )
 
 
 @dataclass(frozen=True)
-class NamedImageMatch:
-    path: Path
-    filename: str  # canonical basename
-    relative_path: str  # e.g. v1/Orbit Survey.png
-    version: str
-    name: str  # the catalog row's name
-
-
-@dataclass(frozen=True)
-class NamedCardImages:
-    plural: str  # "dinosaurs": media folder and images/ subfolder
-    upload_slug: str  # "dinosaur": /api/v1/admin/<slug>-images
-    header_word: str  # "Dinosaur": X-<word>-Image-Sync-Key
-    env_prefix: str  # "DINOSAUR": <PREFIX>_IMAGE_SYNC_SECRET, <PREFIX>_IMAGES_SOURCE_DIR
-    prompt_template: Callable[[], str]
-    match_type: type[NamedImageMatch] = NamedImageMatch
+class CardImages:
+    plural: str  # "site-types": media folder and images/ subfolder
+    upload_slug: str  # "site-type": /api/v1/admin/<slug>-images
+    header_word: str  # "Site-Type": X-<word>-Image-Sync-Key
+    env_prefix: str  # "SITE_TYPE": <PREFIX>_IMAGE_SYNC_SECRET, <PREFIX>_IMAGES_SOURCE_DIR
 
     @property
     def media_path(self) -> str:
         return f"/media/{self.plural}/"
 
     def build_url(self, public_base_url: str, filename: str, *, version: str | None = None) -> str:
+        """Public URL; ``filename`` may be versioned (``Original/foo.png``)."""
         return build_versioned_media_url(public_base_url, self.media_path, filename, content_version=version)
 
     def is_curated_url(self, url: str | None) -> bool:
         return bool(url) and self.media_path in url
-
-    def match_files(
-        self, files: list[Path] | list[VersionedImageFile], names: set[str]
-    ) -> tuple[list[NamedImageMatch], list[Path]]:
-        """Return (matched, unmatched); a file stem matches a name case-insensitively."""
-        names_by_lower = {name.lower(): name for name in names}
-        matched: list[NamedImageMatch] = []
-        unmatched: list[Path] = []
-        seen: set[tuple[str, str]] = set()
-        for item in files:
-            if isinstance(item, VersionedImageFile):
-                path, stem, version_name = item.path, Path(item.filename).stem, item.version
-            else:
-                path, stem, version_name = item, item.stem, "flat"
-            canonical = names_by_lower.get(stem.lower())
-            seen_key = (canonical.lower(), version_name) if canonical else None
-            if canonical is None or seen_key in seen:
-                unmatched.append(path)
-                continue
-            filename = f"{canonical}{path.suffix.lower()}"
-            relative_path = f"{version_name}/{filename}" if version_name and version_name != "flat" else filename
-            matched.append(self.match_type(path, filename, relative_path, version_name, canonical))
-            seen.add(seen_key)
-        return matched, unmatched
 
     def remote_exists(self, *, public_base_url: str, filename: str) -> bool:
         return remote_curated_image_exists(
@@ -103,15 +69,50 @@ class NamedCardImages:
             source_env_var=f"{self.env_prefix}_IMAGES_SOURCE_DIR", default_repo_subdir=f"images/{self.plural}"
         )
 
-    def prepare_source(self) -> Path:
-        root = self.source_dir()
-        migrate_flat_images_to_v1(root, default_prompt=self.prompt_template())
-        return root
+    def scan(self, root: Path) -> list[VersionedImageFile] | list[Path]:
+        """Files in the version folders, or loose files when there are none."""
+        return scan_versioned_image_files(root) or scan_local_image_files(root)
+
+
+@dataclass(frozen=True)
+class NamedImageMatch:
+    path: Path
+    filename: str  # canonical basename
+    relative_path: str  # e.g. Original/Orbit Survey.png
+    version: str
+    name: str  # the catalog row's name
+
+
+@dataclass(frozen=True)
+class NamedCardImages(CardImages):
+    match_type: type[NamedImageMatch] = NamedImageMatch
+
+    def match_files(
+        self, files: list[Path] | list[VersionedImageFile], names: set[str]
+    ) -> tuple[list[NamedImageMatch], list[Path]]:
+        """Return (matched, unmatched); a file stem matches a name case-insensitively."""
+        names_by_lower = {name.lower(): name for name in names}
+        matched: list[NamedImageMatch] = []
+        unmatched: list[Path] = []
+        seen: set[tuple[str, str]] = set()
+        for item in files:
+            if isinstance(item, VersionedImageFile):
+                path, stem, version_name = item.path, Path(item.filename).stem, item.version
+            else:
+                path, stem, version_name = item, item.stem, "flat"
+            canonical = names_by_lower.get(stem.lower())
+            seen_key = (canonical.lower(), version_name) if canonical else None
+            if canonical is None or seen_key in seen:
+                unmatched.append(path)
+                continue
+            filename = f"{canonical}{path.suffix.lower()}"
+            relative_path = f"{version_name}/{filename}" if version_name and version_name != "flat" else filename
+            matched.append(self.match_type(path, filename, relative_path, version_name, canonical))
+            seen.add(seen_key)
+        return matched, unmatched
 
     def collect_matches(self, names: set[str]) -> tuple[list[NamedImageMatch], list[Path]]:
-        root = self.prepare_source()
-        versioned = scan_versioned_image_files(root)
-        return self.match_files(versioned or scan_local_image_files(root), names)
+        return self.match_files(self.scan(self.source_dir()), names)
 
     def latest(self, name: str, root: Path | None = None) -> tuple[str, Path] | None:
         resolved = latest_version_with_stem(root or self.source_dir(), name, case_insensitive=True)

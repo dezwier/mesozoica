@@ -17,8 +17,8 @@ from app.features.sites.application.site_type_fallback import (
 )
 from app.models.dinosaur_type import DinosaurType
 from app.models.fossil import Fossil
-from app.models.site import Site
-from app.models.site_type import SiteType
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
 from app.shared.data_sources import DATA_SOURCE_ARCHIVE
 
 logger = logging.getLogger("site_type_sync")

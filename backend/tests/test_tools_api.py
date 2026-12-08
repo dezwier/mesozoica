@@ -2,11 +2,10 @@
 
 from sqlmodel import Session, select
 
-from app.core.security import create_access_token
-from app.models.tool import Tool
-from app.models.tool_type import ToolType
-from app.models.user import User
-from app.models.user_tool import USER_TOOL_ACTION_OWNED, UserTool
+from app.features.tools.models.tool import Tool
+from app.features.tools.models.tool_type import ToolType
+from app.features.tools.models.user_tool import USER_TOOL_ACTION_OWNED, UserTool
+from tests.factories import auth_headers, grant_tool, make_user
 
 
 def _seed_tool(session: Session, *, name: str = "Orbit Survey") -> ToolType:
@@ -24,48 +23,6 @@ def _seed_tool(session: Session, *, name: str = "Orbit Survey") -> ToolType:
     return row
 
 
-def _user(
-    session: Session,
-    *,
-    username: str = "player",
-    is_admin: bool = False,
-) -> User:
-    user = User(
-        username=username,
-        email=f"{username}@example.com",
-        password="x",
-        is_admin=is_admin,
-    )
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    return user
-
-
-def _auth_headers(user: User) -> dict[str, str]:
-    token = create_access_token({"sub": str(user.id)})
-    return {"Authorization": f"Bearer {token}"}
-
-
-def _grant(
-    session: Session, *, user_id: int, tool_id: int, level: int = 1
-) -> Tool:
-    """Grant ownership of catalog tool_type ``tool_id`` via instance + owned event."""
-    instance = Tool(tool_type_id=tool_id, level=level)
-    session.add(instance)
-    session.flush()
-    session.add(
-        UserTool(
-            user_id=user_id,
-            tool_id=int(instance.id),
-            action=USER_TOOL_ACTION_OWNED,
-        )
-    )
-    session.commit()
-    session.refresh(instance)
-    return instance
-
-
 def test_list_tools_anonymous_empty(client, session):
     _seed_tool(session)
     response = client.get("/api/v1/tools", params={"sort": "name"})
@@ -78,13 +35,13 @@ def test_list_tools_anonymous_empty(client, session):
 def test_list_tools_owned_only(client, session):
     owned = _seed_tool(session, name="Orbit Survey")
     _seed_tool(session, name="Geo Hammer")
-    user = _user(session)
-    _grant(session, user_id=int(user.id), tool_id=int(owned.id))
+    user = make_user(session)
+    grant_tool(session, user_id=int(user.id), tool_id=int(owned.id))
 
     response = client.get(
         "/api/v1/tools",
         params={"sort": "name"},
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
     )
     assert response.status_code == 200
     body = response.json()
@@ -100,9 +57,9 @@ def test_list_tools_inventory_sort_spawn_date_desc(client, session):
 
     older_type = _seed_tool(session, name="Older Tool")
     newer_type = _seed_tool(session, name="Newer Tool")
-    user = _user(session)
-    older = _grant(session, user_id=int(user.id), tool_id=int(older_type.id))
-    newer = _grant(session, user_id=int(user.id), tool_id=int(newer_type.id))
+    user = make_user(session)
+    older = grant_tool(session, user_id=int(user.id), tool_id=int(older_type.id))
+    newer = grant_tool(session, user_id=int(user.id), tool_id=int(newer_type.id))
     now = datetime.now(timezone.utc).replace(tzinfo=None)
     older.spawn_date = now - timedelta(days=2)
     newer.spawn_date = now - timedelta(hours=1)
@@ -113,7 +70,7 @@ def test_list_tools_inventory_sort_spawn_date_desc(client, session):
     response = client.get(
         "/api/v1/tools",
         params={"sort": "spawn_date", "mode": "inventory"},
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
     )
     assert response.status_code == 200
     names = [item["name"] for item in response.json()["items"]]
@@ -123,13 +80,13 @@ def test_list_tools_inventory_sort_spawn_date_desc(client, session):
 def test_list_tools_catalog_allows_non_admin(client, session):
     owned = _seed_tool(session, name="Orbit Survey")
     other = _seed_tool(session, name="Geo Hammer")
-    user = _user(session, is_admin=False)
-    _grant(session, user_id=int(user.id), tool_id=int(owned.id), level=1)
+    user = make_user(session, is_admin=False)
+    grant_tool(session, user_id=int(user.id), tool_id=int(owned.id), level=1)
 
     response = client.get(
         "/api/v1/tools",
         params={"sort": "name", "mode": "catalog"},
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
     )
     assert response.status_code == 200
     body = response.json()
@@ -145,8 +102,8 @@ def test_list_tools_catalog_allows_non_admin(client, session):
 
 def test_list_tools_catalog_owned_occurrences_multiple(client, session):
     tool_type = _seed_tool(session, name="Orbit Survey")
-    user = _user(session)
-    first = _grant(session, user_id=int(user.id), tool_id=int(tool_type.id), level=1)
+    user = make_user(session)
+    first = grant_tool(session, user_id=int(user.id), tool_id=int(tool_type.id), level=1)
     second = Tool(tool_type_id=int(tool_type.id), level=1, version="Summer 26")
     session.add(second)
     session.flush()
@@ -163,7 +120,7 @@ def test_list_tools_catalog_owned_occurrences_multiple(client, session):
     response = client.get(
         "/api/v1/tools",
         params={"sort": "name", "mode": "catalog"},
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
     )
     assert response.status_code == 200
     item = response.json()["items"][0]
@@ -176,13 +133,13 @@ def test_list_tools_catalog_owned_occurrences_multiple(client, session):
 def test_list_tools_show_all_admin(client, session):
     owned = _seed_tool(session, name="Orbit Survey")
     other = _seed_tool(session, name="Geo Hammer")
-    admin = _user(session, username="admin", is_admin=True)
-    _grant(session, user_id=int(admin.id), tool_id=int(owned.id), level=2)
+    admin = make_user(session, username="admin", is_admin=True)
+    grant_tool(session, user_id=int(admin.id), tool_id=int(owned.id), level=2)
 
     response = client.get(
         "/api/v1/tools",
         params={"sort": "name", "show_all": True, "mode": "catalog"},
-        headers=_auth_headers(admin),
+        headers=auth_headers(admin),
     )
     assert response.status_code == 200
     body = response.json()
@@ -195,12 +152,12 @@ def test_list_tools_show_all_admin(client, session):
 
 def test_list_tools_returns_summary_fields(client, session):
     row = _seed_tool(session)
-    admin = _user(session, username="admin", is_admin=True)
+    admin = make_user(session, username="admin", is_admin=True)
 
     response = client.get(
         "/api/v1/tools",
         params={"sort": "name", "show_all": True, "mode": "catalog"},
-        headers=_auth_headers(admin),
+        headers=auth_headers(admin),
     )
     assert response.status_code == 200
     body = response.json()
@@ -244,12 +201,12 @@ def test_list_tools_search(client, session):
         )
     )
     session.commit()
-    admin = _user(session, username="admin", is_admin=True)
+    admin = make_user(session, username="admin", is_admin=True)
 
     response = client.get(
         "/api/v1/tools",
         params={"q": "satellite", "sort": "name", "show_all": True, "mode": "catalog"},
-        headers=_auth_headers(admin),
+        headers=auth_headers(admin),
     )
     assert response.status_code == 200
     body = response.json()
@@ -259,22 +216,22 @@ def test_list_tools_search(client, session):
 
 def test_list_tools_random_requires_seed(client, session):
     _seed_tool(session)
-    admin = _user(session, username="admin", is_admin=True)
+    admin = make_user(session, username="admin", is_admin=True)
     response = client.get(
         "/api/v1/tools",
         params={"sort": "random", "show_all": True, "mode": "catalog"},
-        headers=_auth_headers(admin),
+        headers=auth_headers(admin),
     )
     assert response.status_code == 400
 
 
 def test_list_tools_category_does_not_require_seed(client, session):
     _seed_tool(session)
-    admin = _user(session, username="admin", is_admin=True)
+    admin = make_user(session, username="admin", is_admin=True)
     response = client.get(
         "/api/v1/tools",
         params={"sort": "category", "show_all": True, "mode": "catalog"},
-        headers=_auth_headers(admin),
+        headers=auth_headers(admin),
     )
     assert response.status_code == 200
     assert response.json()["total"] == 1
@@ -309,12 +266,12 @@ def test_list_tools_sort_by_category_sequence(client, session):
         )
     )
     session.commit()
-    admin = _user(session, username="admin", is_admin=True)
+    admin = make_user(session, username="admin", is_admin=True)
 
     response = client.get(
         "/api/v1/tools",
         params={"sort": "category", "show_all": True, "mode": "catalog"},
-        headers=_auth_headers(admin),
+        headers=auth_headers(admin),
     )
     assert response.status_code == 200
     items = response.json()["items"]
@@ -340,7 +297,7 @@ def test_list_tools_filter_by_category(client, session):
         )
     )
     session.commit()
-    admin = _user(session, username="admin", is_admin=True)
+    admin = make_user(session, username="admin", is_admin=True)
 
     response = client.get(
         "/api/v1/tools",
@@ -350,7 +307,7 @@ def test_list_tools_filter_by_category(client, session):
             ("show_all", "true"),
             ("mode", "catalog"),
         ],
-        headers=_auth_headers(admin),
+        headers=auth_headers(admin),
     )
     assert response.status_code == 200
     body = response.json()
@@ -378,12 +335,12 @@ def test_list_tool_categories_owned_only(client, session):
     )
     session.commit()
     session.refresh(owned)
-    user = _user(session)
-    _grant(session, user_id=int(user.id), tool_id=int(owned.id))
+    user = make_user(session)
+    grant_tool(session, user_id=int(user.id), tool_id=int(owned.id))
 
     response = client.get(
         "/api/v1/tools/categories",
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
     )
     assert response.status_code == 200
     assert response.json()["items"] == [
@@ -411,12 +368,12 @@ def test_list_tool_categories_show_all(client, session):
         )
     )
     session.commit()
-    admin = _user(session, username="admin", is_admin=True)
+    admin = make_user(session, username="admin", is_admin=True)
 
     response = client.get(
         "/api/v1/tools/categories",
         params={"show_all": True, "mode": "catalog"},
-        headers=_auth_headers(admin),
+        headers=auth_headers(admin),
     )
     assert response.status_code == 200
     items = response.json()["items"]
@@ -428,11 +385,11 @@ def test_list_tool_categories_show_all(client, session):
 
 def test_collect_tool_creates_user_tool(client, session):
     tool = _seed_tool(session)
-    admin = _user(session, username="admin", is_admin=True)
+    admin = make_user(session, username="admin", is_admin=True)
 
     response = client.post(
         f"/api/v1/tools/{tool.id}/collect",
-        headers=_auth_headers(admin),
+        headers=auth_headers(admin),
         json={"version": "Original"},
     )
     assert response.status_code == 200
@@ -467,12 +424,12 @@ def test_collect_tool_allows_duplicate_with_version(client, session, tmp_path, m
     monkeypatch.setattr(config_module.settings, "tool_images_dir", str(tools_root))
 
     tool = _seed_tool(session)
-    admin = _user(session, username="admin", is_admin=True)
-    _grant(session, user_id=int(admin.id), tool_id=int(tool.id), level=3)
+    admin = make_user(session, username="admin", is_admin=True)
+    grant_tool(session, user_id=int(admin.id), tool_id=int(tool.id), level=3)
 
     response = client.post(
         f"/api/v1/tools/{tool.id}/collect",
-        headers=_auth_headers(admin),
+        headers=auth_headers(admin),
         json={"version": "Summer 26"},
     )
     assert response.status_code == 200
@@ -487,11 +444,11 @@ def test_collect_tool_allows_duplicate_with_version(client, session, tmp_path, m
 
 def test_collect_tool_requires_version(client, session):
     tool = _seed_tool(session)
-    admin = _user(session, username="admin", is_admin=True)
+    admin = make_user(session, username="admin", is_admin=True)
 
     response = client.post(
         f"/api/v1/tools/{tool.id}/collect",
-        headers=_auth_headers(admin),
+        headers=auth_headers(admin),
         json={},
     )
     assert response.status_code == 422
@@ -499,10 +456,10 @@ def test_collect_tool_requires_version(client, session):
 
 def test_collect_tool_requires_admin(client, session):
     tool = _seed_tool(session)
-    user = _user(session, is_admin=False)
+    user = make_user(session, is_admin=False)
     response = client.post(
         f"/api/v1/tools/{tool.id}/collect",
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
         json={"version": "Original"},
     )
     assert response.status_code == 403

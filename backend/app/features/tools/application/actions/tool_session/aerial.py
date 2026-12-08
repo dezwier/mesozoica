@@ -42,7 +42,7 @@ from app.features.tools.application.actions.tool_session.lifecycle import (
 )
 from app.features.tools.application.catalog.collect import resolve_owned_tool_selection
 from app.models.site import Site
-from app.models.tool_session import (
+from app.features.tools.models.tool_session import (
     AERIAL_ACTION_KEYS,
     LIVE_STATUSES,
     SESSION_STATUS_ACTIVE,
@@ -55,7 +55,7 @@ from app.models.tool_session import (
     STOP_REASON_MANUAL,
     ToolSession,
 )
-from app.models.tool_session_event import (
+from app.features.tools.models.tool_session_event import (
     EVENT_STATUS_DONE,
     EVENT_STATUS_MISS,
     EVENT_STATUS_PENDING,
@@ -63,9 +63,9 @@ from app.models.tool_session_event import (
     EVENT_TYPE_DISCOVER_SITE,
     ToolSessionEvent,
 )
-from app.models.tool_type import ToolType
+from app.features.tools.models.tool_type import ToolType
 from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
-from app.models.user_tool import USER_TOOL_ACTION_DEPLOYED, UserTool
+from app.features.tools.models.user_tool import USER_TOOL_ACTION_DEPLOYED, UserTool
 from app.shared.data_sources import DATA_SOURCE_FIELD
 from app.shared.geography.geo_utils import haversine_km
 

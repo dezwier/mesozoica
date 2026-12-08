@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/foundation.dart';
 
 import '../config/geologic_timeline_constants.dart';
@@ -118,23 +116,36 @@ class DinosaurCatalogFilters {
   );
 }
 
-class DinosaurCatalogController extends CatalogController<DinosaurSummary> {
+class DinosaurCatalogController
+    extends CatalogController<DinosaurSummary, DinosaurCatalogFilters> {
   DinosaurCatalogController({DinosaurService? service})
-    : _service = service ?? DinosaurService();
+    : _service = service ?? DinosaurService(),
+      super(DinosaurCatalogFilters.defaults);
 
   static const pageSize = 20;
 
   final DinosaurService _service;
-  final Random _random = Random();
 
-  String? _seed;
-  DinosaurCatalogFilters _filters = DinosaurCatalogFilters.defaults;
   DinoScreenMode _mode = DinoScreenMode.inventory;
 
-  DinosaurCatalogFilters get filters => _filters;
   DinoScreenMode get mode => _mode;
   @override
-  bool get hasActiveFilters => _filters.hasActiveFilters;
+  bool get hasActiveFilters => filters.hasActiveFilters;
+
+  bool get _hasSearch => filters.searchQuery.trim().isNotEmpty;
+
+  @override
+  DinosaurCatalogFilters get defaultFilters => DinosaurCatalogFilters.defaults;
+
+  @override
+  bool get usesRandomSeed => !_hasSearch;
+
+  @override
+  String get debugLoadDetails =>
+      'sort=${_hasSearch ? 'name' : 'random'}, seed=$seed';
+
+  @override
+  String debugLabel(DinosaurSummary item) => item.name;
 
   void setMode(DinoScreenMode mode) {
     if (_mode == mode) return;
@@ -142,113 +153,52 @@ class DinosaurCatalogController extends CatalogController<DinosaurSummary> {
     load(force: true);
   }
 
-  Future<void> load({bool force = false}) async {
-    final seq = beginLoadSequence(force: force);
-    if (seq == null) return;
-
-    final keepExistingItems = force && catalogItems.isNotEmpty;
-    final hasSearch = _filters.searchQuery.trim().isNotEmpty;
-
-    if (!hasSearch) {
-      _seed = newCatalogSeed(_random);
-    }
-    preparePrimaryLoad(keepExistingItems: keepExistingItems);
-
-    try {
-      final response = await _fetchPage(offset: 0);
-      if (!isCurrentLoad(seq)) return;
-      replaceCatalogPage(
-        items: response.items,
-        hasMore: response.hasMore,
-        total: response.total,
-      );
-      if (kDebugMode) {
-        final preview = catalogItems.take(5).map((d) => d.name).join(', ');
-        debugPrint(
-          'DinosaurCatalogController: loaded ${catalogItems.length}/$total dinos '
-          '(sort=${hasSearch ? 'name' : 'random'}, seed=$_seed) → $preview',
-        );
-      }
-    } on DinosaurServiceException catch (error) {
-      if (!isCurrentLoad(seq)) return;
-      setCatalogError(error.message);
-    } catch (error) {
-      if (!isCurrentLoad(seq)) return;
-      setCatalogError(apiUnreachableMessage);
-      if (kDebugMode) {
-        debugPrint('DinosaurCatalogController.load failed: $error');
-      }
-    } finally {
-      finishPrimaryLoad(seq);
-    }
-  }
-
   @override
-  Future<void> loadMore() async {
-    if (!beginLoadMore(
-      canProceed: () => _filters.searchQuery.trim().isNotEmpty || _seed != null,
-    )) {
-      return;
-    }
-
-    try {
-      final response = await _fetchPage(offset: catalogOffset);
-      appendCatalogPage(
-        items: response.items,
-        hasMore: response.hasMore,
-        total: response.total,
-      );
-    } on DinosaurServiceException catch (error) {
-      setCatalogError(error.message);
-    } catch (error) {
-      setCatalogError(apiUnreachableMessage);
-      if (kDebugMode) {
-        debugPrint('DinosaurCatalogController.loadMore failed: $error');
-      }
-    } finally {
-      finishLoadMore();
-    }
-  }
-
-  @override
-  Future<void> refresh() => load(force: true);
-
   Future<void> applyFilters(DinosaurCatalogFilters filters) async {
     // The filter sheet applies on every close. An unchanged selection must
     // not reload: inventory order is a fresh random seed on each load, so
     // the cover-flow card in front would change.
-    if (filters == _filters && catalogItems.isNotEmpty) return;
-    _filters = filters;
-    await load(force: true);
+    if (filters == this.filters && catalogItems.isNotEmpty) return;
+    await super.applyFilters(filters);
   }
 
-  Future<void> clearFilters() async {
-    _filters = DinosaurCatalogFilters.defaults;
-    await load(force: true);
+  @override
+  Future<DinosaurListResponse> fetchPage(int offset) {
+    final hasSearch = _hasSearch;
+    return fetchMatching(
+      filters,
+      offset: offset,
+      sort: hasSearch ? 'name' : 'random',
+      seed: hasSearch ? null : requireSeed(),
+      mode: _mode == DinoScreenMode.inventory ? 'inventory' : 'catalog',
+    );
   }
 
-  Future<DinosaurListResponse> _fetchPage({required int offset}) async {
-    final hasSearch = _filters.searchQuery.trim().isNotEmpty;
-    final seed = _seed;
-    if (!hasSearch && (seed == null || seed.isEmpty)) {
-      throw StateError('Catalog seed missing before fetch');
-    }
+  /// The page at [offset] of the dinosaurs [filters] let through (a search
+  /// ignores the time range).
+  Future<DinosaurListResponse> fetchMatching(
+    DinosaurCatalogFilters filters, {
+    required int offset,
+    required String sort,
+    required String mode,
+    String? seed,
+  }) {
+    final query = filters.searchQuery.trim();
+    final hasSearch = query.isNotEmpty;
     return _service.fetchDinosaurs(
       limit: pageSize,
       offset: offset,
-      sort: hasSearch ? 'name' : 'random',
-      seed: hasSearch ? null : seed,
-      q: hasSearch ? _filters.searchQuery.trim() : null,
-      maYounger: !hasSearch && _filters.hasTimeFilter
-          ? _filters.maYounger
-          : null,
-      maOlder: !hasSearch && _filters.hasTimeFilter ? _filters.maOlder : null,
-      diets: _filters.diets,
-      lengthMMin: _filters.hasLengthFilter ? _filters.lengthMMin : null,
-      lengthMMax: _filters.hasLengthFilter ? _filters.lengthMMax : null,
-      massKgMin: _filters.hasMassFilter ? _filters.massKgMin : null,
-      massKgMax: _filters.hasMassFilter ? _filters.massKgMax : null,
-      mode: _mode == DinoScreenMode.inventory ? 'inventory' : 'catalog',
+      sort: sort,
+      seed: seed,
+      q: hasSearch ? query : null,
+      maYounger: !hasSearch && filters.hasTimeFilter ? filters.maYounger : null,
+      maOlder: !hasSearch && filters.hasTimeFilter ? filters.maOlder : null,
+      diets: filters.diets,
+      lengthMMin: filters.hasLengthFilter ? filters.lengthMMin : null,
+      lengthMMax: filters.hasLengthFilter ? filters.lengthMMax : null,
+      massKgMin: filters.hasMassFilter ? filters.massKgMin : null,
+      massKgMax: filters.hasMassFilter ? filters.massKgMax : null,
+      mode: mode,
       group: 'dinosaur',
     );
   }
@@ -256,24 +206,15 @@ class DinosaurCatalogController extends CatalogController<DinosaurSummary> {
   /// Update a catalog dinosaur after an admin status change.
   void replaceDinosaur(DinosaurSummary dinosaur) {
     final typeId = dinosaur.dinosaurTypeId ?? dinosaur.id;
-    final index = catalogItems.indexWhere(
+    replaceItemWhere(
       (item) => (item.dinosaurTypeId ?? item.id) == typeId,
+      dinosaur,
     );
-    if (index < 0) return;
-    final updated = [...catalogItems];
-    updated[index] = dinosaur;
-    catalogItems = updated;
-    notifyListeners();
   }
 
   /// Remove an inventory occurrence after throw-away.
-  void removeDinosaur(int dinosaurId) {
-    final index = catalogItems.indexWhere((item) => item.id == dinosaurId);
-    if (index < 0) return;
-    catalogItems = [...catalogItems]..removeAt(index);
-    if (catalogTotal > 0) catalogTotal = catalogTotal - 1;
-    notifyListeners();
-  }
+  void removeDinosaur(int dinosaurId) =>
+      removeItemWhere((item) => item.id == dinosaurId);
 
   @override
   void dispose() {

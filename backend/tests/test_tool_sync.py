@@ -8,8 +8,8 @@ from pathlib import Path
 import pytest
 from sqlmodel import Session, select
 
-from app.models.tool_type import ToolType
-from app.services.tool_service.sync import DEFAULT_TOOLS_JSON, sync_tools
+from app.features.tools.models.tool_type import ToolType
+from app.features.tools.application.catalog.sync import DEFAULT_TOOLS_JSON, sync_tools
 
 
 def _write_tools_json(path: Path, entries: list[dict]) -> None:

@@ -7,10 +7,10 @@ from decimal import Decimal
 
 from sqlmodel import Session, select
 
-from app.models.dinosaur_type import DinosaurType
-from app.models.fossil import Fossil
-from app.models.site import Site
-from app.services.site_service.sync import site_sync_exit_code, sync_sites
+from app.features.specimens.models.dinosaur_type import DinosaurType
+from app.features.specimens.models.fossil import Fossil
+from app.features.sites.models.site import Site
+from app.features.sites.application.sync import site_sync_exit_code, sync_sites
 
 
 def _dinosaur(*, name: str = "Tyrannosaurus", page_id: int = 30467) -> DinosaurType:

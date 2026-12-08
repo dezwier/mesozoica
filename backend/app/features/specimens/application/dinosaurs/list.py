@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -19,17 +18,21 @@ from app.features.specimens.application.dinosaurs.size_parse import (
     parse_mass_kg,
     ranges_overlap,
 )
-from app.models.dinosaur import Dinosaur
-from app.models.dinosaur_type import DinosaurType
-from app.models.fossil import Fossil
-from app.models.user_dinosaur import UserDinosaur, role_to_status
+from app.features.specimens.models.dinosaur import Dinosaur
+from app.features.specimens.models.dinosaur_type import DinosaurType
+from app.features.specimens.models.fossil import Fossil
+from app.features.specimens.models.user_dinosaur import UserDinosaur, role_to_status
+from app.shared.catalog_paging import (
+    normalize_ma_range,
+    normalize_text,
+    require_seed,
+    seeded_key,
+    seeded_random_page,
+)
 from app.shared.data_sources import DATA_SOURCE_ARCHIVE
 
 SortOption = Literal["name", "random", "fossil_count"]
 ListMode = Literal["catalog", "inventory"]
-_MAX_SEED_LEN = 64
-MESOZOIC_YOUNGER_MA = 66.0
-MESOZOIC_OLDER_MA = 252.0
 
 # Catalog name sort: types with curated images first, then alphabetical.
 _CATALOG_IMAGE_PRIORITY = case(
@@ -157,11 +160,8 @@ def _list_catalog_dinosaurs(
 ) -> tuple[list[DinosaurListRow], int]:
     capped_limit = max(1, min(limit, 500))
     capped_offset = max(0, offset)
-    normalized_q, younger, older, time_filter_active = _normalize_filters(
-        q=q,
-        ma_younger=ma_younger,
-        ma_older=ma_older,
-    )
+    normalized_q = normalize_text(q)
+    younger, older, time_filter_active = normalize_ma_range(ma_younger, ma_older)
     effective_time_filter = time_filter_active and normalized_q is None
     diets = _normalize_diets(diet)
     length_range = _normalize_size_range(length_m_min, length_m_max, label="length_m")
@@ -192,12 +192,8 @@ def _list_catalog_dinosaurs(
         ]
         total = len(all_rows)
         if sort == "random":
-            normalized_seed = _require_seed(seed)
-            all_rows.sort(
-                key=lambda row: hashlib.md5(
-                    f"{row.id}{normalized_seed}".encode()
-                ).hexdigest()
-            )
+            normalized_seed = require_seed(seed)
+            all_rows.sort(key=lambda row: seeded_key(row.id, normalized_seed))
         elif sort == "fossil_count":
             counts = _archive_fossil_counts_by_type_id(session)
             all_rows.sort(
@@ -229,10 +225,12 @@ def _list_catalog_dinosaurs(
     ).one()
 
     if sort == "random":
-        normalized_seed = _require_seed(seed)
-        rows = _list_catalog_random(
+        normalized_seed = require_seed(seed)
+        rows = seeded_random_page(
             session,
-            filtered=filtered,
+            filtered,
+            id_column=DinosaurType.id,
+            row_id=lambda row: row.id,
             seed=normalized_seed,
             offset=capped_offset,
             limit=capped_limit,
@@ -295,11 +293,8 @@ def _list_inventory_dinosaurs(
 
     capped_limit = max(1, min(limit, 500))
     capped_offset = max(0, offset)
-    normalized_q, younger, older, time_filter_active = _normalize_filters(
-        q=q,
-        ma_younger=ma_younger,
-        ma_older=ma_older,
-    )
+    normalized_q = normalize_text(q)
+    younger, older, time_filter_active = normalize_ma_range(ma_younger, ma_older)
     effective_time_filter = time_filter_active and normalized_q is None
     diets = _normalize_diets(diet)
     length_range = _normalize_size_range(length_m_min, length_m_max, label="length_m")
@@ -355,12 +350,8 @@ def _list_inventory_dinosaurs(
         ]
         total = len(rows)
         if sort == "random":
-            normalized_seed = _require_seed(seed)
-            rows.sort(
-                key=lambda row: hashlib.md5(
-                    f"{row[0].id}{row[1].id}{normalized_seed}".encode()
-                ).hexdigest()
-            )
+            normalized_seed = require_seed(seed)
+            rows.sort(key=lambda row: seeded_key(f"{row[0].id}{row[1].id}", normalized_seed))
         else:
             rows.sort(key=lambda row: (row[1].name or "", row[0].id))
         page = rows[capped_offset : capped_offset + capped_limit]
@@ -379,13 +370,9 @@ def _list_inventory_dinosaurs(
     ).one()
 
     if sort == "random":
-        normalized_seed = _require_seed(seed)
+        normalized_seed = require_seed(seed)
         rows = list(session.exec(stmt).all())
-        rows.sort(
-            key=lambda row: hashlib.md5(
-                f"{row[0].id}{row[1].id}{normalized_seed}".encode()
-            ).hexdigest()
-        )
+        rows.sort(key=lambda row: seeded_key(f"{row[0].id}{row[1].id}", normalized_seed))
         rows = rows[capped_offset : capped_offset + capped_limit]
     else:
         rows = list(
@@ -405,31 +392,6 @@ def _list_inventory_dinosaurs(
         )
         for occurrence, dino_type in rows
     ], int(total)
-
-
-def _normalize_filters(
-    *,
-    q: str | None,
-    ma_younger: float | None,
-    ma_older: float | None,
-) -> tuple[str | None, float | None, float | None, bool]:
-    normalized_q = (q or "").strip() or None
-
-    if ma_younger is None and ma_older is None:
-        return normalized_q, None, None, False
-
-    if ma_younger is None or ma_older is None:
-        raise ValidationError("ma_younger and ma_older must both be provided")
-
-    younger = max(MESOZOIC_YOUNGER_MA, min(float(ma_younger), MESOZOIC_OLDER_MA))
-    older = max(MESOZOIC_YOUNGER_MA, min(float(ma_older), MESOZOIC_OLDER_MA))
-    if younger > older:
-        raise ValidationError("ma_younger must be less than or equal to ma_older")
-
-    time_filter_active = not (
-        younger <= MESOZOIC_YOUNGER_MA and older >= MESOZOIC_OLDER_MA
-    )
-    return normalized_q, younger, older, time_filter_active
 
 
 def _normalize_diets(diet: list[str] | None) -> list[str] | None:
@@ -483,13 +445,6 @@ def _type_matches_size(
     return True
 
 
-def _require_seed(seed: str | None) -> str:
-    normalized_seed = (seed or "").strip()
-    if not normalized_seed:
-        raise ValidationError("seed is required when sort=random")
-    return normalized_seed[:_MAX_SEED_LEN]
-
-
 def _filtered_catalog_select(
     *,
     normalized_q: str | None,
@@ -532,29 +487,6 @@ def _filtered_catalog_select(
     return stmt
 
 
-def _list_catalog_random(
-    session: Session,
-    *,
-    filtered,
-    seed: str,
-    offset: int,
-    limit: int,
-) -> list[DinosaurType]:
-    dialect_name = session.get_bind().dialect.name
-    if dialect_name == "postgresql":
-        order = func.md5(func.concat(DinosaurType.id, seed))
-        rows = session.exec(
-            filtered.order_by(order).offset(offset).limit(limit)
-        ).all()
-        return list(rows)
-
-    all_rows = session.exec(filtered).all()
-    all_rows.sort(
-        key=lambda row: hashlib.md5(f"{row.id}{seed}".encode()).hexdigest()
-    )
-    return all_rows[offset : offset + limit]
-
-
 def get_dinosaur_by_id(session: Session, dinosaur_id: int) -> DinosaurType:
     """Fetch a catalog dinosaur type by id (article / detail routes)."""
     row = session.get(DinosaurType, dinosaur_id)
@@ -583,7 +515,7 @@ def dinosaur_to_summary(
     from app.features.specimens.application.dinosaurs.collect import (
         dinosaur_image_run_dates,
     )
-    from app.schemas.dinosaur import DinosaurSummary, OwnedOccurrenceThumb
+    from app.features.specimens.schemas.dinosaur import DinosaurSummary, OwnedOccurrenceThumb
 
     dino_type = row.dinosaur_type
     type_id = int(dino_type.id)
@@ -653,7 +585,7 @@ def owned_occurrences_for_types(
 ) -> dict[int, list]:
     """Owned occurrence thumbs keyed by dinosaur type id for the viewer."""
     from app.features.media.public import ORIGINAL_VERSION
-    from app.schemas.dinosaur import OwnedOccurrenceThumb
+    from app.features.specimens.schemas.dinosaur import OwnedOccurrenceThumb
 
     if viewer_user_id is None or not type_ids:
         return {}

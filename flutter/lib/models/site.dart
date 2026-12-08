@@ -1,6 +1,7 @@
 import '../utils/display_text.dart';
 import '../utils/period_for_ages.dart';
 import '../utils/relative_time.dart';
+import 'catalog_page.dart';
 
 export 'site_field.dart';
 export 'site_related.dart';
@@ -451,7 +452,7 @@ class SiteSummary {
   }
 }
 
-class SiteListResponse {
+class SiteListResponse implements CatalogPage<SiteSummary> {
   const SiteListResponse({
     required this.items,
     required this.total,
@@ -460,12 +461,15 @@ class SiteListResponse {
     required this.hasNext,
   });
 
+  @override
   final List<SiteSummary> items;
+  @override
   final int total;
   final int limit;
   final int offset;
   final bool hasNext;
 
+  @override
   bool get hasMore => hasNext;
 
   factory SiteListResponse.fromJson(Map<String, dynamic> json) {

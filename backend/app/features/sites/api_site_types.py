@@ -13,7 +13,7 @@ from app.features.sites.application.site_type_list import (
     site_type_to_summary,
 )
 from app.models.user import User
-from app.schemas.site import SiteTypeListResponse
+from app.features.sites.schemas.site import SiteTypeListResponse
 
 router = APIRouter(prefix="/site-types", tags=["site-types"])
 

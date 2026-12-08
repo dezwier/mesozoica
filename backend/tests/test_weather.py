@@ -9,18 +9,17 @@ from unittest.mock import MagicMock
 import httpx
 from sqlmodel import Session, col, select
 
-from app.core.security import create_access_token
-from app.models.data_source import DATA_SOURCE_FIELD
-from app.models.site import Site
-from app.models.user import User
-from app.models.user_site import (
+from app.shared.data_sources import DATA_SOURCE_FIELD
+from app.features.sites.models.site import Site
+from app.features.accounts.models.user import User
+from app.features.sites.models.user_site import (
     USER_SITE_ROLE_DISCOVERER,
     USER_SITE_ROLE_EXHAUSTER,
     UserSite,
 )
-from app.models.weather import Weather
-from app.services.site_common.constants import FIELD_SITE_ID_START
-from app.services.weather_service.persist import (
+from app.features.weather.models import Weather
+from app.shared.geography.constants import FIELD_SITE_ID_START
+from app.features.weather.infrastructure.persist import (
     HourlySample,
     fetch_hourly_for_cells,
     list_active_weather_cells,
@@ -29,13 +28,14 @@ from app.services.weather_service.persist import (
     upsert_hourly_samples,
     weather_series,
 )
-from app.services.weather_service.service import (
+from app.features.weather.infrastructure.service import (
     cell_for,
     clear_weather_cache,
     get_weather,
     weather_type_from_wmo,
 )
-from app.services.weather_service.solar import elevation_degrees, period_at
+from app.features.weather.domain_solar import elevation_degrees, period_at
+from tests.factories import auth_headers
 
 
 def test_weather_type_from_wmo_mapping() -> None:
@@ -100,10 +100,6 @@ def test_period_at_varies_by_longitude() -> None:
     pacific = period_at(latitude=0.0, longitude=-150.0, at=when)
     assert europe == "day"
     assert pacific == "night"
-
-
-def _auth_headers(user: User) -> dict[str, str]:
-    return {"Authorization": f"Bearer {create_access_token({'sub': str(user.id)})}"}
 
 
 def _seed_user(session: Session, username: str = "wx_user") -> User:
@@ -235,7 +231,7 @@ def test_get_weather_prefers_db_over_live_api(session: Session, monkeypatch):
         raise AssertionError("live Open-Meteo should not be called")
 
     monkeypatch.setattr(
-        "app.services.weather_service.service._fetch_open_meteo",
+        "app.features.weather.infrastructure.service._fetch_open_meteo",
         _boom,
     )
     snap = get_weather(lat=50.85, lon=4.35, now=now, session=session)
@@ -266,7 +262,7 @@ def test_get_weather_falls_back_when_stale(session: Session, monkeypatch):
     session.commit()
 
     monkeypatch.setattr(
-        "app.services.weather_service.service._fetch_open_meteo",
+        "app.features.weather.infrastructure.service._fetch_open_meteo",
         lambda lat, lon: ("clear", 18.0, 0),
     )
     snap = get_weather(lat=50.85, lon=4.35, now=now, session=session)
@@ -340,7 +336,7 @@ def test_sync_weather_dry_run_does_not_write(session: Session, monkeypatch):
         }
 
     monkeypatch.setattr(
-        "app.services.weather_service.persist.fetch_minutely_for_cells",
+        "app.features.weather.infrastructure.persist.fetch_minutely_for_cells",
         _fake_fetch,
     )
     summary = sync_weather_for_active_cells(session, dry_run=True)
@@ -420,12 +416,12 @@ def test_weather_forecast_api(client, session: Session, monkeypatch):
     def _series(session, **kwargs):
         return weather_series(session, **kwargs, now=now)
 
-    monkeypatch.setattr("app.api.v1.endpoints.weather.weather_series", _series)
+    monkeypatch.setattr("app.features.weather.api_weather.weather_series", _series)
 
     response = client.get(
         "/api/v1/weather/forecast",
         params={"lat": 50.85, "lon": 4.35, "past_hours": 6, "forecast_hours": 6},
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
     )
     assert response.status_code == 200
     body = response.json()

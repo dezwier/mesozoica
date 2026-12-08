@@ -52,7 +52,7 @@ from app.features.sites.application.summary import (
     site_row_to_summary,
 )
 from app.models.user import User
-from app.schemas.site import (
+from app.features.sites.schemas.site import (
     DiscoverSiteRequest,
     FieldDataPurgeResponse,
     FieldDiscoverResponse,

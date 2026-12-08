@@ -9,7 +9,7 @@ from sqlmodel import Session, col, select
 from app.core.exceptions import NotFoundError
 from app.models.dinosaur_type import DinosaurType
 from app.models.fossil import Fossil
-from app.models.site import Site
+from app.features.sites.models.site import Site
 from app.models.user_fossil import (
     FOSSIL_STATUS_DISCOVERED,
     FOSSIL_STATUS_HIDDEN,
@@ -17,8 +17,8 @@ from app.models.user_fossil import (
     UserFossil,
     role_to_status,
 )
-from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
-from app.schemas.site import SiteDinoFossilGroup, SiteDinosaurThumb, SiteFossilThumb
+from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+from app.features.sites.schemas.site import SiteDinoFossilGroup, SiteDinosaurThumb, SiteFossilThumb
 from app.shared.data_sources import DATA_SOURCE_FIELD
 
 

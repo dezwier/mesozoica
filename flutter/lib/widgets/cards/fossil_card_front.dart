@@ -3,12 +3,10 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../models/fossil.dart';
-import '../../theme/dino_card_theme.dart';
+import 'card_front_scaffold.dart';
+import 'card_status_badge.dart';
 import 'fossil_card_header.dart';
-import 'museum_card_frame.dart';
 import 'fossil_card_image.dart';
-import 'fossil_status_badge.dart';
-import 'occurrence_id_badge.dart';
 
 class FossilCardFront extends StatelessWidget {
   const FossilCardFront({
@@ -28,61 +26,29 @@ class FossilCardFront extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cardTheme = DinoCardTheme.of(context);
     final status = fossil.status?.trim();
-    final showIdBadge = fossil.isField;
-    final showStatus = status != null && status.isNotEmpty;
 
-    return AspectRatio(
-      aspectRatio: DinoCardTheme.cardAspectRatio,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          FossilCardImage(imageUrl: fossil.mainImageUrl),
-          Positioned.fill(
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: FractionallySizedBox(
-                heightFactor: overlayHeightFactor,
-                widthFactor: 1,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: cardTheme.frontOverlayGradient(),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          if (showIdBadge)
-            Positioned(
-              top: 9,
-              left: 9,
-              child: OccurrenceIdBadge(label: fossil.occurrenceIdBadgeLabel),
-            ),
-          if (showStatus)
-            Positioned(
-              top: 9,
-              right: 9,
-              child: FossilStatusBadge(
-                status: status,
-                onStatusSelected: onStatusSelected,
-              ),
-            ),
-          Positioned(
-            left: 18,
-            right: 18,
-            bottom: math.max(16, titleFontSize * 0.45),
-            child: FossilCardHeader(
-              fossil: fossil,
-              titleFontSize: titleFontSize,
-              subtitleFontSize: subtitleFontSize,
-              centered: true,
-              overlayOnImage: true,
-              showOccurrenceSubtitle: true,
-            ),
-          ),
-          const Positioned.fill(child: MuseumCardHairline()),
-        ],
+    return CardFrontScaffold(
+      image: FossilCardImage(imageUrl: fossil.mainImageUrl),
+      overlayHeightFactor: overlayHeightFactor,
+      idBadgeLabel: fossil.isField ? fossil.occurrenceIdBadgeLabel : null,
+      statusBadge: status != null && status.isNotEmpty
+          ? CardStatusBadge(
+              status: status,
+              options: kFossilStatusOptions,
+              tooltip: 'Change fossil status',
+              underscoresAsSpaces: true,
+              onStatusSelected: onStatusSelected,
+            )
+          : null,
+      titleBottom: math.max(16, titleFontSize * 0.45),
+      title: FossilCardHeader(
+        fossil: fossil,
+        titleFontSize: titleFontSize,
+        subtitleFontSize: subtitleFontSize,
+        centered: true,
+        overlayOnImage: true,
+        showOccurrenceSubtitle: true,
       ),
     );
   }

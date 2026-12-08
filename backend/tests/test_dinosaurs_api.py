@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 from sqlmodel import Session
 
-from app.models.dinosaur_type import DinosaurType
+from app.features.specimens.models.dinosaur_type import DinosaurType
 from tests.helpers.dinosaur_fixtures import seed_dinosaur_type
 
 
@@ -113,7 +113,7 @@ def test_list_dinosaurs_defaults_to_catalog_mode(client, session):
 
 def test_list_dinosaurs_inventory_empty_without_occurrences(client, session):
     from app.core.security import create_access_token
-    from app.models.user import User
+    from app.features.accounts.models.user import User
 
     _seed_tyrannosaurus(session)
     user = User(
@@ -138,9 +138,9 @@ def test_list_dinosaurs_inventory_empty_without_occurrences(client, session):
 
 def test_list_dinosaurs_inventory_includes_created_at(client, session):
     from app.core.security import create_access_token
-    from app.models.dinosaur import Dinosaur
-    from app.models.user import User
-    from app.models.user_dinosaur import USER_DINOSAUR_ROLE_MODELLED, UserDinosaur
+    from app.features.specimens.models.dinosaur import Dinosaur
+    from app.features.accounts.models.user import User
+    from app.features.specimens.models.user_dinosaur import USER_DINOSAUR_ROLE_MODELLED, UserDinosaur
 
     dino_type = _seed_tyrannosaurus(session)
     user = User(
@@ -183,9 +183,9 @@ def test_list_dinosaurs_inventory_includes_created_at(client, session):
 
 def test_list_dinosaurs_catalog_owned_occurrences(client, session):
     from app.core.security import create_access_token
-    from app.models.dinosaur import Dinosaur
-    from app.models.user import User
-    from app.models.user_dinosaur import USER_DINOSAUR_ROLE_MODELLED, UserDinosaur
+    from app.features.specimens.models.dinosaur import Dinosaur
+    from app.features.accounts.models.user import User
+    from app.features.specimens.models.user_dinosaur import USER_DINOSAUR_ROLE_MODELLED, UserDinosaur
 
     dino_type = _seed_tyrannosaurus(session)
     user = User(
@@ -241,7 +241,7 @@ def test_list_dinosaurs_catalog_owned_occurrences_empty_without_links(
     client, session
 ):
     from app.core.security import create_access_token
-    from app.models.user import User
+    from app.features.accounts.models.user import User
 
     _seed_tyrannosaurus(session)
     user = User(
@@ -266,7 +266,7 @@ def test_list_dinosaurs_catalog_owned_occurrences_empty_without_links(
 
 def test_collect_dinosaur_admin_flow(client, session):
     from app.core.security import create_access_token
-    from app.models.user import User
+    from app.features.accounts.models.user import User
 
     dino_type = _seed_tyrannosaurus(session)
     admin = User(
@@ -667,7 +667,7 @@ def test_list_dinosaurs_catalog_sorts_imaged_first_then_name(client, session):
 
 
 def test_list_dinosaurs_catalog_sorts_by_archive_fossil_count_desc(client, session):
-    from app.models.fossil import Fossil
+    from app.features.specimens.models.fossil import Fossil
     from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
 
     few = seed_dinosaur_type(
@@ -838,9 +838,9 @@ def test_list_dinosaurs_filter_length_and_mass(client, session):
 
 def test_list_dinosaurs_filter_diet_and_size_inventory(client, session):
     from app.core.security import create_access_token
-    from app.models.dinosaur import Dinosaur
-    from app.models.user import User
-    from app.models.user_dinosaur import USER_DINOSAUR_ROLE_MODELLED, UserDinosaur
+    from app.features.specimens.models.dinosaur import Dinosaur
+    from app.features.accounts.models.user import User
+    from app.features.specimens.models.user_dinosaur import USER_DINOSAUR_ROLE_MODELLED, UserDinosaur
 
     carnivore = seed_dinosaur_type(
         session,

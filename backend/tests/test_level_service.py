@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 from datetime import date
+from functools import partial
 
 from sqlmodel import Session
 
 from app.core.game_config import get_game_config
-from app.models.user import User
-from app.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
-from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
-from app.schemas.auth import UpdateDistanceRequest
-from app.services.level_service import (
+from app.features.specimens.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
+from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+from app.features.accounts.schemas.auth import UpdateDistanceRequest
+from app.features.progression.application import (
     CAREER_THRESHOLDS,
     SKILL_THRESHOLDS,
     award_discover_site_as_first_xp,
@@ -29,10 +29,14 @@ from app.services.level_service import (
     progress_in_level,
     xp_for_level,
 )
-from app.services.level_service.backfill import compute_skill_xp_from_history
-from app.services.user_service import user_to_profile_response
-from app.services.walk_distance_service import apply_distance_update
+from app.features.progression.application.backfill import compute_skill_xp_from_history
+from app.features.accounts.application.users import user_to_profile_response
+from app.features.accounts.application.walk_distance import apply_distance_update
 from tests.helpers.parents import seed_fossils, seed_sites
+from tests.factories import make_user
+
+
+_make_user = partial(make_user, username="leveler")
 
 
 def test_xp_for_level_anchors() -> None:
@@ -89,19 +93,6 @@ def test_career_title_from_career_level() -> None:
     assert title2 == cfg.career_titles[1]
     # Levels past the title list reuse the top title.
     assert career_title_for_level(120) == cfg.career_titles[-1]
-
-
-def _make_user(session: Session, **kwargs) -> User:
-    defaults = dict(
-        username="leveler",
-        email="leveler@example.com",
-    )
-    defaults.update(kwargs)
-    user = User(**defaults)
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    return user
 
 
 def test_award_site_and_fossil_xp(session: Session) -> None:

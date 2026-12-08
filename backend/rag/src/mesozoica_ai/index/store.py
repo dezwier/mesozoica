@@ -156,13 +156,6 @@ class AzureSearchKnowledgeStore:
             )
         return self.write_client
 
-    def inventory_rows(self) -> list[dict[str, Any]]:
-        """Return all indexed chunk identity fields for inventory summaries."""
-        return self._search_all(
-            {},
-            select=["id", "subject_id", "source", "source_id", "document_id"],
-        )
-
     def list_ids(self, filters: dict[str, Any]) -> list[str]:
         """List chunk keys within an exact scope."""
         return [

@@ -111,7 +111,7 @@ def register_user(username: str, email: str, full_name: str | None = "Dr. Rex") 
     """
     from app.core.security import create_access_token
     from app.features.accounts.application.users import user_to_response
-    from app.models.user import User
+    from app.features.accounts.models.user import User
 
     with Session(engine) as db:
         user = User(

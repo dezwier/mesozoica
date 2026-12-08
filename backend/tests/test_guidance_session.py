@@ -3,135 +3,31 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from decimal import Decimal
+from functools import partial
 
 from sqlmodel import Session, select
 
 from app.core.game_config import get_game_config
-from app.core.security import create_access_token
-from app.models.data_source import DATA_SOURCE_FIELD
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.models.tool import Tool
-from app.models.tool_session import (
+from app.features.tools.models.tool_session import (
     ACTION_KEY_GEO_COMPASS,
     ACTION_KEY_PROXIMITY_SCANNER,
     SESSION_STATUS_ACTIVE,
     SESSION_STATUS_CANCELLED,
     ToolSession,
 )
-from app.models.tool_type import ToolType
-from app.models.user import User
-from app.models.user_tool import USER_TOOL_ACTION_OWNED, UserTool
-from app.services.site_common.discovery_params import resolve_site_discovery_params
-from app.services.tool_action_service.tool_session import start_timed_session
+from app.features.sites.domain.discovery_params import resolve_site_discovery_params
+from app.features.tools.application.actions.tool_session import start_timed_session
+from tests.factories import (
+    auth_headers,
+    grant_tool,
+    make_site,
+    make_tool_type,
+    make_user,
+)
 
 
-def _auth_headers(user: User) -> dict[str, str]:
-    token = create_access_token({"sub": str(user.id)})
-    return {"Authorization": f"Bearer {token}"}
-
-
-def _user(session: Session, *, username: str = "guide") -> User:
-    user = User(
-        username=username,
-        email=f"{username}@example.com",
-        password="x",
-    )
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    return user
-
-
-def _tool(
-    session: Session,
-    *,
-    name: str,
-    action: str = "Consult",
-) -> ToolType:
-    tool = ToolType(
-        name=name,
-        category="1 field_survey",
-        scientific_tool="guidance",
-        description="test",
-        rarity=1,
-        action=action,
-    )
-    session.add(tool)
-    session.commit()
-    session.refresh(tool)
-    return tool
-
-
-def _grant(session: Session, *, user_id: int, tool_id: int) -> Tool:
-    instance = Tool(tool_type_id=tool_id, level=1)
-    session.add(instance)
-    session.flush()
-    session.add(
-        UserTool(
-            user_id=user_id,
-            tool_id=int(instance.id),
-            action=USER_TOOL_ACTION_OWNED,
-        )
-    )
-    session.commit()
-    session.refresh(instance)
-    return instance
-
-
-def _grant_with_params(
-    session: Session,
-    *,
-    user_id: int,
-    tool_id: int,
-    params_json: dict,
-) -> Tool:
-    instance = Tool(
-        tool_type_id=tool_id,
-        level=1,
-        params_json=params_json,
-    )
-    session.add(instance)
-    session.flush()
-    session.add(
-        UserTool(
-            user_id=user_id,
-            tool_id=int(instance.id),
-            action=USER_TOOL_ACTION_OWNED,
-        )
-    )
-    session.commit()
-    session.refresh(instance)
-    return instance
-
-
-def _site(
-    session: Session,
-    *,
-    site_id: int,
-    lat: float,
-    lon: float,
-) -> Site:
-    site_type = session.exec(select(SiteType)).first()
-    if site_type is None:
-        site_type = SiteType(period="cretaceous", rock_type="sandstone")
-        session.add(site_type)
-        session.commit()
-        session.refresh(site_type)
-    site = Site(
-        site_id=site_id,
-        latitude=Decimal(str(lat)),
-        longitude=Decimal(str(lon)),
-        rock_type="sandstone",
-        period="cretaceous",
-        site_type_id=site_type.id,
-        data_source=DATA_SOURCE_FIELD,
-    )
-    session.add(site)
-    session.commit()
-    session.refresh(site)
-    return site
+_user = partial(make_user, username="guide")
+_tool = partial(make_tool_type, scientific_tool="guidance", action="Consult")
 
 
 def test_tool_actions_yaml_loads_guidance_knobs() -> None:
@@ -159,9 +55,9 @@ def test_start_guidance_session_snapshots_and_replaces(
     user = _user(session)
     compass = _tool(session, name="Geo Compass", action="Consult")
     scanner = _tool(session, name="Proximity Scanner", action="Track")
-    _grant(session, user_id=int(user.id), tool_id=int(compass.id))
-    _grant(session, user_id=int(user.id), tool_id=int(scanner.id))
-    headers = _auth_headers(user)
+    grant_tool(session, user_id=int(user.id), tool_id=int(compass.id))
+    grant_tool(session, user_id=int(user.id), tool_id=int(scanner.id))
+    headers = auth_headers(user)
 
     first = client.post(
         f"/api/v1/tools/{compass.id}/sessions",
@@ -204,7 +100,7 @@ def test_start_guidance_session_uses_instance_params(
     compass = _tool(session, name="Geo Compass")
     scanner = _tool(session, name="Proximity Scanner", action="Track")
 
-    _grant_with_params(
+    grant_tool(
         session,
         user_id=int(user.id),
         tool_id=int(compass.id),
@@ -214,7 +110,7 @@ def test_start_guidance_session_uses_instance_params(
             "discovery_chance": 0.33,
         },
     )
-    _grant_with_params(
+    grant_tool(
         session,
         user_id=int(user.id),
         tool_id=int(scanner.id),
@@ -223,7 +119,7 @@ def test_start_guidance_session_uses_instance_params(
             "exactness": 0.25,
         },
     )
-    headers = _auth_headers(user)
+    headers = auth_headers(user)
 
     compass_resp = client.post(
         f"/api/v1/tools/{compass.id}/sessions",
@@ -261,10 +157,10 @@ def test_resolve_discovery_boost_only_for_nearest(
     get_game_config.cache_clear()
     user = _user(session, username="boost")
     compass = _tool(session, name="Geo Compass")
-    _grant(session, user_id=int(user.id), tool_id=int(compass.id))
+    grant_tool(session, user_id=int(user.id), tool_id=int(compass.id))
 
-    near = _site(session, site_id=92001, lat=40.0, lon=-100.0)
-    far = _site(session, site_id=92002, lat=40.01, lon=-100.0)
+    near = make_site(session, site_id=92001, lat=40.0, lon=-100.0)
+    far = make_site(session, site_id=92002, lat=40.01, lon=-100.0)
 
     start_timed_session(
         session, user_id=int(user.id), tool_id=int(compass.id)
@@ -301,8 +197,8 @@ def test_proximity_session_does_not_boost(session: Session) -> None:
     get_game_config.cache_clear()
     user = _user(session, username="prox")
     scanner = _tool(session, name="Proximity Scanner", action="Track")
-    _grant(session, user_id=int(user.id), tool_id=int(scanner.id))
-    site = _site(session, site_id=92011, lat=41.0, lon=-101.0)
+    grant_tool(session, user_id=int(user.id), tool_id=int(scanner.id))
+    site = make_site(session, site_id=92011, lat=41.0, lon=-101.0)
 
     baseline = resolve_site_discovery_params(
         session,
@@ -328,8 +224,8 @@ def test_expired_session_ignored(session: Session) -> None:
     get_game_config.cache_clear()
     user = _user(session, username="expired")
     compass = _tool(session, name="Geo Compass")
-    instance = _grant(session, user_id=int(user.id), tool_id=int(compass.id))
-    site = _site(session, site_id=92021, lat=42.0, lon=-102.0)
+    instance = grant_tool(session, user_id=int(user.id), tool_id=int(compass.id))
+    site = make_site(session, site_id=92021, lat=42.0, lon=-102.0)
 
     now = datetime.utcnow()
     session.add(

@@ -8,9 +8,9 @@ from unittest.mock import patch
 import pytest
 from sqlmodel import Session
 
-from app.models.dinosaur_type import DinosaurType
-from app.models.fossil import Fossil
-from app.services.fossil_enrichment_service.sync import (
+from app.features.specimens.models.dinosaur_type import DinosaurType
+from app.features.specimens.models.fossil import Fossil
+from app.features.ingestion.application.fossil_enrichment.sync import (
     EnrichCounters,
     EnrichSummary,
     enrich_exit_code,
@@ -76,7 +76,7 @@ def _seed_fossil(
 def openai_key(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     monkeypatch.setattr(
-        "app.services.fossil_enrichment_service.sync.settings.openai_api_key",
+        "app.features.ingestion.application.fossil_enrichment.sync.settings.openai_api_key",
         "test-key",
     )
 
@@ -85,7 +85,7 @@ def test_enrich_writes_fields_and_sets_flag(session: Session):
     fossil, _dinosaur = _seed_fossil(session)
 
     with patch(
-        "app.services.fossil_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.fossil_enrichment.sync.call_openai_api",
         return_value=(_llm_response(), {"prompt_tokens": 100, "output_tokens": 50}),
     ):
         summary = enrich_fossils(session, dry_run=False)
@@ -111,7 +111,7 @@ def test_enrich_tags_llm_feature(session: Session):
     _seed_fossil(session)
 
     with patch(
-        "app.services.fossil_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.fossil_enrichment.sync.call_openai_api",
         return_value=(_llm_response(), {"prompt_tokens": 100, "output_tokens": 50}),
     ) as mock_api:
         enrich_fossils(session, dry_run=False)
@@ -123,7 +123,7 @@ def test_enrich_tags_llm_feature(session: Session):
 def test_enrich_skips_already_enriched(session: Session):
     _seed_fossil(session, llm_enriched=True)
 
-    with patch("app.services.fossil_enrichment_service.sync.call_openai_api") as mock_api:
+    with patch("app.features.ingestion.application.fossil_enrichment.sync.call_openai_api") as mock_api:
         summary = enrich_fossils(session, dry_run=False)
 
     mock_api.assert_not_called()
@@ -135,7 +135,7 @@ def test_enrich_overwrite_refreshes_enriched(session: Session):
     fossil, _dinosaur = _seed_fossil(session, llm_enriched=True)
 
     with patch(
-        "app.services.fossil_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.fossil_enrichment.sync.call_openai_api",
         return_value=(_llm_response(), {}),
     ):
         summary = enrich_fossils(session, dry_run=False, overwrite=True)
@@ -149,7 +149,7 @@ def test_enrich_failure_does_not_set_flag(session: Session):
     fossil, _dinosaur = _seed_fossil(session, fossil_id=100002)
 
     with patch(
-        "app.services.fossil_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.fossil_enrichment.sync.call_openai_api",
         side_effect=RuntimeError("API failed"),
     ):
         summary = enrich_fossils(session, dry_run=False)
@@ -207,7 +207,7 @@ def test_enrich_prioritizes_custom_image_candidates(session: Session):
     )
 
     with patch(
-        "app.services.fossil_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.fossil_enrichment.sync.call_openai_api",
         return_value=(_llm_response(), {}),
     ) as mock_api:
         summary = enrich_fossils(session, dry_run=False, max_records=1)
@@ -235,7 +235,7 @@ def test_enrich_prioritizes_fossils_synced_before_custom_image(session: Session)
     )
 
     with patch(
-        "app.services.fossil_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.fossil_enrichment.sync.call_openai_api",
         return_value=(_llm_response(), {}),
     ) as mock_api:
         summary = enrich_fossils(session, dry_run=False, max_records=1)
@@ -254,7 +254,7 @@ def test_enrich_overwrite_resets_flags_before_processing(session: Session):
     )
 
     with patch(
-        "app.services.fossil_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.fossil_enrichment.sync.call_openai_api",
         return_value=(_llm_response(), {}),
     ) as mock_api:
         summary = enrich_fossils(session, dry_run=False, overwrite=True, max_records=1)
@@ -277,7 +277,7 @@ def test_enrich_resume_after_interrupted_overwrite(session: Session):
     )
 
     with patch(
-        "app.services.fossil_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.fossil_enrichment.sync.call_openai_api",
         return_value=(_llm_response(), {}),
     ):
         enrich_fossils(session, dry_run=False, overwrite=True, max_records=1)
@@ -285,7 +285,7 @@ def test_enrich_resume_after_interrupted_overwrite(session: Session):
     session.refresh(fossil_done)
     session.refresh(fossil_pending)
     with patch(
-        "app.services.fossil_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.fossil_enrichment.sync.call_openai_api",
         return_value=(_llm_response(), {}),
     ) as mock_api:
         summary = enrich_fossils(session, dry_run=False)
@@ -303,7 +303,7 @@ def test_enrich_dinos_limits_candidates(session: Session):
     _seed_fossil(session, fossil_id=300002, dinosaur_name="Velociraptor")
 
     with patch(
-        "app.services.fossil_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.fossil_enrichment.sync.call_openai_api",
         return_value=(_llm_response(), {}),
     ) as mock_api:
         summary = enrich_fossils(session, dry_run=False, dinos=["Velociraptor"])
@@ -334,7 +334,7 @@ def test_enrich_applies_pbdb_hints_when_llm_subcategory_unknown(session: Session
     session.commit()
 
     with patch(
-        "app.services.fossil_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.fossil_enrichment.sync.call_openai_api",
         return_value=({"llm_subcategory": "unknown"}, {}),
     ):
         enrich_fossils(session, dry_run=False, max_records=1)

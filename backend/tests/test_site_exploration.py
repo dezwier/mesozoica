@@ -2,78 +2,32 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
+from functools import partial
 
 from conftest import register_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session, col, select
 
-from app.models.data_source import DATA_SOURCE_FIELD
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.models.user import User
-from app.models.user_site import (
+from app.features.sites.models.site import Site
+from app.features.sites.models.user_site import (
     USER_SITE_ROLE_DISCOVERER,
     USER_SITE_ROLE_IDENTIFIER,
     UserSite,
 )
-from app.schemas.site import SiteExplorationEntry, SiteExplorationUpdateRequest
-from app.services.level_service import get_skill_xp
-from app.services.site_exploration_service import apply_site_exploration_update
-from app.services.site_service.dimension_display import (
+from app.features.sites.schemas.site import SiteExplorationEntry, SiteExplorationUpdateRequest
+from app.features.progression.application import get_skill_xp
+from app.features.sites.application.exploration import apply_site_exploration_update
+from app.features.sites.application.dimension_display import (
     SiteDimensionKey,
     apply_documentation_progress,
     build_site_dimension_bands,
 )
-from app.services.site_service.summary import SiteRow, site_row_to_summary
+from app.features.sites.application.summary import SiteRow, site_row_to_summary
+from tests.factories import make_user, seed_field_site
 
 
-def _make_user(session: Session, **kwargs) -> User:
-    defaults = dict(
-        username="explorer",
-        email="explorer@example.com",
-    )
-    defaults.update(kwargs)
-    user = User(**defaults)
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    return user
-
-
-def _seed_field_site(session: Session, *, site_id: int = 1_000_000_701) -> Site:
-    site_type = session.exec(
-        select(SiteType).where(
-            col(SiteType.period) == "cretaceous",
-            col(SiteType.rock_type) == "sandstone",
-        )
-    ).first()
-    if site_type is None:
-        site_type = SiteType(period="cretaceous", rock_type="sandstone")
-        session.add(site_type)
-        session.commit()
-        session.refresh(site_type)
-
-    site = Site(
-        site_id=site_id,
-        latitude=Decimal("40.000000"),
-        longitude=Decimal("-100.000000"),
-        country_code="US",
-        state="Montana",
-        rock_type="sandstone",
-        period="cretaceous",
-        site_type_id=site_type.id,
-        data_source=DATA_SOURCE_FIELD,
-        odd_dino_count=0.7,
-        odd_fossil_count=0.5,
-        odd_completeness=0.5,
-        odd_quality=0.5,
-        odd_depth=0.3,
-    )
-    session.add(site)
-    session.commit()
-    session.refresh(site)
-    return site
+_seed_field_site = partial(seed_field_site, site_id=1_000_000_701)
+_make_user = partial(make_user, username="explorer")
 
 
 def _discovered_identified(
@@ -169,8 +123,8 @@ def test_site_row_to_summary_includes_documentation_progress() -> None:
 def test_documentation_completes_and_freezes(
     session: Session, monkeypatch
 ) -> None:
-    from app.services.level_service.skills import set_skill_xp
-    from app.services.level_service.xp_table import SKILL_THRESHOLDS
+    from app.features.progression.application.skills import set_skill_xp
+    from app.features.progression.application.xp_table import SKILL_THRESHOLDS
 
     pushes: list[dict] = []
 
@@ -229,7 +183,7 @@ def test_documentation_completes_and_freezes(
     assert profile.skill_breakdown["field_survey"]["document_site"] == 20
     assert profile.skill_breakdown["field_survey"]["document_site_as_first"] == 20
 
-    from app.models.user_notification import UserNotification, UserNotificationType
+    from app.features.accounts.models.user_notification import UserNotification, UserNotificationType
 
     assert len(celebrations) == 1
     assert celebrations[0].type == UserNotificationType.SITE_DOCUMENTED
@@ -284,8 +238,8 @@ def test_documentation_completes_and_freezes(
 def test_second_documenter_skips_document_site_as_first_xp(
     session: Session, monkeypatch
 ) -> None:
-    from app.services.level_service.skills import set_skill_xp
-    from app.services.level_service.xp_table import SKILL_THRESHOLDS
+    from app.features.progression.application.skills import set_skill_xp
+    from app.features.progression.application.xp_table import SKILL_THRESHOLDS
 
     monkeypatch.setattr(
         "app.features.accounts.application.celebrations.send_site_celebration_push",

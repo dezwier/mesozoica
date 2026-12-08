@@ -7,15 +7,11 @@ from pathlib import Path
 
 from sqlmodel import Session
 
-from app.models.dinosaur_type import DinosaurType
-from app.models.fossil import Fossil
-from app.services.dinosaur_image_generation_service.generate import (
-    _select_candidates as select_dino_candidates,
-)
-from app.services.fossil_image_generation_service.generate import (
-    _select_candidates as select_fossil_candidates,
-)
-from app.services.image_generation_service.local_files import (
+from app.features.specimens.models.dinosaur_type import DinosaurType
+from app.features.specimens.models.fossil import Fossil
+from app.features.media.application.image_kinds import select_dinosaurs as select_dino_candidates
+from app.features.media.application.image_kinds import select_fossils as select_fossil_candidates
+from app.features.media.infrastructure.image_generation.local_files import (
     has_local_image,
     scan_existing_stems,
 )
@@ -78,14 +74,14 @@ def test_dinosaur_candidates_prioritize_archive_fossil_count(session: Session, t
         existing_stems=set(),
     )
     assert skipped_existing == 0
-    assert [item.dinosaur.name for item in candidates[:3]] == [
+    assert [item.row.name for item in candidates[:3]] == [
         "HighCount",
         "LowCount",
         "FieldOnly",
     ]
-    assert candidates[0].fossil_count == 2
-    assert candidates[1].fossil_count == 1
-    assert candidates[2].fossil_count == 0
+    assert candidates[0].rank == 2
+    assert candidates[1].rank == 1
+    assert candidates[2].rank == 0
 
 
 def test_dinosaur_candidates_skip_existing_image(session: Session, tmp_path: Path):
@@ -131,10 +127,10 @@ def test_fossil_candidates_prioritize_dinos_with_images(session: Session, tmp_pa
     )
     assert skipped_existing == 0
     assert len(candidates) == 2
-    assert candidates[0].fossil.id == 202
-    assert candidates[0].dinosaur_has_image is True
-    assert candidates[1].fossil.id == 201
-    assert candidates[1].dinosaur_has_image is False
+    assert candidates[0].row.id == 202
+    assert candidates[0].rank == 1
+    assert candidates[1].row.id == 201
+    assert candidates[1].rank == 0
 
 
 def test_fossil_candidates_skip_not_llm_enriched(session: Session, tmp_path: Path):
@@ -157,4 +153,4 @@ def test_fossil_candidates_skip_not_llm_enriched(session: Session, tmp_path: Pat
     )
     assert skipped_existing == 0
     assert len(candidates) == 1
-    assert candidates[0].fossil.id == 301
+    assert candidates[0].row.id == 301

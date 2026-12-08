@@ -5,7 +5,7 @@ from fastapi.testclient import TestClient
 from lfd_account import Claims
 from sqlmodel import Session, select
 
-from app.models.user import User
+from app.features.accounts.models.user import User
 
 URL = "/api/v1/auth/firebase"
 

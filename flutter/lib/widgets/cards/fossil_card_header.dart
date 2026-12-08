@@ -33,21 +33,17 @@ class FossilCardHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cardTheme = DinoCardTheme.of(context);
-    final titleStyle = overlayOnImage
-        ? cardTheme.frontOverlayTitleStyle(fontSize: titleFontSize)
-        : useFrontTitleStyle
-        ? cardTheme.frontTitleStyle(fontSize: titleFontSize)
-        : cardTheme.titleStyle(fontSize: titleFontSize);
-    final subtitleStyle = overlayOnImage
-        ? (fossil.isField
-              ? cardTheme.frontOverlaySubtitleStyle(fontSize: subtitleFontSize)
-              : cardTheme.frontOverlayBodyStyle(fontSize: 13))
-        : cardTheme
-              .subtitleStyle(fontSize: subtitleFontSize)
-              .copyWith(
-                color: cardTheme.cardTextMuted,
-                fontWeight: FontWeight.w500,
-              );
+    final titleStyle = cardTheme.headerTitleStyle(
+      fontSize: titleFontSize,
+      overlayOnImage: overlayOnImage,
+      frontTone: useFrontTitleStyle,
+    );
+    final subtitleStyle = overlayOnImage && !fossil.isField
+        ? cardTheme.frontOverlayBodyStyle(fontSize: 13)
+        : cardTheme.headerSubtitleStyle(
+            fontSize: subtitleFontSize,
+            overlayOnImage: overlayOnImage,
+          );
     final subtitle =
         subtitleOverride ??
         (showOccurrenceSubtitle ? fossil.displaySubtitle : null);

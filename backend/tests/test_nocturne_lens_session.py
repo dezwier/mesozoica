@@ -3,30 +3,33 @@
 from __future__ import annotations
 
 from datetime import datetime
-from decimal import Decimal
+from functools import partial
 
 import pytest
 from sqlmodel import Session, select
 
 from app.core.game_config import get_game_config
-from app.core.security import create_access_token
-from app.models.data_source import DATA_SOURCE_FIELD
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.models.tool import Tool
-from app.models.tool_session import (
+from app.features.tools.models.tool_session import (
     ACTION_KEY_NOCTURNE_LENS,
     SESSION_STATUS_ACTIVE,
     SESSION_STATUS_CANCELLED,
     ToolSession,
 )
-from app.models.tool_type import ToolType
-from app.models.user import User
-from app.models.user_tool import USER_TOOL_ACTION_OWNED, UserTool
-from app.services.site_common.discovery_params import resolve_site_discovery_params
-from app.services.tool_action_service.tool_session import start_timed_session
-from app.services.weather_service.service import WeatherSnapshot, cell_for
-from app.services.weather_service.solar import period_at
+from app.features.sites.domain.discovery_params import resolve_site_discovery_params
+from app.features.tools.application.actions.tool_session import start_timed_session
+from app.features.weather.infrastructure.service import WeatherSnapshot, cell_for
+from app.features.weather.domain_solar import period_at
+from tests.factories import (
+    auth_headers,
+    grant_tool,
+    make_site,
+    make_tool_type,
+    make_user,
+)
+
+
+_user = partial(make_user, username="nocturne")
+_tool = partial(make_tool_type, name="Nocturne Lens", scientific_tool="night-vision goggles", action="Pierce", rarity=2)
 
 
 def _stub_overcast_weather(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -40,93 +43,7 @@ def _stub_overcast_weather(monkeypatch: pytest.MonkeyPatch) -> None:
             wmo_code=3,
         )
 
-    monkeypatch.setattr("app.services.weather_service.get_weather", _fake)
-
-
-def _auth_headers(user: User) -> dict[str, str]:
-    token = create_access_token({"sub": str(user.id)})
-    return {"Authorization": f"Bearer {token}"}
-
-
-def _user(session: Session, *, username: str = "nocturne") -> User:
-    user = User(
-        username=username,
-        email=f"{username}@example.com",
-        password="x",
-    )
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    return user
-
-
-def _tool(session: Session, *, name: str = "Nocturne Lens") -> ToolType:
-    tool = ToolType(
-        name=name,
-        category="1 field_survey",
-        scientific_tool="night-vision goggles",
-        description="test",
-        rarity=2,
-        action="Pierce",
-    )
-    session.add(tool)
-    session.commit()
-    session.refresh(tool)
-    return tool
-
-
-def _grant(
-    session: Session,
-    *,
-    user_id: int,
-    tool_id: int,
-    params_json: dict | None = None,
-) -> Tool:
-    instance = Tool(
-        tool_type_id=tool_id,
-        level=1,
-        params_json=params_json,
-    )
-    session.add(instance)
-    session.flush()
-    session.add(
-        UserTool(
-            user_id=user_id,
-            tool_id=int(instance.id),
-            action=USER_TOOL_ACTION_OWNED,
-        )
-    )
-    session.commit()
-    session.refresh(instance)
-    return instance
-
-
-def _site(
-    session: Session,
-    *,
-    site_id: int,
-    lat: float,
-    lon: float,
-) -> Site:
-    site_type = session.exec(select(SiteType)).first()
-    if site_type is None:
-        site_type = SiteType(period="cretaceous", rock_type="sandstone")
-        session.add(site_type)
-        session.commit()
-        session.refresh(site_type)
-    site = Site(
-        site_id=site_id,
-        latitude=Decimal(str(lat)),
-        longitude=Decimal(str(lon)),
-        rock_type="sandstone",
-        period="cretaceous",
-        site_type_id=site_type.id,
-        data_source=DATA_SOURCE_FIELD,
-    )
-    session.add(site)
-    session.commit()
-    session.refresh(site)
-    return site
+    monkeypatch.setattr("app.features.weather.infrastructure.service.get_weather", _fake)
 
 
 def test_tool_actions_yaml_loads_nocturne_lens_knobs() -> None:
@@ -144,13 +61,13 @@ def test_start_nocturne_rejects_off_night(
 ) -> None:
     get_game_config.cache_clear()
     monkeypatch.setattr(
-        "app.services.tool_action_service.tool_session.timed.period_at",
+        "app.features.tools.application.actions.tool_session.timed.period_at",
         lambda **_: "dusk",
     )
     user = _user(session)
     tool = _tool(session)
-    _grant(session, user_id=int(user.id), tool_id=int(tool.id))
-    headers = _auth_headers(user)
+    grant_tool(session, user_id=int(user.id), tool_id=int(tool.id))
+    headers = auth_headers(user)
 
     resp = client.post(
         f"/api/v1/tools/{tool.id}/sessions",
@@ -166,13 +83,13 @@ def test_start_nocturne_at_night_snapshots_gate(
 ) -> None:
     get_game_config.cache_clear()
     monkeypatch.setattr(
-        "app.services.tool_action_service.tool_session.timed.period_at",
+        "app.features.tools.application.actions.tool_session.timed.period_at",
         lambda **_: "night",
     )
     user = _user(session)
     tool = _tool(session)
-    _grant(session, user_id=int(user.id), tool_id=int(tool.id))
-    headers = _auth_headers(user)
+    grant_tool(session, user_id=int(user.id), tool_id=int(tool.id))
+    headers = auth_headers(user)
 
     resp = client.post(
         f"/api/v1/tools/{tool.id}/sessions",
@@ -199,15 +116,15 @@ def test_nocturne_boosts_at_night_and_autostops_at_dusk(
     _stub_overcast_weather(monkeypatch)
     user = _user(session, username="nightboost")
     tool = _tool(session)
-    _grant(session, user_id=int(user.id), tool_id=int(tool.id))
-    site = _site(session, site_id=91001, lat=50.0, lon=4.0)
+    grant_tool(session, user_id=int(user.id), tool_id=int(tool.id))
+    site = make_site(session, site_id=91001, lat=50.0, lon=4.0)
 
     monkeypatch.setattr(
-        "app.services.tool_action_service.tool_session.timed.period_at",
+        "app.features.tools.application.actions.tool_session.timed.period_at",
         lambda **_: "night",
     )
     monkeypatch.setattr(
-        "app.services.site_common.discovery_params.period_at",
+        "app.features.sites.domain.discovery_params.period_at",
         lambda **_: "night",
     )
     row = start_timed_session(
@@ -227,7 +144,7 @@ def test_nocturne_boosts_at_night_and_autostops_at_dusk(
         lat=50.0,
         lon=4.0,
     )
-    from app.services.level_service.main_params import (
+    from app.features.progression.application.main_params import (
         apply_ambient_modifiers,
         apply_modifier,
         resolve_site_discovery_main_params,
@@ -259,7 +176,7 @@ def test_nocturne_boosts_at_night_and_autostops_at_dusk(
     assert night_params.base_discovery_chance == pytest.approx(expected_chance)
 
     monkeypatch.setattr(
-        "app.services.site_common.discovery_params.period_at",
+        "app.features.sites.domain.discovery_params.period_at",
         lambda **_: "dusk",
     )
     dusk_params = resolve_site_discovery_params(

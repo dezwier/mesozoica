@@ -2,22 +2,27 @@
 
 from datetime import datetime
 from decimal import Decimal
+from functools import partial
 
 from sqlmodel import Session
 
 from app.core.security import create_access_token
-from app.models.dinosaur_type import DinosaurType
-from app.models.fossil import Fossil
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.models.user import User
-from app.models.user_site import (
+from app.features.specimens.models.dinosaur_type import DinosaurType
+from app.features.specimens.models.fossil import Fossil
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
+from app.features.accounts.models.user import User
+from app.features.sites.models.user_site import (
     USER_SITE_ROLE_DISCOVERER,
     USER_SITE_ROLE_PROTECTOR,
     UserSite,
 )
-from app.services.weather_service.service import WeatherSnapshot, cell_for
-from app.services.weather_service.solar import period_at
+from app.features.weather.infrastructure.service import WeatherSnapshot, cell_for
+from app.features.weather.domain_solar import period_at
+from tests.factories import headers_for
+
+
+_admin_auth_headers = partial(headers_for, is_admin=True)
 
 
 def _stub_overcast_weather(monkeypatch) -> None:
@@ -33,7 +38,7 @@ def _stub_overcast_weather(monkeypatch) -> None:
             wmo_code=3,
         )
 
-    monkeypatch.setattr("app.services.weather_service.get_weather", _fake)
+    monkeypatch.setattr("app.features.weather.infrastructure.service.get_weather", _fake)
 
 
 def _seed_site_type(session: Session) -> SiteType:
@@ -46,20 +51,6 @@ def _seed_site_type(session: Session) -> SiteType:
     session.commit()
     session.refresh(row)
     return row
-
-
-def _admin_auth_headers(session: Session, *, username: str = "admin") -> dict[str, str]:
-    user = User(
-        username=username,
-        email=f"{username}@example.com",
-        password="x",
-        is_admin=True,
-    )
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    token = create_access_token({"sub": str(user.id)})
-    return {"Authorization": f"Bearer {token}"}
 
 
 def _seed_hell_creek_site(session: Session, site_type: SiteType) -> Site:
@@ -469,7 +460,7 @@ def test_discover_site_within_range(client, session, monkeypatch):
     _stub_overcast_weather(monkeypatch)
     # Force chance roll to succeed (YAML discovery_chance is 0.1).
     monkeypatch.setattr(
-        "app.services.site_service.discover.random.random",
+        "app.features.sites.application.discover.random.random",
         lambda: 0.0,
     )
     site_type = _seed_site_type(session)
@@ -544,7 +535,7 @@ def test_discover_site_within_range(client, session, monkeypatch):
 def test_discover_site_chance_miss(client, session, monkeypatch):
     _stub_overcast_weather(monkeypatch)
     monkeypatch.setattr(
-        "app.services.site_service.discover.random.random",
+        "app.features.sites.application.discover.random.random",
         lambda: 0.99,
     )
     site_type = _seed_site_type(session)
@@ -845,7 +836,7 @@ def test_list_sites_rejects_invalid_data_source(client):
 
 
 def test_list_sites_filters_by_bbox(client, session):
-    from app.models.data_source import DATA_SOURCE_FIELD
+    from app.shared.data_sources import DATA_SOURCE_FIELD
 
     site_type = _seed_site_type(session)
     session.add(
@@ -898,8 +889,8 @@ def test_list_sites_bbox_requires_all_params(client, session):
 
 
 def test_list_sites_filters_by_how_discovered(client, session):
-    from app.models.data_source import DATA_SOURCE_FIELD
-    from app.models.site import HOW_DISCOVERED_AERIAL_RECON, HOW_DISCOVERED_WALK
+    from app.shared.data_sources import DATA_SOURCE_FIELD
+    from app.features.sites.models.site import HOW_DISCOVERED_AERIAL_RECON, HOW_DISCOVERED_WALK
 
     site_type = _seed_site_type(session)
     session.add(
@@ -942,7 +933,7 @@ def test_list_sites_filters_by_how_discovered(client, session):
 
 
 def test_list_sites_sort_by_distance(client, session):
-    from app.models.data_source import DATA_SOURCE_FIELD
+    from app.shared.data_sources import DATA_SOURCE_FIELD
 
     site_type = _seed_site_type(session)
     # Origin at 40,-100; nearer site first.
@@ -995,8 +986,8 @@ def test_list_sites_sort_distance_requires_lat_lon(client, session):
 def test_list_sites_discovery_time_filter_and_sort(client, session):
     from datetime import datetime, timedelta
 
-    from app.models.data_source import DATA_SOURCE_FIELD
-    from app.models.site import HOW_DISCOVERED_WALK
+    from app.shared.data_sources import DATA_SOURCE_FIELD
+    from app.features.sites.models.site import HOW_DISCOVERED_WALK
 
     site_type = _seed_site_type(session)
     user = User(username="discoverer", email="d@example.com", password="x")

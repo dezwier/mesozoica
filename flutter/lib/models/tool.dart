@@ -1,4 +1,5 @@
 import 'owned_occurrence_thumb.dart';
+import 'catalog_page.dart';
 
 export 'owned_occurrence_thumb.dart';
 
@@ -244,7 +245,7 @@ class ToolSummary {
   }
 }
 
-class ToolListResponse {
+class ToolListResponse implements CatalogPage<ToolSummary> {
   const ToolListResponse({
     required this.items,
     required this.total,
@@ -253,10 +254,13 @@ class ToolListResponse {
     required this.hasMore,
   });
 
+  @override
   final List<ToolSummary> items;
+  @override
   final int total;
   final int limit;
   final int offset;
+  @override
   final bool hasMore;
 
   factory ToolListResponse.fromJson(Map<String, dynamic> json) {

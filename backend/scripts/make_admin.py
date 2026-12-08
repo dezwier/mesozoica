@@ -15,7 +15,7 @@ from sqlalchemy import func
 from sqlmodel import Session, select
 
 from app.core.database import engine
-from app.models.user import User
+from app.features.accounts.models.user import User
 
 
 def make_admin(session: Session, email: str) -> tuple[User, bool]:

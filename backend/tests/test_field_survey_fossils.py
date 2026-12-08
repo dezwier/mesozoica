@@ -2,54 +2,42 @@
 
 from __future__ import annotations
 
-import random
 from decimal import Decimal
+from functools import partial
+import random
 
 from sqlmodel import Session, col, select
 
 from app.core.game_config import get_game_config
-from app.core.security import create_access_token
 from app.features.field.application.field_jobs import queue as field_queue
-from app.models.data_source import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
-from app.models.dinosaur_type import DinosaurType
-from app.models.fossil import Fossil
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.models.user import User
-from app.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
-from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
-from app.services.field_service.field_fossil_generate import (
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
+from app.features.specimens.models.dinosaur_type import DinosaurType
+from app.features.specimens.models.fossil import Fossil
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
+from app.features.accounts.models.user import User
+from app.features.specimens.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
+from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+from app.features.field.application.field_fossil_generate import (
     FIELD_FOSSIL_ID_START,
     count_field_fossils_for_site,
     ensure_field_fossils_for_site,
     sample_depth_cm,
 )
-from app.services.field_service.field_fossil_onboard import (
+from app.features.field.application.field_fossil_onboard import (
     ensure_fossils_on_site_discovery,
 )
-from app.services.field_service.field_survey_queue import (
+from app.features.field.application.field_survey_queue import (
     STATUS_PENDING,
     enqueue_field_survey,
 )
-from app.services.site_service.discover import discover_site
+from app.features.sites.application.discover import discover_site
 from app.workers.field_ensure_worker import survey_step
 from tests.helpers.field_jobs import survey_jobs
+from tests.factories import seed_field_site, user_with_headers
 
 
-def _auth_headers(
-    session: Session, *, username: str, email: str | None = None, is_admin: bool = False
-) -> tuple[User, dict[str, str]]:
-    user = User(
-        username=username,
-        email=email or f"{username}@example.com",
-        password="x",
-        is_admin=is_admin,
-    )
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    token = create_access_token({"sub": str(user.id)})
-    return user, {"Authorization": f"Bearer {token}"}
+_seed_field_site = partial(seed_field_site, site_id=1_000_000_501)
 
 
 def _seed_archive_pool(session: Session) -> tuple[Site, list[DinosaurType]]:
@@ -106,41 +94,6 @@ def _seed_archive_pool(session: Session) -> tuple[Site, list[DinosaurType]]:
     return archive_site, dinos
 
 
-def _seed_field_site(session: Session, *, site_id: int = 1_000_000_501) -> Site:
-    site_type = session.exec(
-        select(SiteType).where(
-            col(SiteType.period) == "cretaceous",
-            col(SiteType.rock_type) == "sandstone",
-        )
-    ).first()
-    if site_type is None:
-        site_type = SiteType(period="cretaceous", rock_type="sandstone")
-        session.add(site_type)
-        session.commit()
-        session.refresh(site_type)
-
-    site = Site(
-        site_id=site_id,
-        latitude=Decimal("40.000000"),
-        longitude=Decimal("-100.000000"),
-        country_code="US",
-        state="Montana",
-        rock_type="sandstone",
-        period="cretaceous",
-        site_type_id=site_type.id,
-        data_source=DATA_SOURCE_FIELD,
-        odd_dino_count=0.7,
-        odd_fossil_count=0.5,
-        odd_completeness=0.5,
-        odd_quality=0.5,
-        odd_depth=0.3,
-    )
-    session.add(site)
-    session.commit()
-    session.refresh(site)
-    return site
-
-
 def test_sample_depth_cm_surface_bucket():
     get_game_config.cache_clear()
     buckets = get_game_config().fossil_generation.depth_buckets
@@ -188,7 +141,7 @@ def test_ensure_field_fossils_zero_dino_stays_done(session: Session, monkeypatch
         defaults = real_cfg.defaults
 
     monkeypatch.setattr(
-        "app.services.field_service.field_fossil_generate._site_stewardship",
+        "app.features.field.application.field_fossil_generate._site_stewardship",
         lambda: _ZeroNoiseCfg(),
     )
 
@@ -203,7 +156,7 @@ def test_ensure_field_fossils_zero_dino_stays_done(session: Session, monkeypatch
     assert not result.skipped
     assert result.generated == 0
 
-    from app.services.field_service.field_survey_queue import (
+    from app.features.field.application.field_survey_queue import (
         STATUS_DONE,
         mark_site_surveyed,
         survey_state,
@@ -276,7 +229,7 @@ def test_discover_multi_user_lazy_once(session: Session, monkeypatch):
     session.refresh(user_b)
 
     monkeypatch.setattr(
-        "app.services.site_service.discover.resolve_site_discovery_params",
+        "app.features.sites.application.discover.resolve_site_discovery_params",
         lambda *args, **kwargs: type(
             "P",
             (),
@@ -417,13 +370,13 @@ def test_enqueue_onboards_active_job(session: Session):
 def test_discover_api_and_visibility(client, session: Session, monkeypatch):
     _seed_archive_pool(session)
     field_site = _seed_field_site(session, site_id=1_000_000_503)
-    user, headers = _auth_headers(session, username="disc_api")
-    _admin, admin_headers = _auth_headers(
+    user, headers = user_with_headers(session, username="disc_api")
+    _admin, admin_headers = user_with_headers(
         session, username="disc_admin", is_admin=True
     )
 
     monkeypatch.setattr(
-        "app.services.site_service.discover.resolve_site_discovery_params",
+        "app.features.sites.application.discover.resolve_site_discovery_params",
         lambda *args, **kwargs: type(
             "P",
             (),

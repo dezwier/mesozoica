@@ -9,15 +9,15 @@ from decimal import Decimal
 import pytest
 from shapely.geometry import box
 
-from app.models.data_source import DATA_SOURCE_ARCHIVE
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.services.field_service.field_coordinate_filter import (
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
+from app.features.field.application.field_coordinate_filter import (
     CoordinateSampleConfig,
     CoordinateSampler,
     LandPolygonFilter,
 )
-from app.services.field_service.field_distributions import (
+from app.features.field.application.field_distributions import (
     ArchiveSiteRef,
     DistributionWeights,
     blend_distributions,

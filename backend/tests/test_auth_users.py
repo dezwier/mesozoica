@@ -6,13 +6,7 @@ from conftest import register_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
-from app.core.security import create_access_token
-from app.models.user import User
-
-
-def _auth_headers(user_id: int) -> dict[str, str]:
-    token = create_access_token({"sub": str(user_id)})
-    return {"Authorization": f"Bearer {token}"}
+from app.features.accounts.models.user import User
 
 
 def _register_user(client: TestClient, username: str, email: str) -> dict:
@@ -39,17 +33,17 @@ def test_profile_collection_counts_from_link_tables(
 ):
     from decimal import Decimal
 
-    from app.models.dinosaur import Dinosaur
-    from app.models.dinosaur_type import DinosaurType
-    from app.models.fossil import Fossil
-    from app.models.site import Site
-    from app.models.site_type import SiteType
-    from app.models.user_dinosaur import (
+    from app.features.specimens.models.dinosaur import Dinosaur
+    from app.features.specimens.models.dinosaur_type import DinosaurType
+    from app.features.specimens.models.fossil import Fossil
+    from app.features.sites.models.site import Site
+    from app.features.sites.models.site_type import SiteType
+    from app.features.specimens.models.user_dinosaur import (
         USER_DINOSAUR_ROLE_MODELLED,
         UserDinosaur,
     )
-    from app.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
-    from app.models.user_site import (
+    from app.features.specimens.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
+    from app.features.sites.models.user_site import (
         USER_SITE_ROLE_DISCOVERER,
         USER_SITE_ROLE_DOCUMENTER,
         UserSite,
@@ -265,17 +259,17 @@ def test_delete_data_requires_auth(client: TestClient):
 def _seed_progress(client: TestClient, session: Session):
     from decimal import Decimal
 
-    from app.models.dinosaur import Dinosaur
-    from app.models.dinosaur_type import DinosaurType
-    from app.models.fossil import Fossil
-    from app.models.site import Site
-    from app.models.site_type import SiteType
-    from app.models.user_dinosaur import (
+    from app.features.specimens.models.dinosaur import Dinosaur
+    from app.features.specimens.models.dinosaur_type import DinosaurType
+    from app.features.specimens.models.fossil import Fossil
+    from app.features.sites.models.site import Site
+    from app.features.sites.models.site_type import SiteType
+    from app.features.specimens.models.user_dinosaur import (
         USER_DINOSAUR_ROLE_MODELLED,
         UserDinosaur,
     )
-    from app.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
-    from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+    from app.features.specimens.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
+    from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
 
     user_a = _register_user(client, "wipe_a", "wipe_a@example.com")
     user_b = _register_user(client, "wipe_b", "wipe_b@example.com")
@@ -364,9 +358,9 @@ def _seed_progress(client: TestClient, session: Session):
 def _progress_counts(session: Session, user_id: int) -> tuple[int, int, int]:
     from sqlmodel import col, select
 
-    from app.models.user_dinosaur import UserDinosaur
-    from app.models.user_fossil import UserFossil
-    from app.models.user_site import UserSite
+    from app.features.specimens.models.user_dinosaur import UserDinosaur
+    from app.features.specimens.models.user_fossil import UserFossil
+    from app.features.sites.models.user_site import UserSite
 
     return tuple(
         len(session.exec(select(model).where(col(model.user_id) == user_id)).all())
@@ -375,7 +369,7 @@ def _progress_counts(session: Session, user_id: int) -> tuple[int, int, int]:
 
 
 def test_delete_data_wipes_progress_and_is_scoped(client: TestClient, session: Session):
-    from app.services.level_service import set_skill_xp, sync_career_from_skills
+    from app.features.progression.application import set_skill_xp, sync_career_from_skills
 
     user_a, user_b = _seed_progress(client, session)
     a_id, b_id = user_a["user"]["id"], user_b["user"]["id"]
@@ -407,8 +401,8 @@ def test_delete_data_wipes_progress_and_is_scoped(client: TestClient, session: S
 def test_delete_account_removes_user_and_rows(client: TestClient, session: Session, monkeypatch):
     from sqlmodel import select
 
-    from app.models.user_device_token import UserDeviceToken
-    from app.models.user_notification import UserNotification
+    from app.features.accounts.models.user_device_token import UserDeviceToken
+    from app.features.accounts.models.user_notification import UserNotification
 
     deleted_uids: list[str] = []
     monkeypatch.setattr(

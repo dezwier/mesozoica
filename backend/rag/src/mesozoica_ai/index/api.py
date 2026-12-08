@@ -267,74 +267,6 @@ def _wait_for_keys(
     return missing
 
 
-def azure_knowledge_overview(
-    *,
-    config: KnowledgeConfig,
-    repo: Any | None = None,
-):
-    """Summarize dinosaurs / wiki / papers / chunks currently in Azure Search.
-
-    When ``repo`` is provided, expected chunk IDs come from SQL chunk rows and are
-    probed with key lookup (not search=*), which is reliable on indexes where
-    wildcard scope scans under-count.
-    """
-    from mesozoica_ai.common.batch import snapshot_scope
-    from mesozoica_ai.common.inventory import KnowledgeOverview
-
-    store = build_store(config, write_enabled=False)
-    if repo is None:
-        from mesozoica_ai.common.inventory import azure_knowledge_overview_from_rows
-
-        return azure_knowledge_overview_from_rows(store.inventory_rows())
-
-    subjects: set[str] = set()
-    wiki_subjects: set[str] = set()
-    openalex_subjects: set[str] = set()
-    papers: set[tuple[str, str]] = set()
-    wiki_chunks = 0
-    openalex_chunks = 0
-
-    for row in repo.list_sources(acquisition_succeeded_only=True):
-        scope = snapshot_scope(row)
-        subject = str(scope.get("subject_id") or "")
-        source = str(row.source or "").casefold()
-        chunks = repo.list_chunks(row)
-        if not chunks:
-            chunks_from_docs = chunk_documents(repo.list_documents(row), config=config)
-            chunk_ids = [chunk.id for chunk in chunks_from_docs]
-            chunks_by_id = {chunk.id: chunk for chunk in chunks_from_docs}
-        else:
-            chunk_ids = [chunk.id for chunk in chunks]
-            chunks_by_id = {chunk.id: chunk for chunk in chunks}
-        found_ids = store.existing_ids(chunk_ids)
-        if not found_ids:
-            continue
-        subjects.add(subject)
-        if source == "wikipedia":
-            wiki_subjects.add(subject)
-            wiki_chunks += len(found_ids)
-        elif source == "openalex":
-            openalex_subjects.add(subject)
-            openalex_chunks += len(found_ids)
-            for chunk_id in found_ids:
-                chunk = chunks_by_id.get(chunk_id)
-                if chunk is None:
-                    continue
-                source_id = str(chunk.metadata.source_id or "").strip()
-                if subject and source_id:
-                    papers.add((subject, source_id))
-
-    return KnowledgeOverview(
-        dinosaurs=len(subjects),
-        wikipedia_dinos=len(wiki_subjects),
-        wikipedia_units=wiki_chunks,
-        openalex_dinos=len(openalex_subjects),
-        openalex_papers=len(papers),
-        openalex_units=openalex_chunks,
-        unit_label="chunks",
-    )
-
-
 def pipeline_fingerprint(*, config: KnowledgeConfig) -> str:
     """Return the compatibility fingerprint represented by the knowledge config."""
     return build_chunker(config).pipeline_fingerprint
@@ -494,11 +426,7 @@ def _select_evidence(
     if len(selected) < policy.minimum_chunks:
         if not raw:
             raise InsufficientEvidenceError(
-                "Retrieval returned 0 chunks from Azure Search for this query/filter. "
-                "Acquire, embed, and ingest the subject first "
-                "(rag/scripts/01_acquire_dinosaur_knowledge.py, "
-                "02_embed_dinosaur_knowledge.py, then "
-                "03_ingest_dinosaur_knowledge.py)."
+                "Retrieval returned 0 chunks from Azure Search for this query/filter."
             )
         raise InsufficientEvidenceError(
             f"Retrieval selected {len(selected)} usable chunks from {len(raw)} raw "

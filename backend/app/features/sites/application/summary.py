@@ -15,16 +15,16 @@ from app.features.sites.application.dimension_display import (
 )
 from app.features.sites.application.rules import PERIOD_AGE_BOUNDS_MA
 from app.features.sites.application.site_type_fallback import effective_site_type
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.models.user_site import (
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
+from app.features.sites.models.user_site import (
     SITE_STATUS_DISCOVERED,
     USER_SITE_ROLE_DISCOVERER,
     USER_SITE_ROLE_DOCUMENTER,
     USER_SITE_ROLE_IDENTIFIER,
     UserSite,
 )
-from app.schemas.site import SiteDimensionBand, SiteSummary
+from app.features.sites.schemas.site import SiteDimensionBand, SiteSummary
 from app.shared.data_sources import DATA_SOURCE_FIELD
 
 

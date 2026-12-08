@@ -29,7 +29,7 @@ from app.features.game_config.application import (
     validate_documents,
 )
 from app.models.user import User
-from app.schemas.game_config import (
+from app.features.game_config.schemas.game_config import (
     GameConfigDocMeta,
     GameConfigDocumentPatchRequest,
     GameConfigPublishRequest,

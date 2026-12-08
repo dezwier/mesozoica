@@ -1,10 +1,10 @@
 import 'package:http/http.dart' as http;
+import 'package:lfd_account/lfd_account.dart' show SessionStore;
 import 'package:lfd_api/lfd_api.dart' as lfd;
 import 'package:lfd_app_check/lfd_app_check.dart';
 
 import '../../config/app_config.dart';
 import 'api_transport.dart';
-import 'token_storage.dart';
 
 typedef TokenRefreshCallback = Future<bool> Function();
 
@@ -14,8 +14,14 @@ class ApiClient implements ApiTransport {
   ApiClient._();
   static final ApiClient instance = ApiClient._();
 
+  /// The app session on the device (shared lfd_account): the JWT and the user.
+  static final SessionStore session = SessionStore(userKey: 'user_data');
+
   /// Optional hook (wired by [AuthController]) to mint a fresh JWT via Firebase.
   TokenRefreshCallback? onUnauthorized;
+
+  /// The shared client underneath, for the shared packages (lfd_account's `AccountApi`).
+  lfd.ApiClient get lfdClient => _api;
 
   late final lfd.ApiClient _api = lfd.ApiClient(
     baseUrl: AppConfig.baseApiUrl,
@@ -30,10 +36,10 @@ class ApiClient implements ApiTransport {
 
   /// The cached token, else the stored one; none when storage cannot be read.
   static Future<String?> _token() async {
-    final cached = TokenStorage.cachedToken;
+    final cached = session.cachedToken;
     if (cached != null) return cached;
     try {
-      return await TokenStorage.loadToken();
+      return await session.token();
     } on Object {
       return null;
     }

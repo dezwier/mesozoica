@@ -1,6 +1,6 @@
 """Tests for dinosaur enrichment validation."""
 
-from app.services.dinosaur_enrichment_service.validate import validate_llm_enrichment
+from app.features.ingestion.application.dinosaur_enrichment.validate import validate_llm_enrichment
 
 
 def test_validate_llm_enrichment_accepts_llm_payload():

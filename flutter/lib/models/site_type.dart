@@ -1,5 +1,6 @@
 import '../utils/display_text.dart';
 import 'owned_occurrence_thumb.dart';
+import 'catalog_page.dart';
 
 export 'owned_occurrence_thumb.dart';
 
@@ -54,7 +55,7 @@ class SiteTypeSummary {
   }
 }
 
-class SiteTypeListResponse {
+class SiteTypeListResponse implements CatalogPage<SiteTypeSummary> {
   const SiteTypeListResponse({
     required this.items,
     required this.total,
@@ -63,12 +64,15 @@ class SiteTypeListResponse {
     required this.hasNext,
   });
 
+  @override
   final List<SiteTypeSummary> items;
+  @override
   final int total;
   final int limit;
   final int offset;
   final bool hasNext;
 
+  @override
   bool get hasMore => hasNext;
 
   factory SiteTypeListResponse.fromJson(Map<String, dynamic> json) {

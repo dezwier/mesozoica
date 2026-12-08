@@ -2,50 +2,40 @@
 
 from __future__ import annotations
 
-from decimal import Decimal
+from functools import partial
 
 from conftest import register_user
 from fastapi.testclient import TestClient
 from sqlmodel import Session, col, select
 
-from app.models.data_source import DATA_SOURCE_FIELD
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.models.user import User
-from app.models.user_notification import UserNotification, UserNotificationType
-from app.models.user_site import (
+from app.shared.data_sources import DATA_SOURCE_FIELD
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
+from app.features.accounts.models.user_notification import UserNotification, UserNotificationType
+from app.features.sites.models.user_site import (
     USER_SITE_ROLE_DISCOVERER,
     USER_SITE_ROLE_IDENTIFIER,
     UserSite,
 )
-from app.schemas.site import SiteExplorationEntry, SiteExplorationUpdateRequest
-from app.services.level_service import (
+from app.features.sites.schemas.site import SiteExplorationEntry, SiteExplorationUpdateRequest
+from app.features.progression.application import (
     get_skill_xp,
     identification_xp_for_attempt,
 )
-from app.services.site_exploration_service import apply_site_exploration_update
-from app.services.site_service.identify import (
+from app.features.sites.application.exploration import apply_site_exploration_update
+from app.features.sites.application.identify import (
     IDENTIFY_STEP_PERIOD,
     IDENTIFY_STEP_ROCK,
     get_identify_options,
     submit_identify_guess,
 )
-from app.services.site_service.list import get_site_by_id
-from app.services.site_service.site_type_fallback import load_site_types_by_period
-from app.services.site_service.summary import site_row_to_summary
+from app.features.sites.application.list import get_site_by_id
+from app.features.sites.application.site_type_fallback import load_site_types_by_period
+from app.features.sites.application.summary import site_row_to_summary
+from tests.factories import make_user, seed_field_site
 
 
-def _make_user(session: Session, **kwargs) -> User:
-    defaults = dict(
-        username="identifier",
-        email="identifier@example.com",
-    )
-    defaults.update(kwargs)
-    user = User(**defaults)
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    return user
+_make_user = partial(make_user, username="identifier")
 
 
 def _ensure_site_types(session: Session) -> None:
@@ -70,32 +60,7 @@ def _ensure_site_types(session: Session) -> None:
 
 def _seed_field_site(session: Session, *, site_id: int = 1_000_000_801) -> Site:
     _ensure_site_types(session)
-    site_type = session.exec(
-        select(SiteType).where(
-            col(SiteType.period) == "cretaceous",
-            col(SiteType.rock_type) == "sandstone",
-        )
-    ).one()
-    site = Site(
-        site_id=site_id,
-        latitude=Decimal("40.000000"),
-        longitude=Decimal("-100.000000"),
-        country_code="US",
-        state="Montana",
-        rock_type="sandstone",
-        period="cretaceous",
-        site_type_id=site_type.id,
-        data_source=DATA_SOURCE_FIELD,
-        odd_dino_count=0.7,
-        odd_fossil_count=0.5,
-        odd_completeness=0.5,
-        odd_quality=0.5,
-        odd_depth=0.3,
-    )
-    session.add(site)
-    session.commit()
-    session.refresh(site)
-    return site
+    return seed_field_site(session, site_id=site_id)
 
 
 def _discover(session: Session, *, user_id: int, site_id: int) -> UserSite:

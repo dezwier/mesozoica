@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 
 from app.core.game_config import LevelModifierEntry, ParamModifier, get_game_config
-from app.services.level_service.main_params import (
+from app.features.progression.application.main_params import (
     apply_ambient_modifiers,
     apply_level_modifiers,
     apply_modifier,

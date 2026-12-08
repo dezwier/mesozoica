@@ -27,7 +27,7 @@ from app.models.user_site import (
     UserSite,
     role_to_status,
 )
-from app.models.weather import Weather
+from app.features.weather.models import Weather
 from app.shared.data_sources import DATA_SOURCE_FIELD
 
 logger = logging.getLogger(__name__)

@@ -7,7 +7,7 @@ import logging
 from sqlmodel import Session, select
 
 from app.features.game_config.application.read import read_release
-from app.models.game_config_revision import GameConfigRevision
+from app.features.game_config.models_revision import GameConfigRevision
 
 logger = logging.getLogger(__name__)
 

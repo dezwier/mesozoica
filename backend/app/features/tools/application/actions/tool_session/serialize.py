@@ -6,8 +6,8 @@ from typing import Any
 
 from sqlmodel import Session, col, select
 
-from app.models.tool_session import AERIAL_ACTION_KEYS, ToolSession
-from app.models.tool_session_event import (
+from app.features.tools.models.tool_session import AERIAL_ACTION_KEYS, ToolSession
+from app.features.tools.models.tool_session_event import (
     EVENT_STATUS_DONE,
     EVENT_STATUS_MISS,
     EVENT_STATUS_PENDING,

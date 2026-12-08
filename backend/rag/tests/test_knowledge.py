@@ -2,18 +2,6 @@ from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest
-from mesozoica_ai.common import (
-    begin_embedding,
-    begin_indexing,
-    complete_embedding,
-    complete_indexing,
-    embedding_needed,
-    fail_embedding,
-    fail_indexing,
-    indexing_needed,
-    reset_embedding,
-    reset_indexing,
-)
 from mesozoica_ai.common.config import AiConfig as KnowledgeConfig
 from mesozoica_ai.common.errors import (
     BatchWriteError,
@@ -177,55 +165,6 @@ def test_pipeline_fingerprint_changes_with_chunking_or_embedding_configuration()
         embedding_deployment="new", embedding_dimensions=2, index_schema_version="2",
     )
     assert _chunker(chunk_size=50).pipeline_fingerprint != other.pipeline_fingerprint
-
-
-def test_index_checkpoint_helpers_explain_resume_and_pipeline_changes():
-    checkpoint = SimpleNamespace(
-        content_hash="content",
-        embedded_hash=None,
-        embedded_pipeline_fingerprint=None,
-        indexed_hash=None,
-        indexed_pipeline_fingerprint=None,
-        embed_status="pending",
-        index_status="pending",
-        embed_attempts=0,
-        index_attempts=0,
-        embed_error=None,
-        index_error=None,
-        embed_started_at=None,
-        embed_finished_at=None,
-        index_started_at=None,
-        index_finished_at=None,
-        updated_at=datetime.now(timezone.utc),
-    )
-    assert embedding_needed(checkpoint, pipeline_fingerprint="v1") is True
-    begin_embedding(checkpoint)
-    assert checkpoint.embed_status == "running" and checkpoint.embed_attempts == 1
-    assert complete_embedding(
-        checkpoint,
-        pipeline_fingerprint="v1",
-        previous_inventory_hash=None,
-        new_inventory_hash="new",
-    ) is True
-    assert checkpoint.embed_status == "succeeded"
-    assert checkpoint.index_status == "pending"
-    assert embedding_needed(checkpoint, pipeline_fingerprint="v1") is False
-    assert embedding_needed(checkpoint, pipeline_fingerprint="v2") is True
-
-    assert indexing_needed(checkpoint, pipeline_fingerprint="v1") is True
-    begin_indexing(checkpoint)
-    assert checkpoint.index_status == "running" and checkpoint.index_attempts == 1
-    complete_indexing(checkpoint, pipeline_fingerprint="v1")
-    assert indexing_needed(checkpoint, pipeline_fingerprint="v1") is False
-    assert indexing_needed(checkpoint, pipeline_fingerprint="v2") is True
-    fail_indexing(checkpoint, RuntimeError("write failed"))
-    assert checkpoint.index_status == "failed"
-    reset_indexing(checkpoint)
-    assert checkpoint.index_status == "pending" and checkpoint.indexed_hash is None
-    fail_embedding(checkpoint, RuntimeError("embed failed"))
-    assert checkpoint.embed_status == "failed"
-    reset_embedding(checkpoint)
-    assert checkpoint.embed_status == "pending" and checkpoint.embedded_hash is None
 
 
 def test_prepare_embeddings_reuses_matching_sql_vectors(monkeypatch):

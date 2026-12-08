@@ -1,8 +1,8 @@
 """Upload one kind of curated card image (dinosaur, fossil, site type, tool) to Railway and
 point each catalog row's main_image_url at its latest version.
 
-Each `scripts/sync_*_images.py` describes its kind with a `CuratedImageKind`: how files match
-rows, where the latest file of a match or row is, and its upload settings.
+Each kind in `media.application.image_kinds` describes its sync with a `CuratedImageKind`: how
+files match rows and where the latest file of a match or row is (`scripts/sync_images.py KIND`).
 """
 
 from __future__ import annotations
@@ -17,7 +17,12 @@ from sqlmodel import Session
 from app.core.database import engine
 from app.crons.railway_guard import require_railway_database
 from app.features.media.application.curated_images.album_thumb import sync_album_thumb_for_image
-from app.features.media.application.curated_images.common import needs_curated_image_resync
+from app.features.media.application.curated_images.common import (
+    file_content_version,
+    needs_curated_image_resync,
+    resolve_public_base_url_for_sync,
+)
+from app.features.media.application.curated_images.named_cards import CardImages
 from app.features.media.application.curated_images.sync_prune import sync_meta_and_prune_remote
 
 logger = logging.getLogger(__name__)
@@ -28,10 +33,8 @@ Latest = Optional[tuple[str, Path]]  # (relative path, local file)
 @dataclass(frozen=True)
 class CuratedImageKind:
     label: str  # "dinosaur": used in log lines
-    media_path: str  # CURATED_MEDIA_PATH of the kind's image service
+    cards: CardImages  # media path, upload settings, local source folder
     sync_secret: Callable[[], str | None]
-    source_dir: Callable[[], Path]
-    public_base_url: Callable[[], str]
     load_rows: Callable[[Session], list[Any]]
     # (matches, unmatched files) for the rows; a match has .path and .relative_path
     match_files: Callable[[list[Any], Path], tuple[list[Any], list[Path]]]
@@ -40,21 +43,17 @@ class CuratedImageKind:
     row_for_match: Callable[[Session, list[Any], Any], Any]
     latest_for_match: Callable[[Any, Path], Latest]
     latest_for_row: Callable[[Any, Path], Latest]
-    upload: Callable[..., Any]
-    build_url: Callable[..., str]
-    file_version: Callable[[Path], str]
-    is_curated_url: Callable[[str | None], bool]
-    admin_upload_path: str
-    sync_header_name: str
-    sync_secret_env_var: str
+
+    def upload(self, **kwargs: Any) -> None:
+        self.cards.upload(**kwargs)
 
 
 def run_curated_image_sync(kind: CuratedImageKind, *, dry_run: bool = False, overwrite: bool = False) -> int:
     if not dry_run:
         require_railway_database()
 
-    source_dir = kind.source_dir()
-    public_base_url = kind.public_base_url()
+    source_dir = kind.cards.source_dir()
+    public_base_url = resolve_public_base_url_for_sync()
     sync_secret = kind.sync_secret()
 
     with Session(engine) as session:
@@ -77,7 +76,7 @@ def run_curated_image_sync(kind: CuratedImageKind, *, dry_run: bool = False, ove
                 main_image_url=row.main_image_url if row is not None and is_latest else None,
                 public_base_url=public_base_url,
                 filename=match.relative_path,
-                curated_media_path=kind.media_path,
+                curated_media_path=kind.cards.media_path,
             ):
                 logger.info("%s %s", "Would upload" if dry_run else "Upload", match.relative_path)
                 if not dry_run:
@@ -95,7 +94,7 @@ def run_curated_image_sync(kind: CuratedImageKind, *, dry_run: bool = False, ove
                 local_full_path=match.path,
                 full_relative_path=match.relative_path,
                 public_base_url=public_base_url,
-                curated_media_path=kind.media_path,
+                curated_media_path=kind.cards.media_path,
                 sync_secret=sync_secret,
                 upload_file=kind.upload,
                 overwrite=overwrite,
@@ -106,7 +105,7 @@ def run_curated_image_sync(kind: CuratedImageKind, *, dry_run: bool = False, ove
         # Point main_image_url at the latest version; clear it where no file is left.
         for row in rows:
             if kind.row_key(row) not in matched_keys:
-                if kind.is_curated_url(row.main_image_url):
+                if kind.cards.is_curated_url(row.main_image_url):
                     if not dry_run:
                         row.main_image_url = None
                         session.add(row)
@@ -116,7 +115,7 @@ def run_curated_image_sync(kind: CuratedImageKind, *, dry_run: bool = False, ove
             if latest is None:
                 continue
             relative_path, local_path = latest
-            public_url = kind.build_url(public_base_url, relative_path, version=kind.file_version(local_path))
+            public_url = kind.cards.build_url(public_base_url, relative_path, version=file_content_version(local_path))
             if row.main_image_url == public_url:
                 continue
             if not dry_run:
@@ -143,9 +142,9 @@ def run_curated_image_sync(kind: CuratedImageKind, *, dry_run: bool = False, ove
         root=source_dir,
         public_base_url=public_base_url,
         sync_secret=sync_secret,
-        admin_upload_path=kind.admin_upload_path,
-        sync_header_name=kind.sync_header_name,
-        sync_secret_env_var=kind.sync_secret_env_var,
+        admin_upload_path=f"/api/v1/admin/{kind.cards.upload_slug}-images",
+        sync_header_name=f"X-{kind.cards.header_word}-Image-Sync-Key",
+        sync_secret_env_var=f"{kind.cards.env_prefix}_IMAGE_SYNC_SECRET",
         upload_file=kind.upload,
         dry_run=dry_run,
     )

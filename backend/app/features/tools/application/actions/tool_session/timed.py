@@ -39,7 +39,7 @@ from app.features.tools.application.actions.tool_session.lifecycle import (
 )
 from app.features.tools.application.catalog.collect import resolve_owned_tool_selection
 from app.features.weather.public import period_at
-from app.models.tool_session import (
+from app.features.tools.models.tool_session import (
     ACTION_KEY_FORMATION_MAP,
     ACTION_KEY_ORBIT_SURVEY,
     ACTION_KEY_TERRAIN_ECHO,
@@ -50,8 +50,8 @@ from app.models.tool_session import (
     TIMED_OVERLAY_ACTION_KEYS,
     ToolSession,
 )
-from app.models.tool_type import ToolType
-from app.models.user_tool import USER_TOOL_ACTION_DEPLOYED, UserTool
+from app.features.tools.models.tool_type import ToolType
+from app.features.tools.models.user_tool import USER_TOOL_ACTION_DEPLOYED, UserTool
 from app.shared.geography.survey_grid import (
     footprint_for_center,
     snap_to_cell_center,

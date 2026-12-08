@@ -4,14 +4,14 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from app.models.fossil import Fossil
-from app.services.image_generation_service.article_text import extract_article_text
-from app.services.image_generation_service.fossil_json import (
+from app.features.specimens.models.fossil import Fossil
+from app.features.media.infrastructure.image_generation.article_text import extract_article_text
+from app.features.media.infrastructure.image_generation.fossil_json import (
     fossil_to_enrichment_prompt_dict,
     fossil_to_image_prompt_dict,
     fossil_to_prompt_dict,
 )
-from app.services.image_generation_service.prompting import (
+from app.features.media.infrastructure.image_generation.prompting import (
     build_dinosaur_image_prompt,
     build_fossil_image_prompt,
     build_fossil_preservation_brief,

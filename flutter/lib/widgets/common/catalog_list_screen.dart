@@ -14,7 +14,7 @@ import 'overlay_chrome_button.dart';
 /// fossil, site, and tool catalog screens. Each screen supplies its card
 /// [itemBuilder], empty-state copy, and floating actions; this widget owns
 /// load-more paging and loading/error/empty states.
-class CatalogListScreen<C extends CatalogController<T>, T>
+class CatalogListScreen<C extends CatalogController<T, Object?>, T>
     extends StatefulWidget {
   const CatalogListScreen({
     super.key,
@@ -50,7 +50,7 @@ class CatalogListScreen<C extends CatalogController<T>, T>
       CatalogListScreenState<C, T>();
 }
 
-class CatalogListScreenState<C extends CatalogController<T>, T>
+class CatalogListScreenState<C extends CatalogController<T, Object?>, T>
     extends State<CatalogListScreen<C, T>> {
   final GlobalKey<CoverFlowCarouselState> _coverFlowKey =
       GlobalKey<CoverFlowCarouselState>();

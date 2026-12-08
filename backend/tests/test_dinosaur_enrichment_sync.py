@@ -8,7 +8,7 @@ from unittest.mock import patch
 import pytest
 from sqlmodel import Session
 
-from app.services.dinosaur_enrichment_service.sync import (
+from app.features.ingestion.application.dinosaur_enrichment.sync import (
     EnrichCounters,
     EnrichSummary,
     enrich_dinosaurs,
@@ -35,7 +35,7 @@ def _llm_response():
 def openai_key(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "test-key")
     monkeypatch.setattr(
-        "app.services.dinosaur_enrichment_service.sync.settings.openai_api_key",
+        "app.features.ingestion.application.dinosaur_enrichment.sync.settings.openai_api_key",
         "test-key",
     )
 
@@ -50,7 +50,7 @@ def test_enrich_writes_fields_and_sets_flag(session: Session):
     )
 
     with patch(
-        "app.services.dinosaur_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.dinosaur_enrichment.sync.call_openai_api",
         return_value=(_llm_response(), {"prompt_tokens": 100, "output_tokens": 50}),
     ):
         summary = enrich_dinosaurs(session, dry_run=False)
@@ -77,7 +77,7 @@ def test_enrich_tags_llm_feature(session: Session):
     )
 
     with patch(
-        "app.services.dinosaur_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.dinosaur_enrichment.sync.call_openai_api",
         return_value=(_llm_response(), {"prompt_tokens": 100, "output_tokens": 50}),
     ) as mock_api:
         enrich_dinosaurs(session, dry_run=False)
@@ -96,7 +96,7 @@ def test_enrich_skips_already_enriched(session: Session):
         short_description="Already done.",
     )
 
-    with patch("app.services.dinosaur_enrichment_service.sync.call_openai_api") as mock_api:
+    with patch("app.features.ingestion.application.dinosaur_enrichment.sync.call_openai_api") as mock_api:
         summary = enrich_dinosaurs(session, dry_run=False)
 
     mock_api.assert_not_called()
@@ -116,7 +116,7 @@ def test_enrich_overwrite_refreshes_enriched(session: Session):
     )
 
     with patch(
-        "app.services.dinosaur_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.dinosaur_enrichment.sync.call_openai_api",
         return_value=(_llm_response(), {}),
     ):
         summary = enrich_dinosaurs(session, dry_run=False, overwrite=True)
@@ -147,7 +147,7 @@ def test_enrich_overwrite_resets_flags_before_processing(session: Session):
     )
 
     with patch(
-        "app.services.dinosaur_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.dinosaur_enrichment.sync.call_openai_api",
         return_value=(_llm_response(), {}),
     ) as mock_api:
         summary = enrich_dinosaurs(session, dry_run=False, overwrite=True, max_records=1)
@@ -180,13 +180,13 @@ def test_enrich_resume_after_interrupted_overwrite(session: Session):
     )
 
     with patch(
-        "app.services.dinosaur_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.dinosaur_enrichment.sync.call_openai_api",
         return_value=(_llm_response(), {}),
     ):
         enrich_dinosaurs(session, dry_run=False, overwrite=True, max_records=1)
 
     with patch(
-        "app.services.dinosaur_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.dinosaur_enrichment.sync.call_openai_api",
         return_value=(_llm_response(), {}),
     ) as mock_api:
         summary = enrich_dinosaurs(session, dry_run=False)
@@ -231,7 +231,7 @@ def test_enrich_failure_does_not_set_flag(session: Session):
     )
 
     with patch(
-        "app.services.dinosaur_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.dinosaur_enrichment.sync.call_openai_api",
         side_effect=RuntimeError("API failed"),
     ):
         summary = enrich_dinosaurs(session, dry_run=False)
@@ -290,7 +290,7 @@ def test_enrich_prioritizes_custom_image_candidates(session: Session):
     )
 
     with patch(
-        "app.services.dinosaur_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.dinosaur_enrichment.sync.call_openai_api",
         return_value=(_llm_response(), {}),
     ) as mock_api:
         summary = enrich_dinosaurs(session, dry_run=False, max_records=1)
@@ -315,7 +315,7 @@ def test_enrich_dinos_limits_candidates(session: Session):
     )
 
     with patch(
-        "app.services.dinosaur_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.dinosaur_enrichment.sync.call_openai_api",
         return_value=(_llm_response(), {}),
     ) as mock_api:
         summary = enrich_dinosaurs(session, dry_run=False, dinos=["Velociraptor"])
@@ -339,7 +339,7 @@ def test_enrich_reenriches_when_wiki_newer_with_missing_field(session: Session):
     )
 
     with patch(
-        "app.services.dinosaur_enrichment_service.sync.call_openai_api",
+        "app.features.ingestion.application.dinosaur_enrichment.sync.call_openai_api",
         return_value=(_llm_response(), {}),
     ) as mock_api:
         summary = enrich_dinosaurs(session, dry_run=False)

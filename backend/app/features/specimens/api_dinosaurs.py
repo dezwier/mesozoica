@@ -33,8 +33,8 @@ from app.features.specimens.application.dinosaurs.list import (
     viewer_statuses_for_types,
 )
 from app.models.user import User
-from app.models.user_dinosaur import DINOSAUR_STATUS_HIDDEN
-from app.schemas.dinosaur import (
+from app.features.specimens.models.user_dinosaur import DINOSAUR_STATUS_HIDDEN
+from app.features.specimens.schemas.dinosaur import (
     CollectDinosaurRequest,
     DinosaurArticleResponse,
     DinosaurImageVersionItem,

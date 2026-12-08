@@ -9,21 +9,31 @@ from sqlmodel import Session
 
 import app.core.config as config_module
 from app.core.app_factory import create_app
-from app.models.fossil import Fossil
-from app.services.curated_image_service.versions import ORIGINAL_VERSION
-from app.services.fossil_image_service.sync import (
-    build_curated_image_url,
+from app.features.specimens.models.fossil import Fossil
+from app.features.media.application.curated_images.versions import ORIGINAL_VERSION
+from app.features.media.application.curated_images.common import (
     file_content_version,
-    is_curated_image_url,
-    match_image_files,
-    needs_image_resync,
-    resolve_local_source_dir_for_sync,
-    upload_file_to_railway,
+    needs_curated_image_resync,
 )
+from app.features.media.application.curated_images.named_cards import CardImages
+from app.features.media.application.fossil_images.sync import CARDS, match_image_files
+
+build_curated_image_url = CARDS.build_url
+is_curated_image_url = CARDS.is_curated_url
+resolve_local_source_dir_for_sync = CARDS.source_dir
+upload_file_to_railway = CARDS.upload
+
+
+def needs_image_resync(**kwargs) -> bool:
+    return needs_curated_image_resync(**kwargs, curated_media_path=CARDS.media_path)
 from tests.helpers.parents import seed_dinosaurs
 
 
-def _stub_meta_and_prune(monkeypatch, sync_module) -> None:
+def _stub_upload(monkeypatch, fake) -> None:
+    monkeypatch.setattr(CardImages, "upload", lambda self, **kwargs: fake(**kwargs))
+
+
+def _stub_meta_and_prune(monkeypatch) -> None:
     monkeypatch.setattr(
         "app.features.media.application.curated_images.sync_run.sync_meta_and_prune_remote",
         lambda **kwargs: {
@@ -125,9 +135,9 @@ def test_run_sync_updates_main_image_url(
     tmp_path: Path,
     monkeypatch,
 ):
-    from scripts import sync_fossil_images as sync_module
+    from scripts import sync_images
 
-    _stub_meta_and_prune(monkeypatch, sync_module)
+    _stub_meta_and_prune(monkeypatch)
     images_dir = tmp_path / "images"
     image_path = _seed_original_image(images_dir)
 
@@ -140,14 +150,10 @@ def test_run_sync_updates_main_image_url(
     monkeypatch.setattr(config_module.settings, "public_base_url", "https://example.com")
     monkeypatch.setattr(config_module.settings, "fossil_image_sync_secret", "secret")
     monkeypatch.setenv("FOSSIL_IMAGES_SOURCE_DIR", str(images_dir))
-    monkeypatch.setattr(
-        sync_module,
-        "upload_file_to_railway",
-        lambda **kwargs: None,
-    )
+    _stub_upload(monkeypatch, lambda **kwargs: None)
     monkeypatch.setenv("ALLOW_LOCAL_CRON", "1")
 
-    assert sync_module.run_sync(dry_run=False) == 0
+    assert sync_images.run_sync("fossil", dry_run=False) == 0
 
     session.refresh(row)
     assert row.main_image_url == (
@@ -161,9 +167,9 @@ def test_run_sync_skips_existing_remote_images(
     tmp_path: Path,
     monkeypatch,
 ):
-    from scripts import sync_fossil_images as sync_module
+    from scripts import sync_images
 
-    _stub_meta_and_prune(monkeypatch, sync_module)
+    _stub_meta_and_prune(monkeypatch)
     images_dir = tmp_path / "images"
     image_path = _seed_original_image(images_dir)
     relative = f"{ORIGINAL_VERSION}/139292.png"
@@ -185,14 +191,14 @@ def test_run_sync_skips_existing_remote_images(
     def fake_upload(**kwargs):
         upload_calls.append(kwargs["remote_filename"])
 
-    monkeypatch.setattr(sync_module, "upload_file_to_railway", fake_upload)
+    _stub_upload(monkeypatch, fake_upload)
     monkeypatch.setattr(
-        "app.services.curated_image_service.common.head_remote_curated_image",
+        "app.features.media.application.curated_images.common.head_remote_curated_image",
         lambda **kwargs: (True, image_path.stat().st_mtime + 60),
     )
     monkeypatch.setenv("ALLOW_LOCAL_CRON", "1")
 
-    assert sync_module.run_sync(dry_run=False, overwrite=False) == 0
+    assert sync_images.run_sync("fossil", dry_run=False, overwrite=False) == 0
     assert upload_calls == []
 
     session.refresh(row)
@@ -208,9 +214,9 @@ def test_run_sync_resyncs_when_local_is_newer_than_remote(
     tmp_path: Path,
     monkeypatch,
 ):
-    from scripts import sync_fossil_images as sync_module
+    from scripts import sync_images
 
-    _stub_meta_and_prune(monkeypatch, sync_module)
+    _stub_meta_and_prune(monkeypatch)
     images_dir = tmp_path / "images"
     image_path = _seed_original_image(images_dir, content=b"new-image-bytes")
     relative = f"{ORIGINAL_VERSION}/139292.png"
@@ -230,14 +236,14 @@ def test_run_sync_resyncs_when_local_is_newer_than_remote(
     def fake_upload(**kwargs):
         upload_calls.append(kwargs["remote_filename"])
 
-    monkeypatch.setattr(sync_module, "upload_file_to_railway", fake_upload)
+    _stub_upload(monkeypatch, fake_upload)
     monkeypatch.setattr(
-        "app.services.curated_image_service.common.head_remote_curated_image",
+        "app.features.media.application.curated_images.common.head_remote_curated_image",
         lambda **kwargs: (True, image_path.stat().st_mtime - 60),
     )
     monkeypatch.setenv("ALLOW_LOCAL_CRON", "1")
 
-    assert sync_module.run_sync(dry_run=False, overwrite=False) == 0
+    assert sync_images.run_sync("fossil", dry_run=False, overwrite=False) == 0
     assert upload_calls == [relative]
 
     session.refresh(row)
@@ -257,7 +263,7 @@ def test_needs_image_resync_uses_remote_mtime(tmp_path: Path, monkeypatch):
     local_mtime = local.stat().st_mtime
 
     monkeypatch.setattr(
-        "app.services.curated_image_service.common.head_remote_curated_image",
+        "app.features.media.application.curated_images.common.head_remote_curated_image",
         lambda **kwargs: (True, local_mtime - 60),
     )
     assert needs_image_resync(
@@ -269,7 +275,7 @@ def test_needs_image_resync_uses_remote_mtime(tmp_path: Path, monkeypatch):
     )
 
     monkeypatch.setattr(
-        "app.services.curated_image_service.common.head_remote_curated_image",
+        "app.features.media.application.curated_images.common.head_remote_curated_image",
         lambda **kwargs: (True, local_mtime + 60),
     )
     assert not needs_image_resync(
@@ -290,9 +296,9 @@ def test_run_sync_overwrite_uploads_existing_remote_images(
     tmp_path: Path,
     monkeypatch,
 ):
-    from scripts import sync_fossil_images as sync_module
+    from scripts import sync_images
 
-    _stub_meta_and_prune(monkeypatch, sync_module)
+    _stub_meta_and_prune(monkeypatch)
     images_dir = tmp_path / "images"
     image_path = _seed_original_image(images_dir)
     relative = f"{ORIGINAL_VERSION}/139292.png"
@@ -309,10 +315,10 @@ def test_run_sync_overwrite_uploads_existing_remote_images(
     def fake_upload(**kwargs):
         upload_calls.append(kwargs["remote_filename"])
 
-    monkeypatch.setattr(sync_module, "upload_file_to_railway", fake_upload)
+    _stub_upload(monkeypatch, fake_upload)
     monkeypatch.setenv("ALLOW_LOCAL_CRON", "1")
 
-    assert sync_module.run_sync(dry_run=False, overwrite=True) == 0
+    assert sync_images.run_sync("fossil", dry_run=False, overwrite=True) == 0
     assert upload_calls == [relative]
 
     session.refresh(row)
@@ -327,9 +333,9 @@ def test_run_sync_clears_curated_url_when_local_file_missing(
     tmp_path: Path,
     monkeypatch,
 ):
-    from scripts import sync_fossil_images as sync_module
+    from scripts import sync_images
 
-    _stub_meta_and_prune(monkeypatch, sync_module)
+    _stub_meta_and_prune(monkeypatch)
     images_dir = tmp_path / "images"
     image_path = _seed_original_image(images_dir)
     relative = f"{ORIGINAL_VERSION}/139292.png"
@@ -348,10 +354,10 @@ def test_run_sync_clears_curated_url_when_local_file_missing(
 
     monkeypatch.setattr(config_module.settings, "public_base_url", "https://example.com")
     monkeypatch.setenv("FOSSIL_IMAGES_SOURCE_DIR", str(images_dir))
-    monkeypatch.setattr(sync_module, "upload_file_to_railway", lambda **kwargs: None)
+    _stub_upload(monkeypatch, lambda **kwargs: None)
     monkeypatch.setenv("ALLOW_LOCAL_CRON", "1")
 
-    assert sync_module.run_sync(dry_run=False) == 0
+    assert sync_images.run_sync("fossil", dry_run=False) == 0
 
     session.refresh(synced)
     session.refresh(stale)

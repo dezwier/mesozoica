@@ -6,11 +6,16 @@ from pathlib import Path
 
 from sqlmodel import Session
 
-from app.models.site_type import SiteType
-from app.services.site_type_image_service.sync import (
+from app.features.sites.models.site_type import SiteType
+from app.features.media.application.curated_images.named_cards import CardImages
+from app.features.media.application.site_type_images.sync import (
     match_image_files,
     site_type_image_key,
 )
+
+
+def _stub_upload(monkeypatch, fake) -> None:
+    monkeypatch.setattr(CardImages, "upload", lambda self, **kwargs: fake(**kwargs))
 
 
 def test_site_type_image_key_normalizes_period_and_rock_type():
@@ -73,7 +78,7 @@ def test_run_sync_clears_curated_url_when_local_file_missing(
     monkeypatch,
 ):
     import app.core.config as config_module
-    from scripts import sync_site_type_images as sync_module
+    from scripts import sync_images
 
     monkeypatch.setattr(
         "app.features.media.application.curated_images.sync_run.sync_meta_and_prune_remote",
@@ -115,10 +120,10 @@ def test_run_sync_clears_curated_url_when_local_file_missing(
 
     monkeypatch.setattr(config_module.settings, "public_base_url", "https://example.com")
     monkeypatch.setenv("SITE_TYPE_IMAGES_SOURCE_DIR", str(images_dir))
-    monkeypatch.setattr(sync_module, "upload_file_to_railway", lambda **kwargs: None)
+    _stub_upload(monkeypatch, lambda **kwargs: None)
     monkeypatch.setenv("ALLOW_LOCAL_CRON", "1")
 
-    assert sync_module.run_sync(dry_run=False) == 0
+    assert sync_images.run_sync("site_type", dry_run=False) == 0
 
     session.refresh(synced)
     session.refresh(stale)

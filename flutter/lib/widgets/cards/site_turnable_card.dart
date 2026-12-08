@@ -6,43 +6,32 @@ import 'package:provider/provider.dart';
 import '../../controllers/auth_controller.dart';
 import '../../features/discovery/discovery.dart';
 import '../../models/catalog_data_source.dart';
-import '../../theme/dino_card_theme.dart';
 import 'card_discard_helper.dart';
 import 'card_world_map.dart';
+import 'catalog_turnable_card.dart';
 import 'site_card_back.dart';
 import 'site_card_front.dart';
 import 'site_status_helper.dart';
-import 'turnable_y_axis_card.dart';
 
-class SiteTurnableCard extends StatefulWidget {
+class SiteTurnableCard extends CatalogTurnableCard {
   const SiteTurnableCard({
     super.key,
     required this.site,
-    this.turnable = true,
-    this.enableDragFlip = true,
-    this.enableLongPressActions = false,
-    this.autoFlipOnce = false,
-    this.autoFlipHoldOnBack = Duration.zero,
-    this.titleFontSize = 36,
-    this.subtitleFontSize = 10,
-    this.overlayHeightFactor = 0.38,
-    this.outerPadding = const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-    this.fixedFaceHeight,
+    super.turnable,
+    super.enableDragFlip,
+    super.enableLongPressActions,
+    super.autoFlipOnce,
+    super.autoFlipHoldOnBack,
+    super.titleFontSize,
+    super.subtitleFontSize,
+    super.overlayHeightFactor = 0.38,
+    super.outerPadding,
+    super.fixedFaceHeight,
     this.mapTileLayerBuilder = CardWorldMap.defaultTileLayerBuilder,
     this.onSiteUpdated,
   });
 
   final SiteSummary site;
-  final bool turnable;
-  final bool enableDragFlip;
-  final bool enableLongPressActions;
-  final bool autoFlipOnce;
-  final Duration autoFlipHoldOnBack;
-  final double titleFontSize;
-  final double subtitleFontSize;
-  final double overlayHeightFactor;
-  final EdgeInsets outerPadding;
-  final double? fixedFaceHeight;
   final Widget Function() mapTileLayerBuilder;
   final ValueChanged<SiteSummary>? onSiteUpdated;
 
@@ -189,23 +178,10 @@ class _SiteTurnableCardState extends State<SiteTurnableCard> {
     final showAdminUi = context.watch<AuthController>().showAdminUi;
     _queueExactOddsPeek(showAdminUi: showAdminUi);
 
-    return TurnableYAxisCard(
+    return widget.buildShell(
+      context,
       resetIdentity: displaySite.siteId,
-      borderRadius: DinoCardTheme.borderRadius,
-      outerPadding: widget.outerPadding,
-      fixedFaceHeight: widget.fixedFaceHeight,
-      decoration: DinoCardTheme.of(context).chromeDecoration(),
-      turnable: widget.turnable,
-      enableDragFlip: widget.enableDragFlip,
-      enableLongPressActions: widget.enableLongPressActions,
-      onSettingsPressed: widget.enableLongPressActions
-          ? () => openInventoryCardSettings(
-              context: context,
-              onThrowAway: () => discardSiteFromInventory(context, displaySite),
-            )
-          : null,
-      autoFlipOnce: widget.autoFlipOnce,
-      autoFlipHoldOnBack: widget.autoFlipHoldOnBack,
+      onThrowAway: () => discardSiteFromInventory(context, displaySite),
       front: SiteCardFront(
         site: displaySite,
         titleFontSize: widget.titleFontSize,

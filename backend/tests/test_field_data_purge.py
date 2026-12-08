@@ -6,36 +6,22 @@ from decimal import Decimal
 
 from sqlmodel import Session, col, select
 
-from app.core.security import create_access_token
 from app.features.field.application.field_jobs import queue as field_queue
-from app.models.data_source import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
-from app.models.dinosaur_type import DinosaurType
-from app.models.fossil import Fossil
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.models.tool import Tool
-from app.models.tool_session import ACTION_KEY_AERIAL_RECON, ToolSession
-from app.models.tool_session_event import ToolSessionEvent
-from app.models.tool_type import ToolType
-from app.models.user import User
-from app.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
-from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
-from app.services.field_service.field_data_purge import purge_all_field_data
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
+from app.features.specimens.models.dinosaur_type import DinosaurType
+from app.features.specimens.models.fossil import Fossil
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
+from app.features.tools.models.tool import Tool
+from app.features.tools.models.tool_session import ACTION_KEY_AERIAL_RECON, ToolSession
+from app.features.tools.models.tool_session_event import ToolSessionEvent
+from app.features.tools.models.tool_type import ToolType
+from app.features.accounts.models.user import User
+from app.features.specimens.models.user_fossil import USER_FOSSIL_ROLE_IN_SITU, UserFossil
+from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+from app.features.field.application.field_data_purge import purge_all_field_data
 from tests.helpers.field_jobs import ensure_jobs, survey_jobs
-
-
-def _auth_headers(session: Session, *, username: str, is_admin: bool = False):
-    user = User(
-        username=username,
-        email=f"{username}@example.com",
-        password="x",
-        is_admin=is_admin,
-    )
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    token = create_access_token({"sub": str(user.id)})
-    return user, {"Authorization": f"Bearer {token}"}
+from tests.factories import user_with_headers
 
 
 def _seed_field_world(session: Session) -> tuple[Site, Fossil, User]:
@@ -193,7 +179,7 @@ def test_purge_all_field_data_service(session: Session):
 
 
 def test_purge_user_progress_only(session: Session):
-    from app.models.site import HOW_DISCOVERED_WALK
+    from app.features.sites.models.site import HOW_DISCOVERED_WALK
 
     field, field_fossil, user = _seed_field_world(session)
     field.how_discovered = HOW_DISCOVERED_WALK
@@ -308,7 +294,7 @@ def test_purge_field_entities_only(session: Session):
 
 
 def test_purge_field_data_api_requires_admin(client, session: Session):
-    _user, headers = _auth_headers(session, username="not_admin")
+    _user, headers = user_with_headers(session, username="not_admin")
     response = client.delete("/api/v1/sites/field", headers=headers)
     assert response.status_code == 403
 
@@ -331,7 +317,7 @@ def test_purge_field_data_api_admin(client, session: Session):
     )
     session.commit()
 
-    _admin, headers = _auth_headers(session, username="admin_purge", is_admin=True)
+    _admin, headers = user_with_headers(session, username="admin_purge", is_admin=True)
     response = client.delete("/api/v1/sites/field", headers=headers)
     assert response.status_code == 200
     body = response.json()
@@ -343,7 +329,7 @@ def test_purge_field_data_api_admin(client, session: Session):
 
 
 def test_purge_field_data_api_rejects_empty_scope(client, session: Session):
-    _admin, headers = _auth_headers(session, username="admin_empty", is_admin=True)
+    _admin, headers = user_with_headers(session, username="admin_empty", is_admin=True)
     response = client.delete(
         "/api/v1/sites/field",
         headers=headers,
@@ -361,8 +347,8 @@ def test_purge_field_data_api_rejects_empty_scope(client, session: Session):
 
 
 def test_purge_clears_all_users_skill_xp(session: Session):
-    from app.services.level_service import set_skill_xp, sync_career_from_skills
-    from app.services.level_service.skills import get_skill_xp, total_skill_xp
+    from app.features.progression.application import set_skill_xp, sync_career_from_skills
+    from app.features.progression.application.skills import get_skill_xp, total_skill_xp
 
     _field, _fossil, user = _seed_field_world(session)
     set_skill_xp(user, "field_survey", 150)

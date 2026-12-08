@@ -24,7 +24,7 @@ from app.features.tools.application.actions.tool_session.lifecycle import (
 )
 from app.features.tools.application.catalog.collect import resolve_owned_tool_selection
 from app.models.site import Site
-from app.models.tool_session import (
+from app.features.tools.models.tool_session import (
     ACTION_KEY_BLACKOUT_COVER,
     ACTION_KEY_BRUSH_SCRIM,
     DISGUISE_ACTION_KEYS,
@@ -34,7 +34,7 @@ from app.models.tool_session import (
     STOP_REASON_MANUAL,
     ToolSession,
 )
-from app.models.tool_type import ToolType
+from app.features.tools.models.tool_type import ToolType
 from app.models.user import User
 from app.models.user_site import (
     STATUS_ROLES,

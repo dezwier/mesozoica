@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from app.services.site_common.survey_grid import (
+from app.shared.geography.survey_grid import (
     cell_indices,
     cell_latlon_bbox,
     cell_meter_bounds,

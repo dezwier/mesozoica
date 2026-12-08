@@ -1,6 +1,3 @@
-import 'dart:async';
-
-import 'package:flutter/foundation.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../controllers/catalog_mode_controller.dart';
@@ -10,14 +7,16 @@ import '../services/location_service.dart';
 import '../services/site_service.dart';
 import 'catalog_controller.dart';
 
-class SiteCatalogController extends CatalogController<SiteSummary> {
+class SiteCatalogController
+    extends CatalogController<SiteSummary, SiteMapFilters> {
   SiteCatalogController({
     SiteService? service,
     CatalogModeController? catalogModeController,
     LocationService? locationService,
   }) : _service = service ?? SiteService(),
        _catalogModeController = catalogModeController,
-       _locationService = locationService;
+       _locationService = locationService,
+       super(SiteMapFilters());
 
   static const pageSize = 20;
 
@@ -25,15 +24,13 @@ class SiteCatalogController extends CatalogController<SiteSummary> {
   final CatalogModeController? _catalogModeController;
   final LocationService? _locationService;
 
-  SiteMapFilters _filters = SiteMapFilters();
-
   /// Visible catalog rows after applying client-side period/rock/status filters.
   @override
   List<SiteSummary> get items {
     if (!_needsClientMatch) {
       return List.unmodifiable(catalogItems);
     }
-    return List.unmodifiable(catalogItems.where(_filters.matches));
+    return List.unmodifiable(catalogItems.where(filters.matches));
   }
 
   /// Oldest discovery among loaded (unfiltered) catalog pages.
@@ -42,24 +39,24 @@ class SiteCatalogController extends CatalogController<SiteSummary> {
   /// Period/rock/status still filter client-side; discovery is also matched
   /// client-side as a safety net (and for empty checkbox groups).
   bool get _needsClientMatch {
-    final periodActive = _filters.periods.length != sitePeriodOptions.length;
-    final rockActive = _filters.rockTypes.length != siteRockTypeOptions.length;
+    final filters = this.filters;
+    final periodActive = filters.periods.length != sitePeriodOptions.length;
+    final rockActive = filters.rockTypes.length != siteRockTypeOptions.length;
     final statusActive =
-        _filters.filterByStatus &&
-        _filters.statuses.length != siteStatusOptions.length;
+        filters.filterByStatus &&
+        filters.statuses.length != siteStatusOptions.length;
     return periodActive ||
         rockActive ||
         statusActive ||
-        _filters.howDiscoveredActive ||
-        _filters.discoveryTimeActive();
+        filters.howDiscoveredActive ||
+        filters.discoveryTimeActive();
   }
 
   @override
   bool get isEmpty =>
       !loading && !isLoadingMore && error == null && items.isEmpty;
-  SiteMapFilters get filters => _filters;
   @override
-  bool get hasActiveFilters => _filters.hasActiveFilters;
+  bool get hasActiveFilters => filters.hasActiveFilters;
 
   LatLng? get currentLocation => _locationService?.currentLocation;
 
@@ -68,52 +65,25 @@ class SiteCatalogController extends CatalogController<SiteSummary> {
 
   bool get _isFieldMode => _dataSource == CatalogDataSource.field;
 
-  Future<void> load({bool force = false}) async {
-    final seq = beginLoadSequence(force: force);
-    if (seq == null) return;
+  @override
+  SiteMapFilters get defaultFilters => SiteMapFilters();
 
-    final keepExistingItems = force && catalogItems.isNotEmpty;
+  /// Status filters only apply to field sites.
+  @override
+  SiteMapFilters normalizeFilters(SiteMapFilters filters) =>
+      filters.copyWith(filterByStatus: _isFieldMode);
 
-    _filters = _filters.copyWith(filterByStatus: _isFieldMode);
-    preparePrimaryLoad(keepExistingItems: keepExistingItems);
+  @override
+  void beforeLoad() => filters = normalizeFilters(filters);
 
-    var loadedOk = false;
-    try {
-      final response = await _fetchPage(offset: 0);
-      if (!isCurrentLoad(seq)) return;
-      replaceCatalogPage(
-        items: response.items,
-        hasMore: response.hasMore,
-        total: response.total,
-      );
-      loadedOk = true;
-      if (kDebugMode) {
-        final preview = catalogItems
-            .take(5)
-            .map((s) => s.displayTitle)
-            .join(', ');
-        debugPrint(
-          'SiteCatalogController: loaded ${catalogItems.length}/$total sites '
-          '(sort=${_filters.sort.apiValue}) → $preview',
-        );
-      }
-    } on SiteServiceException catch (error) {
-      if (!isCurrentLoad(seq)) return;
-      setCatalogError(error.message);
-    } catch (error) {
-      if (!isCurrentLoad(seq)) return;
-      setCatalogError(apiUnreachableMessage);
-      if (kDebugMode) {
-        debugPrint('SiteCatalogController.load failed: $error');
-      }
-    } finally {
-      finishPrimaryLoad(seq);
-    }
+  @override
+  String get debugLoadDetails => 'sort=${filters.sort.apiValue}';
 
-    if (loadedOk && isCurrentLoad(seq)) {
-      await _fillUntil(seq, minVisible: pageSize);
-    }
-  }
+  @override
+  String debugLabel(SiteSummary item) => item.displayTitle;
+
+  @override
+  Future<void> afterLoad(int seq) => _fillUntil(seq, minVisible: pageSize);
 
   @override
   Future<void> loadMore() async {
@@ -125,100 +95,56 @@ class SiteCatalogController extends CatalogController<SiteSummary> {
       return;
     }
 
-    await _fetchNextPage();
-  }
-
-  @override
-  Future<void> refresh() => load(force: true);
-
-  void applyFilters(SiteMapFilters filters) {
-    _filters = filters.copyWith(filterByStatus: _isFieldMode);
-    notifyListeners();
-    // Discovery filters + sort are server-backed; always reload.
-    unawaited(load(force: true));
+    await fetchNextPage();
   }
 
   /// Keep paging until [items] reaches [minVisible] or the catalog is exhausted.
   Future<void> _fillUntil(int seq, {required int minVisible}) async {
     if (!_needsClientMatch) return;
     while (isCurrentLoad(seq) &&
-        catalogHasMore &&
-        catalogError == null &&
+        hasMore &&
+        error == null &&
         items.length < minVisible) {
       final before = catalogItems.length;
-      await _fetchNextPage();
+      await fetchNextPage();
       if (!isCurrentLoad(seq)) return;
       if (catalogItems.length == before) return;
     }
   }
 
-  Future<void> _fetchNextPage() async {
-    if (!beginLoadMore()) return;
-
-    try {
-      final response = await _fetchPage(offset: catalogOffset);
-      appendCatalogPage(
-        items: response.items,
-        hasMore: response.hasMore,
-        total: response.total,
-      );
-    } on SiteServiceException catch (error) {
-      setCatalogError(error.message);
-    } catch (error) {
-      setCatalogError(apiUnreachableMessage);
-      if (kDebugMode) {
-        debugPrint('SiteCatalogController.loadMore failed: $error');
-      }
-    } finally {
-      finishLoadMore();
-    }
-  }
-
-  void replaceSite(SiteSummary site) {
-    final index = catalogItems.indexWhere((item) => item.siteId == site.siteId);
-    if (index < 0) return;
-    final updated = [...catalogItems];
-    updated[index] = site;
-    catalogItems = updated;
-    notifyListeners();
-  }
+  void replaceSite(SiteSummary site) =>
+      replaceItemWhere((item) => item.siteId == site.siteId, site);
 
   /// Remove a field site after throw-away.
-  void removeSite(int siteId) {
-    final index = catalogItems.indexWhere((item) => item.siteId == siteId);
-    if (index < 0) return;
-    catalogItems = [...catalogItems]..removeAt(index);
-    if (catalogTotal > 0) catalogTotal = catalogTotal - 1;
-    notifyListeners();
-  }
+  void removeSite(int siteId) =>
+      removeItemWhere((item) => item.siteId == siteId);
 
   /// Insert or replace a site after discovery without a full catalog reload.
   void upsertSite(SiteSummary site) {
-    final index = catalogItems.indexWhere((item) => item.siteId == site.siteId);
-    if (index < 0) {
-      catalogItems = [site, ...catalogItems];
-      catalogTotal = catalogTotal + 1;
-    } else {
-      final updated = [...catalogItems];
-      updated[index] = site;
-      catalogItems = updated;
+    if (catalogItems.any((item) => item.siteId == site.siteId)) {
+      replaceSite(site);
+      return;
     }
+    catalogItems = [site, ...catalogItems];
+    catalogTotal = catalogTotal + 1;
     notifyListeners();
   }
 
-  Future<SiteListResponse> _fetchPage({required int offset}) async {
-    var sort = _filters.sort;
+  @override
+  Future<SiteListResponse> fetchPage(int offset) {
+    final filters = this.filters;
+    var sort = filters.sort;
     final origin = _locationService?.currentLocation;
     if (sort == SiteCatalogSort.distance && origin == null) {
       sort = SiteCatalogSort.discoveredAtDesc;
     }
 
-    final how = _filters.howDiscoveredActive
-        ? _filters.howDiscovered.toList()
+    final how = filters.howDiscoveredActive
+        ? filters.howDiscovered.toList()
         : null;
-    final timeActive = _filters.discoveryTimeActive();
-    final after = timeActive ? _filters.discoveredAfter : null;
-    final before = timeActive ? _filters.discoveredBefore : null;
+    final timeActive = filters.discoveryTimeActive();
+    final after = timeActive ? filters.discoveredAfter : null;
+    final before = timeActive ? filters.discoveredBefore : null;
 
     return _service.fetchSites(
       limit: pageSize,

@@ -3,19 +3,14 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
-from decimal import Decimal
+from functools import partial
 
 import pytest
 from sqlmodel import Session, select
 
 from app.core.exceptions import ValidationError
 from app.core.game_config import ParamModifier, get_game_config
-from app.core.security import create_access_token
-from app.models.data_source import DATA_SOURCE_FIELD
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.models.tool import Tool
-from app.models.tool_session import (
+from app.features.tools.models.tool_session import (
     ACTION_KEY_EXPEDITION_DRIVETRAIN,
     ACTION_KEY_ORBIT_SURVEY,
     ACTION_KEY_RIDGE_GLASS,
@@ -24,17 +19,25 @@ from app.models.tool_session import (
     SESSION_STATUS_COMPLETED,
     ToolSession,
 )
-from app.models.tool_type import ToolType
-from app.models.user import User
-from app.models.user_tool import USER_TOOL_ACTION_OWNED, UserTool
-from app.services.level_service.main_params import resolve_site_discovery_main_params
-from app.services.site_common.discovery_params import resolve_site_discovery_params
-from app.services.tool_action_service.tool_session import (
+from app.features.progression.application.main_params import resolve_site_discovery_main_params
+from app.features.sites.domain.discovery_params import resolve_site_discovery_params
+from app.features.tools.application.actions.tool_session import (
     get_active_timed_session,
     start_timed_session,
 )
-from app.services.weather_service.service import WeatherSnapshot, cell_for
-from app.services.weather_service.solar import period_at
+from app.features.weather.infrastructure.service import WeatherSnapshot, cell_for
+from app.features.weather.domain_solar import period_at
+from tests.factories import (
+    auth_headers,
+    grant_tool,
+    make_site,
+    make_tool_type,
+    make_user,
+)
+
+
+_user = partial(make_user, username="ridge")
+_tool = partial(make_tool_type, category="2 bone_quarry", scientific_tool="binoculars", action="Scout")
 
 
 def _stub_overcast_weather(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -50,98 +53,7 @@ def _stub_overcast_weather(monkeypatch: pytest.MonkeyPatch) -> None:
             wmo_code=3,
         )
 
-    monkeypatch.setattr("app.services.weather_service.get_weather", _fake)
-
-
-def _auth_headers(user: User) -> dict[str, str]:
-    token = create_access_token({"sub": str(user.id)})
-    return {"Authorization": f"Bearer {token}"}
-
-
-def _user(session: Session, *, username: str = "ridge") -> User:
-    user = User(
-        username=username,
-        email=f"{username}@example.com",
-        password="x",
-    )
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    return user
-
-
-def _tool(
-    session: Session,
-    *,
-    name: str,
-    action: str = "Scout",
-) -> ToolType:
-    tool = ToolType(
-        name=name,
-        category="2 bone_quarry",
-        scientific_tool="binoculars",
-        description="test",
-        rarity=1,
-        action=action,
-    )
-    session.add(tool)
-    session.commit()
-    session.refresh(tool)
-    return tool
-
-
-def _grant(
-    session: Session,
-    *,
-    user_id: int,
-    tool_id: int,
-    params_json: dict | None = None,
-) -> Tool:
-    instance = Tool(
-        tool_type_id=tool_id,
-        level=1,
-        params_json=params_json,
-    )
-    session.add(instance)
-    session.flush()
-    session.add(
-        UserTool(
-            user_id=user_id,
-            tool_id=int(instance.id),
-            action=USER_TOOL_ACTION_OWNED,
-        )
-    )
-    session.commit()
-    session.refresh(instance)
-    return instance
-
-
-def _site(
-    session: Session,
-    *,
-    site_id: int,
-    lat: float,
-    lon: float,
-) -> Site:
-    site_type = session.exec(select(SiteType)).first()
-    if site_type is None:
-        site_type = SiteType(period="cretaceous", rock_type="sandstone")
-        session.add(site_type)
-        session.commit()
-        session.refresh(site_type)
-    site = Site(
-        site_id=site_id,
-        latitude=Decimal(str(lat)),
-        longitude=Decimal(str(lon)),
-        rock_type="sandstone",
-        period="cretaceous",
-        site_type_id=site_type.id,
-        data_source=DATA_SOURCE_FIELD,
-    )
-    session.add(site)
-    session.commit()
-    session.refresh(site)
-    return site
+    monkeypatch.setattr("app.features.weather.infrastructure.service.get_weather", _fake)
 
 
 def test_tool_actions_yaml_loads_ridge_glass_knobs() -> None:
@@ -168,8 +80,8 @@ def test_start_ridge_glass_session_snapshots_and_replaces(
 ) -> None:
     user = _user(session)
     ridge = _tool(session, name="Ridge Glass")
-    _grant(session, user_id=int(user.id), tool_id=int(ridge.id))
-    headers = _auth_headers(user)
+    grant_tool(session, user_id=int(user.id), tool_id=int(ridge.id))
+    headers = auth_headers(user)
 
     first = client.post(
         f"/api/v1/tools/{ridge.id}/sessions",
@@ -198,8 +110,8 @@ def test_start_ridge_glass_session_snapshots_and_replaces(
 def test_cancel_and_restore_ridge_glass(client, session: Session) -> None:
     user = _user(session)
     ridge = _tool(session, name="Ridge Glass")
-    _grant(session, user_id=int(user.id), tool_id=int(ridge.id))
-    headers = _auth_headers(user)
+    grant_tool(session, user_id=int(user.id), tool_id=int(ridge.id))
+    headers = auth_headers(user)
 
     started = client.post(
         f"/api/v1/tools/{ridge.id}/sessions",
@@ -239,10 +151,10 @@ def test_ridge_glass_boosts_all_sites_globally(
     _stub_overcast_weather(monkeypatch)
     user = _user(session, username="boost")
     ridge = _tool(session, name="Ridge Glass")
-    _grant(session, user_id=int(user.id), tool_id=int(ridge.id))
+    grant_tool(session, user_id=int(user.id), tool_id=int(ridge.id))
 
-    near = _site(session, site_id=93001, lat=40.0, lon=-100.0)
-    far = _site(session, site_id=93002, lat=40.01, lon=-100.0)
+    near = make_site(session, site_id=93001, lat=40.0, lon=-100.0)
+    far = make_site(session, site_id=93002, lat=40.01, lon=-100.0)
 
     start_timed_session(session, user_id=int(user.id), tool_id=int(ridge.id))
     weather_time = period_at(latitude=40.0, longitude=-100.0)
@@ -287,8 +199,8 @@ def test_expired_ridge_glass_session_ignored(
     _stub_overcast_weather(monkeypatch)
     user = _user(session, username="expired")
     ridge = _tool(session, name="Ridge Glass")
-    instance = _grant(session, user_id=int(user.id), tool_id=int(ridge.id))
-    site = _site(session, site_id=93021, lat=42.0, lon=-102.0)
+    instance = grant_tool(session, user_id=int(user.id), tool_id=int(ridge.id))
+    site = make_site(session, site_id=93021, lat=42.0, lon=-102.0)
 
     now = datetime.utcnow()
     session.add(
@@ -350,8 +262,8 @@ def test_rejects_when_orbit_survey_already_in_use(session: Session) -> None:
     user = _user(session)
     ridge = _tool(session, name="Ridge Glass")
     orbit = _tool(session, name="Orbit Survey", action="Scan")
-    _grant(session, user_id=int(user.id), tool_id=int(ridge.id))
-    _grant(session, user_id=int(user.id), tool_id=int(orbit.id))
+    grant_tool(session, user_id=int(user.id), tool_id=int(ridge.id))
+    grant_tool(session, user_id=int(user.id), tool_id=int(orbit.id))
 
     start_timed_session(session, user_id=int(user.id), tool_id=int(orbit.id))
     assert (
@@ -370,8 +282,8 @@ def test_rejects_when_orbit_survey_already_in_use(session: Session) -> None:
 def test_start_expedition_drivetrain_session(client, session: Session) -> None:
     user = _user(session)
     drive = _tool(session, name="Expedition Drivetrain", action="Ride")
-    _grant(session, user_id=int(user.id), tool_id=int(drive.id))
-    headers = _auth_headers(user)
+    grant_tool(session, user_id=int(user.id), tool_id=int(drive.id))
+    headers = auth_headers(user)
 
     first = client.post(
         f"/api/v1/tools/{drive.id}/sessions",
@@ -390,8 +302,8 @@ def test_start_expedition_drivetrain_session(client, session: Session) -> None:
 def test_start_trail_striders_session(client, session: Session) -> None:
     user = _user(session)
     tool = _tool(session, name="Trail Striders", action="Run")
-    _grant(session, user_id=int(user.id), tool_id=int(tool.id))
-    headers = _auth_headers(user)
+    grant_tool(session, user_id=int(user.id), tool_id=int(tool.id))
+    headers = auth_headers(user)
 
     res = client.post(f"/api/v1/tools/{tool.id}/sessions", headers=headers)
     assert res.status_code in (201, 202), res.text
@@ -405,8 +317,8 @@ def test_start_trail_striders_session(client, session: Session) -> None:
 def test_start_canyon_throttle_session(client, session: Session) -> None:
     user = _user(session)
     tool = _tool(session, name="Canyon Throttle", action="Throttle")
-    _grant(session, user_id=int(user.id), tool_id=int(tool.id))
-    headers = _auth_headers(user)
+    grant_tool(session, user_id=int(user.id), tool_id=int(tool.id))
+    headers = auth_headers(user)
 
     res = client.post(f"/api/v1/tools/{tool.id}/sessions", headers=headers)
     assert res.status_code in (201, 202), res.text
@@ -420,8 +332,8 @@ def test_start_canyon_throttle_session(client, session: Session) -> None:
 def test_start_overland_chassis_session(client, session: Session) -> None:
     user = _user(session)
     tool = _tool(session, name="Overland Chassis", action="Drive")
-    _grant(session, user_id=int(user.id), tool_id=int(tool.id))
-    headers = _auth_headers(user)
+    grant_tool(session, user_id=int(user.id), tool_id=int(tool.id))
+    headers = auth_headers(user)
 
     res = client.post(f"/api/v1/tools/{tool.id}/sessions", headers=headers)
     assert res.status_code in (201, 202), res.text

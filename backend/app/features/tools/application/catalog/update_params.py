@@ -10,8 +10,8 @@ from app.features.tools.application.catalog.params import (
     base_params_for_tool_type,
     effective_params_for_instance,
 )
-from app.models.tool import Tool
-from app.models.tool_type import ToolType
+from app.features.tools.models.tool import Tool
+from app.features.tools.models.tool_type import ToolType
 
 
 def update_tool_instance_params(

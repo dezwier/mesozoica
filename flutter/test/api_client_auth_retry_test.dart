@@ -4,7 +4,6 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mesozoica/services/api_client.dart';
-import 'package:mesozoica/services/token_storage.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -13,7 +12,7 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({'auth_token': 'stale-token'});
-    await TokenStorage.reloadToken();
+    await ApiClient.session.reload();
     previousCallback = ApiClient.instance.onUnauthorized;
   });
 
@@ -54,7 +53,7 @@ void main() {
     });
 
     ApiClient.instance.onUnauthorized = () async {
-      await TokenStorage.saveToken('fresh-token');
+      await ApiClient.session.saveToken('fresh-token');
       return true;
     };
 
@@ -66,7 +65,7 @@ void main() {
 
     expect(response.statusCode, 200);
     expect(calls, 2);
-    expect(await TokenStorage.loadToken(), 'fresh-token');
+    expect(await ApiClient.session.token(), 'fresh-token');
   });
 
   test('sendGet does not retry when refresh fails', () async {

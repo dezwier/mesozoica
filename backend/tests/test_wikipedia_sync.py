@@ -8,11 +8,11 @@ from unittest.mock import MagicMock
 import pytest
 from sqlmodel import Session, select
 
-from app.models.dinosaur_type import DinosaurType
-from app.services.wikipedia_service.category import CategoryMember
-from app.services.wikipedia_service.metadata import PageMetadata
-from app.services.wikipedia_service.parser import ParsedArticle
-from app.services.wikipedia_service.sync import (
+from app.features.specimens.models.dinosaur_type import DinosaurType
+from app.features.ingestion.infrastructure.wikipedia.category import CategoryMember
+from app.features.ingestion.infrastructure.wikipedia.metadata import PageMetadata
+from app.features.ingestion.infrastructure.wikipedia.parser import ParsedArticle
+from app.features.ingestion.infrastructure.wikipedia.sync import (
     SyncCounters,
     SyncSummary,
     sync_dinosaurs,
@@ -71,17 +71,17 @@ def test_sync_inserts_new_record(session: Session, fixture_html, monkeypatch):
     client.page_with_html.return_value = {"html": fixture_html}
 
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        "app.features.ingestion.infrastructure.wikipedia.sync.list_dinosaur_sync_batches",
         lambda *_args, **_kwargs: _sync_batches(
             CategoryMember(page_id=30467, title="Tyrannosaurus"),
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        "app.features.ingestion.infrastructure.wikipedia.sync.fetch_page_metadata",
         lambda *_args, **_kwargs: _metadata(),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.parse_article_html",
+        "app.features.ingestion.infrastructure.wikipedia.sync.parse_article_html",
         lambda html: _parsed(html),
     )
 
@@ -108,19 +108,19 @@ def test_sync_inserts_main_image_url_from_metadata(session: Session, fixture_htm
     client.page_with_html.return_value = {"html": fixture_html}
 
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        "app.features.ingestion.infrastructure.wikipedia.sync.list_dinosaur_sync_batches",
         lambda *_args, **_kwargs: _sync_batches(
             CategoryMember(page_id=30467, title="Tyrannosaurus"),
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        "app.features.ingestion.infrastructure.wikipedia.sync.fetch_page_metadata",
         lambda *_args, **_kwargs: _metadata(
             image_url="https://upload.wikimedia.org/wikipedia/commons/t-rex.jpg",
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.parse_article_html",
+        "app.features.ingestion.infrastructure.wikipedia.sync.parse_article_html",
         lambda html: _parsed(html),
     )
 
@@ -149,20 +149,20 @@ def test_sync_stale_update_fills_null_main_image_url(session: Session, fixture_h
     client.page_with_html.return_value = {"html": fixture_html}
 
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        "app.features.ingestion.infrastructure.wikipedia.sync.list_dinosaur_sync_batches",
         lambda *_args, **_kwargs: _sync_batches(
             CategoryMember(page_id=30467, title="Tyrannosaurus"),
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        "app.features.ingestion.infrastructure.wikipedia.sync.fetch_page_metadata",
         lambda *_args, **_kwargs: _metadata(
             ts=datetime(2026, 7, 8, tzinfo=timezone.utc),
             image_url="https://upload.wikimedia.org/wikipedia/commons/t-rex.jpg",
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.parse_article_html",
+        "app.features.ingestion.infrastructure.wikipedia.sync.parse_article_html",
         lambda html: _parsed(html),
     )
 
@@ -188,13 +188,13 @@ def test_sync_skips_up_to_date(session: Session, monkeypatch):
 
     client = MagicMock()
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        "app.features.ingestion.infrastructure.wikipedia.sync.list_dinosaur_sync_batches",
         lambda *_args, **_kwargs: _sync_batches(
             CategoryMember(page_id=30467, title="Tyrannosaurus"),
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        "app.features.ingestion.infrastructure.wikipedia.sync.fetch_page_metadata",
         lambda *_args, **_kwargs: _metadata(ts=datetime(2026, 7, 8, tzinfo=timezone.utc)),
     )
 
@@ -226,17 +226,17 @@ def test_sync_updates_stale_preserves_insert_date(session: Session, fixture_html
     client.page_with_html.return_value = {"html": fixture_html}
 
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        "app.features.ingestion.infrastructure.wikipedia.sync.list_dinosaur_sync_batches",
         lambda *_args, **_kwargs: _sync_batches(
             CategoryMember(page_id=30467, title="Tyrannosaurus"),
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        "app.features.ingestion.infrastructure.wikipedia.sync.fetch_page_metadata",
         lambda *_args, **_kwargs: _metadata(ts=datetime(2026, 7, 8, tzinfo=timezone.utc)),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.parse_article_html",
+        "app.features.ingestion.infrastructure.wikipedia.sync.parse_article_html",
         lambda html: _parsed(html),
     )
 
@@ -266,13 +266,13 @@ def test_sync_refreshes_incomplete_stub(session: Session, fixture_html, monkeypa
     client.page_with_html.return_value = {"html": fixture_html}
 
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        "app.features.ingestion.infrastructure.wikipedia.sync.list_dinosaur_sync_batches",
         lambda *_args, **_kwargs: _sync_batches(
             CategoryMember(page_id=12345, title="Brachiosaurus"),
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        "app.features.ingestion.infrastructure.wikipedia.sync.fetch_page_metadata",
         lambda *_args, **_kwargs: _metadata(
             page_id=12345,
             title="Brachiosaurus",
@@ -280,7 +280,7 @@ def test_sync_refreshes_incomplete_stub(session: Session, fixture_html, monkeypa
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.parse_article_html",
+        "app.features.ingestion.infrastructure.wikipedia.sync.parse_article_html",
         lambda html: _parsed(html),
     )
 
@@ -313,13 +313,13 @@ def test_sync_updates_stub_matched_by_title_when_page_id_differs(
     client.page_with_html.return_value = {"html": fixture_html}
 
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        "app.features.ingestion.infrastructure.wikipedia.sync.list_dinosaur_sync_batches",
         lambda *_args, **_kwargs: _sync_batches(
             CategoryMember(page_id=1347, title="Allosaurus"),
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        "app.features.ingestion.infrastructure.wikipedia.sync.fetch_page_metadata",
         lambda *_args, **_kwargs: _metadata(
             page_id=1347,
             title="Allosaurus",
@@ -327,7 +327,7 @@ def test_sync_updates_stub_matched_by_title_when_page_id_differs(
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.parse_article_html",
+        "app.features.ingestion.infrastructure.wikipedia.sync.parse_article_html",
         lambda html: _parsed(html),
     )
 
@@ -362,17 +362,17 @@ def test_sync_significant_update_preserves_llm_fields(session: Session, fixture_
     client.page_with_html.return_value = {"html": fixture_html}
 
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        "app.features.ingestion.infrastructure.wikipedia.sync.list_dinosaur_sync_batches",
         lambda *_args, **_kwargs: _sync_batches(
             CategoryMember(page_id=30467, title="Tyrannosaurus"),
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        "app.features.ingestion.infrastructure.wikipedia.sync.fetch_page_metadata",
         lambda *_args, **_kwargs: _metadata(ts=datetime(2026, 7, 8, tzinfo=timezone.utc)),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.parse_article_html",
+        "app.features.ingestion.infrastructure.wikipedia.sync.parse_article_html",
         lambda html: _parsed(html),
     )
 
@@ -396,18 +396,18 @@ def test_sync_keyboard_interrupt_preserves_committed_records(
         return _metadata(title=title, page_id=30467 if title == "Tyrannosaurus" else 99999)
 
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        "app.features.ingestion.infrastructure.wikipedia.sync.list_dinosaur_sync_batches",
         lambda *_args, **_kwargs: _sync_batches(
             CategoryMember(page_id=30467, title="Tyrannosaurus"),
             CategoryMember(page_id=99999, title="Velociraptor"),
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        "app.features.ingestion.infrastructure.wikipedia.sync.fetch_page_metadata",
         metadata_side_effect,
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.parse_article_html",
+        "app.features.ingestion.infrastructure.wikipedia.sync.parse_article_html",
         lambda html: _parsed(html),
     )
 
@@ -455,7 +455,7 @@ def test_sync_overwrite_without_candidates_preserves_revision_llm(
     )
 
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        "app.features.ingestion.infrastructure.wikipedia.sync.list_dinosaur_sync_batches",
         lambda *_args, **_kwargs: [],
     )
 
@@ -492,17 +492,17 @@ def test_sync_overwrite_updates_wiki_fields_in_place(session: Session, fixture_h
     client.page_with_html.return_value = {"html": fixture_html}
 
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        "app.features.ingestion.infrastructure.wikipedia.sync.list_dinosaur_sync_batches",
         lambda *_args, **_kwargs: _sync_batches(
             CategoryMember(page_id=30467, title="Tyrannosaurus"),
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        "app.features.ingestion.infrastructure.wikipedia.sync.fetch_page_metadata",
         lambda *_args, **_kwargs: _metadata(ts=datetime(2026, 7, 8, tzinfo=timezone.utc)),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.parse_article_html",
+        "app.features.ingestion.infrastructure.wikipedia.sync.parse_article_html",
         lambda html: _parsed(html),
     )
 
@@ -530,17 +530,17 @@ def test_sync_overwrite_refetches_up_to_date(session: Session, fixture_html, mon
     client.page_with_html.return_value = {"html": fixture_html}
 
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        "app.features.ingestion.infrastructure.wikipedia.sync.list_dinosaur_sync_batches",
         lambda *_args, **_kwargs: _sync_batches(
             CategoryMember(page_id=30467, title="Tyrannosaurus"),
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        "app.features.ingestion.infrastructure.wikipedia.sync.fetch_page_metadata",
         lambda *_args, **_kwargs: _metadata(ts=datetime(2026, 7, 8, tzinfo=timezone.utc)),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.parse_article_html",
+        "app.features.ingestion.infrastructure.wikipedia.sync.parse_article_html",
         lambda html: _parsed(html),
     )
 
@@ -579,17 +579,17 @@ def test_sync_same_hash_skips_new_revision(session: Session, fixture_html, monke
     client.page_with_html.return_value = {"html": fixture_html}
 
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        "app.features.ingestion.infrastructure.wikipedia.sync.list_dinosaur_sync_batches",
         lambda *_args, **_kwargs: _sync_batches(
             CategoryMember(page_id=30467, title="Tyrannosaurus"),
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        "app.features.ingestion.infrastructure.wikipedia.sync.fetch_page_metadata",
         lambda *_args, **_kwargs: _metadata(ts=datetime(2026, 7, 8, tzinfo=timezone.utc)),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.parse_article_html",
+        "app.features.ingestion.infrastructure.wikipedia.sync.parse_article_html",
         lambda html: _parsed(html),
     )
 
@@ -631,17 +631,17 @@ def test_sync_minor_change_skips_new_revision(session: Session, fixture_html, mo
     client.page_with_html.return_value = {"html": fixture_html}
 
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        "app.features.ingestion.infrastructure.wikipedia.sync.list_dinosaur_sync_batches",
         lambda *_args, **_kwargs: _sync_batches(
             CategoryMember(page_id=30467, title="Tyrannosaurus"),
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        "app.features.ingestion.infrastructure.wikipedia.sync.fetch_page_metadata",
         lambda *_args, **_kwargs: _metadata(ts=datetime(2026, 7, 8, tzinfo=timezone.utc)),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.parse_article_html",
+        "app.features.ingestion.infrastructure.wikipedia.sync.parse_article_html",
         lambda _html: ParsedArticle(
             birth=parsed.birth,
             death=parsed.death,
@@ -690,15 +690,15 @@ def test_sync_dinos_skips_category_listing(session: Session, fixture_html, monke
         return []
 
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        "app.features.ingestion.infrastructure.wikipedia.sync.list_dinosaur_sync_batches",
         fake_list_batches,
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        "app.features.ingestion.infrastructure.wikipedia.sync.fetch_page_metadata",
         lambda *_args, **_kwargs: _metadata(title="Giganotosaurus", page_id=555),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.parse_article_html",
+        "app.features.ingestion.infrastructure.wikipedia.sync.parse_article_html",
         lambda html: _parsed(html),
     )
 
@@ -730,7 +730,7 @@ def test_sync_insert_stamps_member_group(session: Session, fixture_html, monkeyp
     client = MagicMock()
     client.page_with_html.return_value = {"html": fixture_html}
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        "app.features.ingestion.infrastructure.wikipedia.sync.list_dinosaur_sync_batches",
         lambda *_args, **_kwargs: _sync_batches(
             CategoryMember(
                 page_id=99,
@@ -742,11 +742,11 @@ def test_sync_insert_stamps_member_group(session: Session, fixture_html, monkeyp
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        "app.features.ingestion.infrastructure.wikipedia.sync.fetch_page_metadata",
         lambda *_args, **_kwargs: _metadata(page_id=99, title="Mammut"),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.parse_article_html",
+        "app.features.ingestion.infrastructure.wikipedia.sync.parse_article_html",
         lambda html: _parsed(html),
     )
 
@@ -771,7 +771,7 @@ def test_sync_keeps_earlier_group_on_later_category(session: Session, fixture_ht
     client = MagicMock()
     client.page_with_html.return_value = {"html": fixture_html}
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        "app.features.ingestion.infrastructure.wikipedia.sync.list_dinosaur_sync_batches",
         lambda *_args, **_kwargs: _sync_batches(
             CategoryMember(
                 page_id=88,
@@ -783,7 +783,7 @@ def test_sync_keeps_earlier_group_on_later_category(session: Session, fixture_ht
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        "app.features.ingestion.infrastructure.wikipedia.sync.fetch_page_metadata",
         lambda *_args, **_kwargs: _metadata(
             page_id=88,
             title="Archaeopteryx",
@@ -791,7 +791,7 @@ def test_sync_keeps_earlier_group_on_later_category(session: Session, fixture_ht
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.parse_article_html",
+        "app.features.ingestion.infrastructure.wikipedia.sync.parse_article_html",
         lambda html: _parsed(html),
     )
 
@@ -815,7 +815,7 @@ def test_sync_earlier_group_claims_existing_row(session: Session, fixture_html, 
     client = MagicMock()
     client.page_with_html.return_value = {"html": fixture_html}
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.list_dinosaur_sync_batches",
+        "app.features.ingestion.infrastructure.wikipedia.sync.list_dinosaur_sync_batches",
         lambda *_args, **_kwargs: _sync_batches(
             CategoryMember(
                 page_id=89,
@@ -826,7 +826,7 @@ def test_sync_earlier_group_claims_existing_row(session: Session, fixture_html, 
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.fetch_page_metadata",
+        "app.features.ingestion.infrastructure.wikipedia.sync.fetch_page_metadata",
         lambda *_args, **_kwargs: _metadata(
             page_id=89,
             title="Archaeopteryx",
@@ -834,7 +834,7 @@ def test_sync_earlier_group_claims_existing_row(session: Session, fixture_html, 
         ),
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.sync.parse_article_html",
+        "app.features.ingestion.infrastructure.wikipedia.sync.parse_article_html",
         lambda html: _parsed(html),
     )
 

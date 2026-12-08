@@ -3,24 +3,28 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from functools import partial
 
 from sqlmodel import Session
 
-from app.models.data_source import DATA_SOURCE_FIELD
-from app.models.site import (
+from app.shared.data_sources import DATA_SOURCE_FIELD
+from app.features.sites.models.site import (
     HOW_DISCOVERED_AERIAL_RECON,
     HOW_DISCOVERED_AERIAL_SCOUT,
     HOW_DISCOVERED_MANUAL,
     HOW_DISCOVERED_WALK,
     Site,
 )
-from app.models.user import User
-from app.services.field_service.field_coordinate_enrich import (
+from app.features.field.application.field_coordinate_enrich import (
     CoordinateEnrichment,
     apply_site_discovery_enrichment,
 )
-from app.services.site_service.discover import discover_site
-from app.services.tool_action_service.discover_session import discover_site_from_aerial
+from app.features.sites.application.discover import discover_site
+from app.features.tools.application.actions.discover_session import discover_site_from_aerial
+from tests.factories import make_user
+
+
+_user = partial(make_user, username="walker")
 
 
 def _field_site(session: Session, *, site_id: int = 2_000_000_001) -> Site:
@@ -41,22 +45,10 @@ def _field_site(session: Session, *, site_id: int = 2_000_000_001) -> Site:
     return site
 
 
-def _user(session: Session, *, username: str = "walker") -> User:
-    user = User(
-        username=username,
-        email=f"{username}@example.com",
-        password="x",
-    )
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    return user
-
-
 def test_apply_site_discovery_enrichment_fills_geo_and_how(session: Session, monkeypatch):
     site = _field_site(session)
     monkeypatch.setattr(
-        "app.services.field_service.field_coordinate_enrich.enrich_coordinate",
+        "app.features.field.application.field_coordinate_enrich.enrich_coordinate",
         lambda lat, lon: CoordinateEnrichment(country_code="US", state="Montana"),
     )
 
@@ -86,7 +78,7 @@ def test_apply_site_discovery_enrichment_is_idempotent(session: Session, monkeyp
         return CoordinateEnrichment(country_code="US", state="Montana")
 
     monkeypatch.setattr(
-        "app.services.field_service.field_coordinate_enrich.enrich_coordinate",
+        "app.features.field.application.field_coordinate_enrich.enrich_coordinate",
         _enrich,
     )
 
@@ -106,11 +98,11 @@ def test_discover_site_sets_walk_and_enriches(session: Session, monkeypatch):
     site = _field_site(session)
     user = _user(session)
     monkeypatch.setattr(
-        "app.services.field_service.field_coordinate_enrich.enrich_coordinate",
+        "app.features.field.application.field_coordinate_enrich.enrich_coordinate",
         lambda lat, lon: CoordinateEnrichment(country_code="US", state="Kansas"),
     )
     monkeypatch.setattr(
-        "app.services.site_service.discover.resolve_site_discovery_params",
+        "app.features.sites.application.discover.resolve_site_discovery_params",
         lambda session, *, user_id, site, lat=None, lon=None: type(
             "P",
             (),
@@ -124,7 +116,7 @@ def test_discover_site_sets_walk_and_enriches(session: Session, monkeypatch):
         )(),
     )
     monkeypatch.setattr(
-        "app.services.site_service.discover.ensure_fossils_on_site_discovery",
+        "app.features.sites.application.discover.ensure_fossils_on_site_discovery",
         lambda session, site_id, user_id: None,
     )
     monkeypatch.setattr(
@@ -148,7 +140,7 @@ def test_discover_site_sets_walk_and_enriches(session: Session, monkeypatch):
     assert user.skill_breakdown["field_survey"]["discover_site_as_first"] == 20
     from sqlmodel import col, select
 
-    from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+    from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
 
     link = session.exec(
         select(UserSite).where(
@@ -165,11 +157,11 @@ def test_second_discoverer_skips_discover_site_as_first_xp(session: Session, mon
     first = _user(session, username="first_finder")
     second = _user(session, username="second_finder")
     monkeypatch.setattr(
-        "app.services.field_service.field_coordinate_enrich.enrich_coordinate",
+        "app.features.field.application.field_coordinate_enrich.enrich_coordinate",
         lambda lat, lon: CoordinateEnrichment(country_code="US", state="Kansas"),
     )
     monkeypatch.setattr(
-        "app.services.site_service.discover.resolve_site_discovery_params",
+        "app.features.sites.application.discover.resolve_site_discovery_params",
         lambda session, *, user_id, site, lat=None, lon=None: type(
             "P",
             (),
@@ -183,7 +175,7 @@ def test_second_discoverer_skips_discover_site_as_first_xp(session: Session, mon
         )(),
     )
     monkeypatch.setattr(
-        "app.services.site_service.discover.ensure_fossils_on_site_discovery",
+        "app.features.sites.application.discover.ensure_fossils_on_site_discovery",
         lambda session, site_id, user_id: None,
     )
     monkeypatch.setattr(
@@ -213,7 +205,7 @@ def test_second_discoverer_skips_discover_site_as_first_xp(session: Session, mon
 
     from sqlmodel import col, select
 
-    from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+    from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
 
     second_link = session.exec(
         select(UserSite).where(
@@ -233,11 +225,11 @@ def test_orphan_how_discovered_does_not_block_first_xp(session: Session, monkeyp
     session.commit()
     user = _user(session, username="orphan_finder")
     monkeypatch.setattr(
-        "app.services.field_service.field_coordinate_enrich.enrich_coordinate",
+        "app.features.field.application.field_coordinate_enrich.enrich_coordinate",
         lambda lat, lon: CoordinateEnrichment(country_code="US", state="Kansas"),
     )
     monkeypatch.setattr(
-        "app.services.site_service.discover.resolve_site_discovery_params",
+        "app.features.sites.application.discover.resolve_site_discovery_params",
         lambda session, *, user_id, site, lat=None, lon=None: type(
             "P",
             (),
@@ -251,7 +243,7 @@ def test_orphan_how_discovered_does_not_block_first_xp(session: Session, monkeyp
         )(),
     )
     monkeypatch.setattr(
-        "app.services.site_service.discover.ensure_fossils_on_site_discovery",
+        "app.features.sites.application.discover.ensure_fossils_on_site_discovery",
         lambda session, site_id, user_id: None,
     )
     monkeypatch.setattr(
@@ -271,7 +263,7 @@ def test_orphan_how_discovered_does_not_block_first_xp(session: Session, monkeyp
 
     from sqlmodel import col, select
 
-    from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+    from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
 
     link = session.exec(
         select(UserSite).where(
@@ -288,14 +280,14 @@ def test_aerial_discover_sets_aerial_recon(session: Session, monkeypatch):
 
     from sqlmodel import col, select
 
-    from app.models.tool import Tool
-    from app.models.tool_session import (
+    from app.features.tools.models.tool import Tool
+    from app.features.tools.models.tool_session import (
         ACTION_KEY_AERIAL_RECON,
         SESSION_STATUS_ACTIVE,
         ToolSession,
     )
-    from app.models.tool_type import ToolType
-    from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+    from app.features.tools.models.tool_type import ToolType
+    from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
 
     site = _field_site(session, site_id=2_000_000_002)
     user = _user(session, username="pilot")
@@ -335,11 +327,11 @@ def test_aerial_discover_sets_aerial_recon(session: Session, monkeypatch):
     session.refresh(tool_session)
 
     monkeypatch.setattr(
-        "app.services.field_service.field_coordinate_enrich.enrich_coordinate",
+        "app.features.field.application.field_coordinate_enrich.enrich_coordinate",
         lambda lat, lon: CoordinateEnrichment(country_code="US", state="Nebraska"),
     )
     monkeypatch.setattr(
-        "app.services.tool_action_service.discover_session.ensure_fossils_on_site_discovery",
+        "app.features.tools.application.actions.discover_session.ensure_fossils_on_site_discovery",
         lambda session, site_id, user_id: "ok",
     )
     monkeypatch.setattr(
@@ -376,13 +368,13 @@ def test_aerial_discover_sets_aerial_recon(session: Session, monkeypatch):
 def test_aerial_discover_sets_aerial_scout(session: Session, monkeypatch):
     from datetime import datetime
 
-    from app.models.tool import Tool
-    from app.models.tool_session import (
+    from app.features.tools.models.tool import Tool
+    from app.features.tools.models.tool_session import (
         ACTION_KEY_AERIAL_SCOUT,
         SESSION_STATUS_ACTIVE,
         ToolSession,
     )
-    from app.models.tool_type import ToolType
+    from app.features.tools.models.tool_type import ToolType
 
     site = _field_site(session, site_id=2_000_000_012)
     user = _user(session, username="drone_pilot")
@@ -422,11 +414,11 @@ def test_aerial_discover_sets_aerial_scout(session: Session, monkeypatch):
     session.refresh(tool_session)
 
     monkeypatch.setattr(
-        "app.services.field_service.field_coordinate_enrich.enrich_coordinate",
+        "app.features.field.application.field_coordinate_enrich.enrich_coordinate",
         lambda lat, lon: CoordinateEnrichment(country_code="US", state="Nebraska"),
     )
     monkeypatch.setattr(
-        "app.services.tool_action_service.discover_session.ensure_fossils_on_site_discovery",
+        "app.features.tools.application.actions.discover_session.ensure_fossils_on_site_discovery",
         lambda session, site_id, user_id: "ok",
     )
     monkeypatch.setattr(
@@ -453,16 +445,16 @@ def test_aerial_discover_sets_aerial_scout(session: Session, monkeypatch):
 def test_site_summary_includes_viewer_discovery(session: Session):
     from datetime import datetime, timezone
 
-    from app.models.tool import Tool
-    from app.models.tool_session import (
+    from app.features.tools.models.tool import Tool
+    from app.features.tools.models.tool_session import (
         ACTION_KEY_AERIAL_RECON,
         SESSION_STATUS_COMPLETED,
         ToolSession,
     )
-    from app.models.tool_type import ToolType
-    from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
-    from app.services.site_service.list import get_site_by_id
-    from app.services.site_service.summary import site_row_to_summary
+    from app.features.tools.models.tool_type import ToolType
+    from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+    from app.features.sites.application.list import get_site_by_id
+    from app.features.sites.application.summary import site_row_to_summary
 
     site = _field_site(session, site_id=2_000_000_003)
     user = _user(session, username="viewer")

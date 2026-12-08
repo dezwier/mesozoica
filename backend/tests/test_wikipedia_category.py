@@ -9,7 +9,7 @@ from app.features.ingestion.catalog_sources import (
     CatalogGroup,
     load_catalog_groups,
 )
-from app.services.wikipedia_service.category import (
+from app.features.ingestion.infrastructure.wikipedia.category import (
     CategoryMember,
     is_genus_subcategory,
     is_wikipedia_list_title,
@@ -75,7 +75,7 @@ def test_list_dinosaur_sync_batches_returns_separate_categories(monkeypatch):
         raise AssertionError(f"unexpected category: {category}")
 
     monkeypatch.setattr(
-        "app.services.wikipedia_service.category.list_category_articles",
+        "app.features.ingestion.infrastructure.wikipedia.category.list_category_articles",
         fake_list_category,
     )
 
@@ -97,7 +97,7 @@ def test_list_dinosaur_sync_batches_honors_explicit_category(monkeypatch):
     client = MagicMock()
 
     monkeypatch.setattr(
-        "app.services.wikipedia_service.category.list_category_articles",
+        "app.features.ingestion.infrastructure.wikipedia.category.list_category_articles",
         lambda *_args, **_kwargs: [CategoryMember(page_id=9, title="OnlyOne")],
     )
 
@@ -136,7 +136,7 @@ def test_list_dinosaur_sync_batches_applies_global_max_pages(monkeypatch):
         return [CategoryMember(page_id=3, title="C")]
 
     monkeypatch.setattr(
-        "app.services.wikipedia_service.category.list_category_articles",
+        "app.features.ingestion.infrastructure.wikipedia.category.list_category_articles",
         fake_list_category,
     )
 
@@ -160,11 +160,11 @@ def test_default_batches_start_with_registry_dinosaur_categories(monkeypatch):
         return []
 
     monkeypatch.setattr(
-        "app.services.wikipedia_service.category.list_category_articles",
+        "app.features.ingestion.infrastructure.wikipedia.category.list_category_articles",
         fake_list_category,
     )
     monkeypatch.setattr(
-        "app.services.wikipedia_service.category.list_category_subcategories",
+        "app.features.ingestion.infrastructure.wikipedia.category.list_category_subcategories",
         fake_subcategories,
     )
 
@@ -262,7 +262,7 @@ def test_earlier_group_keeps_duplicate_page(monkeypatch):
         raise AssertionError(category)
 
     monkeypatch.setattr(
-        "app.services.wikipedia_service.category.list_category_articles",
+        "app.features.ingestion.infrastructure.wikipedia.category.list_category_articles",
         fake_list_category,
     )
     batches = list_dinosaur_sync_batches(client, groups=[dinosaur, mammal])

@@ -8,10 +8,7 @@ Scripts that touch production data use the **Railway Postgres database** and Rai
 
 | Module | Description |
 |--------|-------------|
-| [`sync_dinosaur_images.py`](sync_dinosaur_images.py) | Upload curated dinosaur card images from `images/dinosaurs/<version>/` to Railway volume and set `main_image_url` |
-| [`sync_fossil_images.py`](sync_fossil_images.py) | Upload curated fossil card images from `images/fossils/<version>/` to Railway volume and set `main_image_url` |
-| [`sync_site_type_images.py`](sync_site_type_images.py) | Upload curated site-type card images from `images/site-types/<version>/` to Railway volume and set `main_image_url` |
-| [`sync_tool_images.py`](sync_tool_images.py) | Upload curated tool card images from `images/tools/<version>/` to Railway volume and set `main_image_url` |
+| [`sync_images.py`](sync_images.py) | `sync_images KIND` (`dinosaur`, `fossil`, `site_type`, `tool`): upload that kind's curated card images from `images/<kind>s/<version>/` (`images/site-types/` for site types) to the Railway volume and set `main_image_url` |
 | [`sync_bundled_version_meta.py`](sync_bundled_version_meta.py) | Copy `run_date` from `images/*/meta.yaml` into `app/data/curated_version_meta/` (Docker bundle for workers) |
 | [`backfill_user_levels.py`](backfill_user_levels.py) | Recompute user exploration/career XP from discoveries + distance using `leveling.yaml` rewards |
 
@@ -66,14 +63,14 @@ From `backend/`:
 ```bash
 cd backend
 
-# Dinosaur images
-RAILWAY_RUN=1 railway run python -m scripts.sync_dinosaur_images
-python -m scripts.sync_dinosaur_images --dry-run
-python -m scripts.sync_dinosaur_images --overwrite
+# Dinosaur images (or fossil, site_type, tool)
+RAILWAY_RUN=1 railway run python -m scripts.sync_images dinosaur
+python -m scripts.sync_images dinosaur --dry-run
+python -m scripts.sync_images dinosaur --overwrite
 
 # Fossil images
-RAILWAY_RUN=1 railway run python -m scripts.sync_fossil_images
-python -m scripts.sync_fossil_images --dry-run
+RAILWAY_RUN=1 railway run python -m scripts.sync_images fossil
+python -m scripts.sync_images fossil --dry-run
 ```
 
 ### CLI flags

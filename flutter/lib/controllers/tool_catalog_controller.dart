@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/foundation.dart';
 
 import '../models/tool.dart';
@@ -87,90 +85,72 @@ class ToolCatalogFilters {
   static const defaults = ToolCatalogFilters();
 }
 
-class ToolCatalogController extends CatalogController<ToolSummary> {
+class ToolCatalogController
+    extends CatalogController<ToolSummary, ToolCatalogFilters> {
   ToolCatalogController({ToolService? service})
-    : _service = service ?? ToolService();
+    : _service = service ?? ToolService(),
+      super(ToolCatalogFilters.defaults);
 
   static const pageSize = 20;
 
   final ToolService _service;
-  final Random _random = Random();
 
   List<ToolCategoryOption> _availableCategories = [];
-  String? _seed;
   String? _chromeImageUrl;
-  ToolCatalogFilters _filters = ToolCatalogFilters.defaults;
   ToolScreenMode _mode = ToolScreenMode.inventory;
   bool? _categoriesShowAll;
 
   List<ToolCategoryOption> get availableCategories =>
       List.unmodifiable(_availableCategories);
-  ToolCatalogFilters get filters => _filters;
   ToolScreenMode get mode => _mode;
   @override
-  bool get hasActiveFilters => _filters.hasActiveFiltersFor(_mode);
-  bool get showAll => _filters.showAll;
+  bool get hasActiveFilters => filters.hasActiveFiltersFor(_mode);
+  bool get showAll => filters.showAll;
   String? get chromeImageUrl => _chromeImageUrl;
+
+  String get _modeParam =>
+      _mode == ToolScreenMode.catalog ? 'catalog' : 'inventory';
+
+  @override
+  ToolCatalogFilters get defaultFilters =>
+      ToolCatalogFilters.defaultsFor(_mode);
+
+  /// The catalog lists every tool; the inventory only the owned ones.
+  @override
+  ToolCatalogFilters normalizeFilters(ToolCatalogFilters filters) =>
+      filters.copyWith(showAll: _mode == ToolScreenMode.catalog);
+
+  @override
+  bool get usesRandomSeed => filters.sort == ToolCatalogSort.category;
+
+  @override
+  void onPageLoaded() => _maybePickChromeImage();
+
+  @override
+  String get debugLoadDetails =>
+      'sort=${filters.sort.apiValue}, showAll=${filters.showAll}, seed=$seed';
+
+  @override
+  String debugLabel(ToolSummary item) => item.name;
 
   void setMode(ToolScreenMode mode) {
     if (_mode == mode) return;
     _mode = mode;
-    _filters = ToolCatalogFilters.defaultsFor(
-      mode,
-    ).copyWith(showAll: mode == ToolScreenMode.catalog);
-    _availableCategories = [];
-    _categoriesShowAll = null;
+    filters = normalizeFilters(defaultFilters);
+    _resetCategories();
     load(force: true);
   }
 
   /// Kept for shell auth wiring; catalog is available to all users.
   void onUserChanged({required bool isAdmin}) {}
 
-  Future<void> load({bool force = false}) async {
-    final seq = beginLoadSequence(force: force);
-    if (seq == null) return;
-
-    final keepExistingItems = force && catalogItems.isNotEmpty;
-    final useSeed = _filters.sort == ToolCatalogSort.category;
-
-    if (useSeed) {
-      _seed = newCatalogSeed(_random);
-    }
-    preparePrimaryLoad(keepExistingItems: keepExistingItems);
-
-    try {
-      final results = await Future.wait([
-        _fetchPage(offset: 0),
-        _ensureCategoriesLoaded(force: true),
-      ]);
-      if (!isCurrentLoad(seq)) return;
-      final response = results[0] as ToolListResponse;
-      replaceCatalogPage(
-        items: response.items,
-        hasMore: response.hasMore,
-        total: response.total,
-      );
-      _maybePickChromeImage();
-      if (kDebugMode) {
-        final preview = catalogItems.take(5).map((t) => t.name).join(', ');
-        debugPrint(
-          'ToolCatalogController: loaded ${catalogItems.length}/$total tools '
-          '(sort=${_filters.sort.apiValue}, showAll=${_filters.showAll}, '
-          'seed=$_seed) → $preview',
-        );
-      }
-    } on ToolServiceException catch (error) {
-      if (!isCurrentLoad(seq)) return;
-      setCatalogError(error.message);
-    } catch (error) {
-      if (!isCurrentLoad(seq)) return;
-      setCatalogError(apiUnreachableMessage);
-      if (kDebugMode) {
-        debugPrint('ToolCatalogController.load failed: $error');
-      }
-    } finally {
-      finishPrimaryLoad(seq);
-    }
+  @override
+  Future<CatalogPage<ToolSummary>> fetchFirstPage() async {
+    final results = await Future.wait([
+      fetchPage(0),
+      _ensureCategoriesLoaded(force: true),
+    ]);
+    return results[0] as CatalogPage<ToolSummary>;
   }
 
   Future<void> ensureChromeImage() async {
@@ -182,19 +162,12 @@ class ToolCatalogController extends CatalogController<ToolSummary> {
         limit: 40,
         offset: 0,
         sort: 'category',
-        seed: newCatalogSeed(_random),
+        seed: newCatalogSeed(random),
         hasCustomImage: true,
-        showAll: _filters.showAll,
-        mode: _mode == ToolScreenMode.catalog ? 'catalog' : 'inventory',
+        showAll: filters.showAll,
+        mode: _modeParam,
       );
-      final curated = response.items
-          .map((tool) => tool.mainImageUrl)
-          .where(isCuratedToolImageUrl)
-          .cast<String>()
-          .toList(growable: false);
-      if (curated.isEmpty) return;
-      _chromeImageUrl = curated[_random.nextInt(curated.length)];
-      notifyListeners();
+      if (_pickChromeImage(response.items)) notifyListeners();
     } catch (error) {
       if (kDebugMode) {
         debugPrint('ToolCatalogController.ensureChromeImage failed: $error');
@@ -203,109 +176,59 @@ class ToolCatalogController extends CatalogController<ToolSummary> {
   }
 
   @override
-  Future<void> loadMore() async {
-    if (!beginLoadMore(
-      canProceed: () =>
-          !(_filters.sort == ToolCatalogSort.category && _seed == null),
-    )) {
-      return;
-    }
-
-    try {
-      final response = await _fetchPage(offset: catalogOffset);
-      appendCatalogPage(
-        items: response.items,
-        hasMore: response.hasMore,
-        total: response.total,
-      );
-      _maybePickChromeImage();
-    } on ToolServiceException catch (error) {
-      setCatalogError(error.message);
-    } catch (error) {
-      setCatalogError(apiUnreachableMessage);
-      if (kDebugMode) {
-        debugPrint('ToolCatalogController.loadMore failed: $error');
-      }
-    } finally {
-      finishLoadMore();
-    }
+  Future<void> applyFilters(ToolCatalogFilters filters) async {
+    final showAllChanged =
+        (_mode == ToolScreenMode.catalog) != this.filters.showAll;
+    if (showAllChanged) _resetCategories();
+    await super.applyFilters(filters);
   }
 
   @override
-  Future<void> refresh() => load(force: true);
-
-  Future<void> applyFilters(ToolCatalogFilters filters) async {
-    final nextShowAll = _mode == ToolScreenMode.catalog;
-    final showAllChanged = nextShowAll != _filters.showAll;
-    _filters = filters.copyWith(showAll: nextShowAll);
-    if (showAllChanged) {
-      _availableCategories = [];
-      _categoriesShowAll = null;
-    }
-    await load(force: true);
+  Future<void> clearFilters() async {
+    _resetCategories();
+    await super.clearFilters();
   }
 
-  Future<void> clearFilters() async {
-    _filters = ToolCatalogFilters.defaultsFor(
-      _mode,
-    ).copyWith(showAll: _mode == ToolScreenMode.catalog);
+  void _resetCategories() {
     _availableCategories = [];
     _categoriesShowAll = null;
-    await load(force: true);
   }
 
   /// Replace a single card in-memory without reloading the whole catalog.
-  void replaceToolSummary(ToolSummary updated) {
-    final index = catalogItems.indexWhere((item) => item.id == updated.id);
-    if (index >= 0) {
-      final next = [...catalogItems];
-      next[index] = updated;
-      catalogItems = next;
-      notifyListeners();
-    }
-  }
+  void replaceToolSummary(ToolSummary updated) =>
+      replaceItemWhere((item) => item.id == updated.id, updated);
 
   /// Remove an inventory occurrence after throw-away.
-  void removeTool(int toolId) {
-    final index = catalogItems.indexWhere((item) => item.id == toolId);
-    if (index < 0) return;
-    catalogItems = [...catalogItems]..removeAt(index);
-    if (catalogTotal > 0) catalogTotal = catalogTotal - 1;
-    notifyListeners();
-  }
+  void removeTool(int toolId) => removeItemWhere((item) => item.id == toolId);
 
-  Future<ToolListResponse> _fetchPage({required int offset}) async {
-    final useSeed = _filters.sort == ToolCatalogSort.category;
-    final seed = useSeed ? _seed : null;
-    if (useSeed && (seed == null || seed.isEmpty)) {
-      throw StateError('Catalog seed missing before fetch');
-    }
-
-    final trimmedQuery = _filters.searchQuery.trim();
+  @override
+  Future<ToolListResponse> fetchPage(int offset) {
+    final useSeed = usesRandomSeed;
+    final trimmedQuery = filters.searchQuery.trim();
     return _service.fetchTools(
       limit: pageSize,
       offset: offset,
-      sort: _filters.sort.apiValue,
-      seed: seed,
+      sort: filters.sort.apiValue,
+      seed: useSeed ? requireSeed() : null,
       q: trimmedQuery.isNotEmpty ? trimmedQuery : null,
-      categories: _filters.categories,
-      showAll: _filters.showAll,
-      mode: _mode == ToolScreenMode.catalog ? 'catalog' : 'inventory',
+      categories: filters.categories,
+      showAll: filters.showAll,
+      mode: _modeParam,
     );
   }
 
   Future<void> _ensureCategoriesLoaded({bool force = false}) async {
     if (!force &&
         _availableCategories.isNotEmpty &&
-        _categoriesShowAll == _filters.showAll) {
+        _categoriesShowAll == filters.showAll) {
       return;
     }
     try {
       _availableCategories = await _service.fetchCategories(
-        showAll: _filters.showAll,
-        mode: _mode == ToolScreenMode.catalog ? 'catalog' : 'inventory',
+        showAll: filters.showAll,
+        mode: _modeParam,
       );
-      _categoriesShowAll = _filters.showAll;
+      _categoriesShowAll = filters.showAll;
     } catch (error) {
       if (kDebugMode) {
         debugPrint('ToolCatalogController: failed to load categories: $error');
@@ -315,13 +238,19 @@ class ToolCatalogController extends CatalogController<ToolSummary> {
 
   void _maybePickChromeImage() {
     if (_chromeImageUrl != null) return;
-    final curated = catalogItems
+    _pickChromeImage(catalogItems);
+  }
+
+  /// Picks a random curated image of [tools]; false when there is none.
+  bool _pickChromeImage(List<ToolSummary> tools) {
+    final curated = tools
         .map((tool) => tool.mainImageUrl)
         .where(isCuratedToolImageUrl)
         .cast<String>()
         .toList(growable: false);
-    if (curated.isEmpty) return;
-    _chromeImageUrl = curated[_random.nextInt(curated.length)];
+    if (curated.isEmpty) return false;
+    _chromeImageUrl = curated[random.nextInt(curated.length)];
+    return true;
   }
 
   @override

@@ -8,8 +8,8 @@ from app.core.exceptions import NotFoundError
 from app.features.tools.application.actions.tool_session.lifecycle import (
     cancel_live_sessions_for_tool,
 )
-from app.models.tool import Tool
-from app.models.user_tool import UserTool
+from app.features.tools.models.tool import Tool
+from app.features.tools.models.user_tool import UserTool
 
 
 def discard_tool_for_user(

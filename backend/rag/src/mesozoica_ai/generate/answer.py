@@ -91,3 +91,30 @@ def answer_question(
         ),
         mode=mode,
     )
+
+
+def retrieved_chunk_record(chunk: Any) -> dict[str, Any]:
+    """Flatten a retrieved chunk into clear identity, ranking, and provenance fields."""
+    metadata = chunk.metadata
+    if hasattr(metadata, "model_dump"):
+        meta = metadata.model_dump(mode="json", exclude_none=True)
+    else:
+        meta = dict(metadata or {})
+    return {
+        "id": chunk.id,
+        "document_id": chunk.document_id,
+        "chunk_index": chunk.chunk_index,
+        "score": chunk.score,
+        "reranker_score": chunk.reranker_score,
+        "source": meta.get("source"),
+        "source_id": meta.get("source_id"),
+        "title": meta.get("title"),
+        "section": meta.get("section"),
+        "section_path": meta.get("section_path") or [],
+        "source_url": meta.get("source_url"),
+        "namespace": meta.get("namespace"),
+        "subject_id": meta.get("subject_id"),
+        "subject_name": meta.get("subject_name"),
+        "published_at": meta.get("published_at"),
+        "text": chunk.text,
+    }

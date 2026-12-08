@@ -14,9 +14,9 @@ from app.features.media.public import (
     normalize_version_name,
 )
 from app.features.tools.application.catalog.params import base_params_for_tool_type
-from app.models.tool import Tool
-from app.models.tool_type import ToolType
-from app.models.user_tool import USER_TOOL_ACTION_OWNED, UserTool
+from app.features.tools.models.tool import Tool
+from app.features.tools.models.tool_type import ToolType
+from app.features.tools.models.user_tool import USER_TOOL_ACTION_OWNED, UserTool
 
 
 def _utc_now() -> datetime:

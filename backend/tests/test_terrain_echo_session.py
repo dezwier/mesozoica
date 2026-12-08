@@ -3,15 +3,14 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from functools import partial
 
 import pytest
 from sqlmodel import Session, select
 
 from app.core.exceptions import ValidationError
 from app.core.game_config import get_game_config
-from app.core.security import create_access_token
-from app.models.tool import Tool
-from app.models.tool_session import (
+from app.features.tools.models.tool_session import (
     ACTION_KEY_ORBIT_SURVEY,
     ACTION_KEY_TERRAIN_ECHO,
     SESSION_STATUS_ACTIVE,
@@ -19,76 +18,15 @@ from app.models.tool_session import (
     SESSION_STATUS_COMPLETED,
     ToolSession,
 )
-from app.models.tool_type import ToolType
-from app.models.user import User
-from app.models.user_tool import USER_TOOL_ACTION_OWNED, UserTool
-from app.services.tool_action_service.tool_session import (
+from app.features.tools.application.actions.tool_session import (
     get_active_timed_session,
     start_timed_session,
 )
+from tests.factories import auth_headers, grant_tool, make_tool_type, make_user
 
 
-def _auth_headers(user: User) -> dict[str, str]:
-    token = create_access_token({"sub": str(user.id)})
-    return {"Authorization": f"Bearer {token}"}
-
-
-def _user(session: Session, *, username: str = "echo") -> User:
-    user = User(
-        username=username,
-        email=f"{username}@example.com",
-        password="x",
-    )
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    return user
-
-
-def _tool(
-    session: Session,
-    *,
-    name: str,
-    action: str = "Ping",
-) -> ToolType:
-    tool = ToolType(
-        name=name,
-        category="1 field_survey",
-        scientific_tool="radar remote sensing",
-        description="test",
-        rarity=1,
-        action=action,
-    )
-    session.add(tool)
-    session.commit()
-    session.refresh(tool)
-    return tool
-
-
-def _grant(
-    session: Session,
-    *,
-    user_id: int,
-    tool_id: int,
-    params_json: dict | None = None,
-) -> Tool:
-    instance = Tool(
-        tool_type_id=tool_id,
-        level=1,
-        params_json=params_json,
-    )
-    session.add(instance)
-    session.flush()
-    session.add(
-        UserTool(
-            user_id=user_id,
-            tool_id=int(instance.id),
-            action=USER_TOOL_ACTION_OWNED,
-        )
-    )
-    session.commit()
-    session.refresh(instance)
-    return instance
+_user = partial(make_user, username="echo")
+_tool = partial(make_tool_type, scientific_tool="radar remote sensing", action="Ping")
 
 
 def test_tool_actions_yaml_loads_terrain_echo_knobs() -> None:
@@ -108,8 +46,8 @@ def test_start_terrain_echo_session_snapshots_and_replaces(
 ) -> None:
     user = _user(session)
     echo = _tool(session, name="Terrain Echo")
-    _grant(session, user_id=int(user.id), tool_id=int(echo.id))
-    headers = _auth_headers(user)
+    grant_tool(session, user_id=int(user.id), tool_id=int(echo.id))
+    headers = auth_headers(user)
 
     first = client.post(
         f"/api/v1/tools/{echo.id}/sessions",
@@ -138,8 +76,8 @@ def test_start_terrain_echo_session_snapshots_and_replaces(
 def test_cancel_and_restore_terrain_echo(client, session: Session) -> None:
     user = _user(session)
     echo = _tool(session, name="Terrain Echo")
-    _grant(session, user_id=int(user.id), tool_id=int(echo.id))
-    headers = _auth_headers(user)
+    grant_tool(session, user_id=int(user.id), tool_id=int(echo.id))
+    headers = auth_headers(user)
 
     started = client.post(
         f"/api/v1/tools/{echo.id}/sessions",
@@ -176,7 +114,7 @@ def test_cancel_and_restore_terrain_echo(client, session: Session) -> None:
 def test_expired_terrain_echo_session_ignored(session: Session) -> None:
     user = _user(session)
     echo = _tool(session, name="Terrain Echo")
-    instance = _grant(session, user_id=int(user.id), tool_id=int(echo.id))
+    instance = grant_tool(session, user_id=int(user.id), tool_id=int(echo.id))
     now = datetime.utcnow()
     session.add(
         ToolSession(
@@ -216,7 +154,7 @@ def test_start_terrain_echo_uses_partial_remaining_battery(
     get_game_config.cache_clear()
     user = _user(session, username="echo_partial")
     echo = _tool(session, name="Terrain Echo")
-    instance = _grant(
+    instance = grant_tool(
         session,
         user_id=int(user.id),
         tool_id=int(echo.id),
@@ -240,7 +178,7 @@ def test_start_terrain_echo_uses_partial_remaining_battery(
         )
     )
     session.commit()
-    headers = _auth_headers(user)
+    headers = auth_headers(user)
 
     started = client.post(
         f"/api/v1/tools/{echo.id}/sessions",
@@ -258,8 +196,8 @@ def test_rejects_when_orbit_survey_already_in_use(session: Session) -> None:
     user = _user(session)
     echo = _tool(session, name="Terrain Echo")
     orbit = _tool(session, name="Orbit Survey", action="Scan")
-    _grant(session, user_id=int(user.id), tool_id=int(echo.id))
-    _grant(session, user_id=int(user.id), tool_id=int(orbit.id))
+    grant_tool(session, user_id=int(user.id), tool_id=int(echo.id))
+    grant_tool(session, user_id=int(user.id), tool_id=int(orbit.id))
 
     start_timed_session(
         session, user_id=int(user.id), tool_id=int(orbit.id)

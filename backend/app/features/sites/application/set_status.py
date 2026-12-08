@@ -23,13 +23,13 @@ from app.features.sites.application.discover import (
 )
 from app.features.sites.application.list import get_site_by_id
 from app.features.sites.application.summary import SiteRow
-from app.models.site import (
+from app.features.sites.models.site import (
     HOW_DISCOVERED_MANUAL,
     HOW_DISCOVERED_WALK,
     Site,
 )
 from app.models.user_notification import UserNotificationType
-from app.models.user_site import (
+from app.features.sites.models.user_site import (
     ROLE_TO_STATUS,
     SITE_STATUS_DISCOVERED,
     SITE_STATUS_HIDDEN,

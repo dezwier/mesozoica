@@ -4,43 +4,20 @@ import 'package:intl/intl.dart';
 
 import '../../models/site_map_filters.dart';
 import '../common/app_toast.dart';
-import '../common/drawer_sheet_sizes.dart';
-import '../common/filter_sheet_parts.dart';
+import '../common/filter_sheet.dart';
 
-class SiteFilterSheet extends StatefulWidget {
-  const SiteFilterSheet({
-    super.key,
-    required this.initialFilters,
-    required this.onApply,
-    this.showStatusSection = true,
-    this.showReconRoutesSection = false,
-    this.showSortSection = false,
-    this.showDiscoveryTimeSection = true,
-    this.showHowDiscoveredSection = true,
-    this.canSortByDistance = true,
-    this.earliestDiscovery,
-  });
+/// Site filters of the map, the site inventory and the site catalog; the
+/// `show…Section` flags pick the sections each of them offers.
+class SiteFilterSheet {
+  SiteFilterSheet._();
 
-  final SiteMapFilters initialFilters;
-  final ValueChanged<SiteMapFilters> onApply;
-  final bool showStatusSection;
-  final bool showReconRoutesSection;
+  static final _dayLabel = DateFormat('MMM d, yyyy');
 
-  /// Inventory-only: Nearest / Discovered sorts.
-  final bool showSortSection;
-
-  /// Inventory/map-only: discovery-day range.
-  final bool showDiscoveryTimeSection;
-
-  /// Inventory/map-only: how the site was found.
-  final bool showHowDiscoveredSection;
-
-  /// When false, Nearest falls back with a snackbar if selected.
-  final bool canSortByDistance;
-
-  /// Oldest discovery among current cards; drives the slider minimum day.
-  final DateTime? earliestDiscovery;
-
+  /// [showSortSection]: inventory-only Nearest / Discovered sorts.
+  /// [showDiscoveryTimeSection], [showHowDiscoveredSection]: inventory/map.
+  /// [canSortByDistance]: when false, Nearest is greyed out with a toast.
+  /// [earliestDiscovery]: oldest discovery among current cards; drives the
+  /// slider's first day.
   static Future<void> show(
     BuildContext context, {
     required SiteMapFilters initialFilters,
@@ -53,450 +30,137 @@ class SiteFilterSheet extends StatefulWidget {
     bool canSortByDistance = true,
     DateTime? earliestDiscovery,
   }) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    final window = _DiscoveryWindow(earliestDiscovery);
+    var initial = initialFilters.copyWith(
+      filterByStatus: showStatusSection ? true : null,
+    );
+    if (showSortSection &&
+        initial.sort == SiteCatalogSort.distance &&
+        !canSortByDistance) {
+      initial = initial.copyWith(sort: SiteCatalogSort.discoveredAtDesc);
+    }
+    final onlyCatalogSections =
+        !showSortSection &&
+        !showStatusSection &&
+        !showDiscoveryTimeSection &&
+        !showHowDiscoveredSection;
+
+    FilterMultiSelect<SiteMapFilters> multiSelect({
+      required String label,
+      required String description,
+      required List<String> options,
+      required Set<String> Function(SiteMapFilters filters) get,
+      required SiteMapFilters Function(SiteMapFilters, Set<String>) set,
+    }) => FilterMultiSelect(
+      label: label,
+      description: description,
+      options: options,
+      labelFor: siteFilterOptionLabel,
+      get: get,
+      set: set,
+    );
+
+    return FilterSheet.show<SiteMapFilters>(
+      context,
+      initial: initial,
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      onApply: onApply,
+      finalize: showDiscoveryTimeSection ? window.snapToDays : null,
+      isActive: (filters) => onlyCatalogSections
+          ? filters.hasActiveCatalogFilters
+          : filters.hasActiveFilters,
+      cleared: (pending) => pending.copyWith(
+        statuses: showStatusSection ? {...siteStatusOptions} : null,
+        periods: {...sitePeriodOptions},
+        rockTypes: {...siteRockTypeOptions},
+        howDiscovered: showHowDiscoveredSection
+            ? {...siteHowDiscoveredOptions}
+            : null,
+        clearDiscoveryTime: showDiscoveryTimeSection,
+        sort: showSortSection
+            ? (canSortByDistance
+                  ? SiteCatalogSort.distance
+                  : SiteCatalogSort.discoveredAtDesc)
+            : null,
+        showPastAerialRoutes: showReconRoutesSection ? true : null,
       ),
-      builder: (_) => SiteFilterSheet(
-        initialFilters: initialFilters,
-        onApply: onApply,
-        showStatusSection: showStatusSection,
-        showReconRoutesSection: showReconRoutesSection,
-        showSortSection: showSortSection,
-        showDiscoveryTimeSection: showDiscoveryTimeSection,
-        showHowDiscoveredSection: showHowDiscoveredSection,
-        canSortByDistance: canSortByDistance,
-        earliestDiscovery: earliestDiscovery,
-      ),
+      fields: [
+        FilterCustom(
+          (context, _) => _chapterHeader(context, 'Excavation Sites'),
+        ),
+        if (showSortSection)
+          FilterChoice<SiteMapFilters, SiteCatalogSort>(
+            spaceBefore: 16,
+            label: 'Sort',
+            description: 'Order catalog cards in the list.',
+            options: SiteCatalogSort.values,
+            labelFor: (sort) => sort.label,
+            enabled: (sort) =>
+                sort != SiteCatalogSort.distance || canSortByDistance,
+            onDisabledSelected: (context) => AppToast.info(
+              context,
+              'Waiting for your current location to sort by nearest',
+            ),
+            get: (filters) => filters.sort,
+            set: (filters, sort) => filters.copyWith(sort: sort),
+          ),
+        if (showDiscoveryTimeSection)
+          FilterCustom(
+            spaceBefore: 20,
+            (context, sheet) => window.section(context, sheet),
+          ),
+        if (showStatusSection)
+          multiSelect(
+            label: 'Status',
+            description: 'Lifecycle stage of field sites.',
+            options: siteStatusOptions,
+            get: (filters) => filters.statuses,
+            set: (filters, value) => filters.copyWith(statuses: value),
+          ),
+        multiSelect(
+          label: 'Period',
+          description: 'Geologic period of the site.',
+          options: sitePeriodOptions,
+          get: (filters) => filters.periods,
+          set: (filters, value) => filters.copyWith(periods: value),
+        ),
+        if (showHowDiscoveredSection)
+          multiSelect(
+            label: 'Discovery',
+            description: 'How the site was found.',
+            options: siteHowDiscoveredOptions,
+            get: (filters) => filters.howDiscovered,
+            set: (filters, value) => filters.copyWith(howDiscovered: value),
+          ),
+        multiSelect(
+          label: 'Rock type',
+          description: 'Lithology recorded for the site.',
+          options: siteRockTypeOptions,
+          get: (filters) => filters.rockTypes,
+          set: (filters, value) => filters.copyWith(rockTypes: value),
+        ),
+        if (showReconRoutesSection) ...[
+          FilterCustom(
+            spaceBefore: 28,
+            (context, _) => _chapterHeader(context, 'Map overlays'),
+          ),
+          FilterToggle(
+            spaceBefore: 16,
+            label: 'Past routes',
+            description: 'Show completed aerial routes from the last 24h.',
+            offLabel: 'Hide',
+            onLabel: 'Show',
+            get: (filters) => filters.showPastAerialRoutes,
+            set: (filters, value) =>
+                filters.copyWith(showPastAerialRoutes: value),
+          ),
+        ],
+      ],
     );
   }
 
-  @override
-  State<SiteFilterSheet> createState() => _SiteFilterSheetState();
-}
-
-class _SiteFilterSheetState extends State<SiteFilterSheet> {
-  late Set<String> _pendingStatuses;
-  late Set<String> _pendingPeriods;
-  late Set<String> _pendingRockTypes;
-  late Set<String> _pendingHowDiscovered;
-  late RangeValues _pendingDiscoveryDays;
-  late SiteCatalogSort _pendingSort;
-  late bool _pendingShowPastReconRoutes;
-  late final DateTime _windowStart;
-  late final DateTime _windowEnd;
-
-  /// Calendar days from earliest → today. `0` = same day (no range slider).
-  late final int _dayCount;
-  late final bool _hasDiscoveryDates;
-  bool _applied = false;
-
-  static final _dayLabel = DateFormat('MMM d, yyyy');
-
-  bool get _canSlideDiscoveryDays => _hasDiscoveryDates && _dayCount >= 1;
-
-  @override
-  void initState() {
-    super.initState();
-    _hasDiscoveryDates = widget.earliestDiscovery != null;
-    final bounds = discoveryTimeWindowBounds(
-      earliestDiscovery: widget.earliestDiscovery,
-    );
-    _windowStart = bounds.start;
-    _windowEnd = bounds.end;
-    _dayCount = discoveryTimeNaturalDaySpan(
-      earliestDiscovery: widget.earliestDiscovery,
-    );
-    _pendingStatuses = {...widget.initialFilters.statuses};
-    _pendingPeriods = {...widget.initialFilters.periods};
-    _pendingRockTypes = {...widget.initialFilters.rockTypes};
-    _pendingHowDiscovered = {...widget.initialFilters.howDiscovered};
-    _pendingSort = widget.showSortSection
-        ? widget.initialFilters.sort
-        : SiteCatalogSort.distance;
-    if (_pendingSort == SiteCatalogSort.distance &&
-        !widget.canSortByDistance &&
-        widget.showSortSection) {
-      _pendingSort = SiteCatalogSort.discoveredAtDesc;
-    }
-    _pendingShowPastReconRoutes = widget.initialFilters.showPastAerialRoutes;
-    _pendingDiscoveryDays = _daysFromFilters(widget.initialFilters);
-  }
-
-  RangeValues _daysFromFilters(SiteMapFilters filters) {
-    if (!_canSlideDiscoveryDays) return const RangeValues(0, 0);
-    // Unbound filter = full window (do not map start/end dates to day 0/0).
-    if (filters.discoveredAfter == null && filters.discoveredBefore == null) {
-      return RangeValues(0, _dayCount.toDouble());
-    }
-    final after = filters.discoveredAfter == null
-        ? _windowStart
-        : discoveryDateOnlyUtc(filters.discoveredAfter!);
-    final before = filters.discoveredBefore == null
-        ? _windowEnd
-        : discoveryDateOnlyUtc(filters.discoveredBefore!);
-    final start = after
-        .difference(_windowStart)
-        .inDays
-        .clamp(0, _dayCount)
-        .toDouble();
-    final end = before
-        .difference(_windowStart)
-        .inDays
-        .clamp(0, _dayCount)
-        .toDouble();
-    return RangeValues(start <= end ? start : end, start <= end ? end : start);
-  }
-
-  DateTime _dateAtDay(double day) {
-    final clamped = day.round().clamp(0, _dayCount);
-    return _windowStart.add(Duration(days: clamped));
-  }
-
-  bool get _discoveryTimeIsFullSpan =>
-      !_canSlideDiscoveryDays ||
-      (_pendingDiscoveryDays.start <= 0.001 &&
-          _pendingDiscoveryDays.end >= _dayCount - 0.001);
-
-  SiteMapFilters _buildPendingFilters() {
-    final after = !widget.showDiscoveryTimeSection
-        ? widget.initialFilters.discoveredAfter
-        : (_discoveryTimeIsFullSpan
-              ? null
-              : _dateAtDay(_pendingDiscoveryDays.start));
-    final before = !widget.showDiscoveryTimeSection
-        ? widget.initialFilters.discoveredBefore
-        : (_discoveryTimeIsFullSpan
-              ? null
-              : _dateAtDay(
-                  _pendingDiscoveryDays.end,
-                ).add(const Duration(hours: 23, minutes: 59, seconds: 59)));
-    return SiteMapFilters(
-      statuses: widget.showStatusSection
-          ? _pendingStatuses
-          : widget.initialFilters.statuses,
-      periods: _pendingPeriods,
-      rockTypes: _pendingRockTypes,
-      howDiscovered: widget.showHowDiscoveredSection
-          ? _pendingHowDiscovered
-          : widget.initialFilters.howDiscovered,
-      discoveredAfter: after,
-      discoveredBefore: before,
-      sort: widget.showSortSection ? _pendingSort : widget.initialFilters.sort,
-      filterByStatus: widget.showStatusSection
-          ? true
-          : widget.initialFilters.filterByStatus,
-      showPastAerialRoutes: widget.showReconRoutesSection
-          ? _pendingShowPastReconRoutes
-          : widget.initialFilters.showPastAerialRoutes,
-    );
-  }
-
-  void _commitPending() {
-    if (_applied) return;
-    _applied = true;
-    widget.onApply(_buildPendingFilters());
-  }
-
-  void _clearPending() {
-    setState(() {
-      if (widget.showStatusSection) {
-        _pendingStatuses = {...siteStatusOptions};
-      }
-      _pendingPeriods = {...sitePeriodOptions};
-      _pendingRockTypes = {...siteRockTypeOptions};
-      if (widget.showHowDiscoveredSection) {
-        _pendingHowDiscovered = {...siteHowDiscoveredOptions};
-      }
-      if (widget.showDiscoveryTimeSection) {
-        _pendingDiscoveryDays = RangeValues(0, _dayCount.toDouble());
-      }
-      if (widget.showSortSection) {
-        _pendingSort = widget.canSortByDistance
-            ? SiteCatalogSort.distance
-            : SiteCatalogSort.discoveredAtDesc;
-      }
-      if (widget.showReconRoutesSection) {
-        _pendingShowPastReconRoutes = true;
-      }
-    });
-  }
-
-  bool get _clearEnabled {
-    final pending = _buildPendingFilters();
-    if (!widget.showSortSection &&
-        !widget.showStatusSection &&
-        !widget.showDiscoveryTimeSection &&
-        !widget.showHowDiscoveredSection) {
-      return pending.hasActiveCatalogFilters;
-    }
-    return pending.hasActiveFilters;
-  }
-
-  void _toggle(Set<String> target, String value, bool selected) {
-    setState(() {
-      if (selected) {
-        target.add(value);
-      } else {
-        target.remove(value);
-      }
-    });
-  }
-
-  void _selectOnly(void Function(Set<String> next) assign, String value) {
-    setState(() => assign({value}));
-  }
-
-  String _formatDay(double day) {
-    final date = _dateAtDay(day);
-    if (!date.isBefore(_windowEnd)) return 'Today';
-    return _dayLabel.format(date.toLocal());
-  }
-
-  String _formatWindowDay(DateTime day) {
-    final date = discoveryDateOnlyUtc(day);
-    if (!date.isBefore(_windowEnd)) return 'Today';
-    return _dayLabel.format(date.toLocal());
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  static Widget _chapterHeader(BuildContext context, String title) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final outlineBorder = SettingsFormStyles.outlineBorder(context);
-
-    return PopScope(
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) _commitPending();
-      },
-      child: DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: DrawerSheetSizes.initialChildSize,
-        minChildSize: DrawerSheetSizes.minChildSize,
-        maxChildSize: DrawerSheetSizes.maxChildSize,
-        builder: (context, scrollController) {
-          return ListView(
-            controller: scrollController,
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            children: [
-              _chapterHeader(theme, 'Excavation Sites'),
-              if (widget.showSortSection) ...[
-                const SizedBox(height: 16),
-                SettingsFormStyles.settingsRow(
-                  context: context,
-                  label: 'Sort',
-                  description: 'Order catalog cards in the list.',
-                  controlWidth: 168,
-                  control: SettingsFormStyles.densePopupField<SiteCatalogSort>(
-                    context: context,
-                    outlineBorder: outlineBorder,
-                    selectedChild: Text(
-                      _pendingSort.label,
-                      style: theme.textTheme.bodyMedium,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    entries: [
-                      for (final sort in SiteCatalogSort.values)
-                        DensePopupEntry(
-                          value: sort,
-                          enabled:
-                              sort != SiteCatalogSort.distance ||
-                              widget.canSortByDistance,
-                          child: Text(
-                            sort.label,
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                        ),
-                    ],
-                    onSelected: (value) {
-                      if (value == null) return;
-                      if (value == SiteCatalogSort.distance &&
-                          !widget.canSortByDistance) {
-                        AppToast.info(
-                          context,
-                          'Waiting for your current location to sort by nearest',
-                        );
-                        return;
-                      }
-                      setState(() => _pendingSort = value);
-                    },
-                  ),
-                ),
-              ],
-              if (widget.showDiscoveryTimeSection) ...[
-                const SizedBox(height: 20),
-                Text(
-                  'Discovery time',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Limit sites by when you discovered them.',
-                  style: SettingsFormStyles.finePrintStyle(context),
-                ),
-                if (!_hasDiscoveryDates)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      'No discovery dates on current sites yet.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  )
-                else if (!_canSlideDiscoveryDays)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(
-                      'All current sites were discovered on '
-                      '${_formatWindowDay(_windowStart)}.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  )
-                else ...[
-                  RangeSlider(
-                    values: _pendingDiscoveryDays,
-                    min: 0,
-                    max: _dayCount.toDouble(),
-                    divisions: _dayCount,
-                    onChanged: (values) {
-                      setState(() => _pendingDiscoveryDays = values);
-                    },
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Row(
-                      children: [
-                        Text(
-                          _formatDay(_pendingDiscoveryDays.start),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          _formatDay(_pendingDiscoveryDays.end),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-              if (widget.showStatusSection) ...[
-                const SizedBox(height: 20),
-                filterMultiSelectRow(
-                  context: context,
-                  labelFor: siteFilterOptionLabel,
-                  outlineBorder: outlineBorder,
-                  label: 'Status',
-                  description: 'Lifecycle stage of field sites.',
-                  options: siteStatusOptions,
-                  selected: _pendingStatuses,
-                  onToggle: (value, selected) =>
-                      _toggle(_pendingStatuses, value, selected),
-                  onSelectOnly: (value) =>
-                      _selectOnly((next) => _pendingStatuses = next, value),
-                ),
-              ],
-              const SizedBox(height: 20),
-              filterMultiSelectRow(
-                context: context,
-                labelFor: siteFilterOptionLabel,
-                outlineBorder: outlineBorder,
-                label: 'Period',
-                description: 'Geologic period of the site.',
-                options: sitePeriodOptions,
-                selected: _pendingPeriods,
-                onToggle: (value, selected) =>
-                    _toggle(_pendingPeriods, value, selected),
-                onSelectOnly: (value) =>
-                    _selectOnly((next) => _pendingPeriods = next, value),
-              ),
-              if (widget.showHowDiscoveredSection) ...[
-                const SizedBox(height: 20),
-                filterMultiSelectRow(
-                  context: context,
-                  labelFor: siteFilterOptionLabel,
-                  outlineBorder: outlineBorder,
-                  label: 'Discovery',
-                  description: 'How the site was found.',
-                  options: siteHowDiscoveredOptions,
-                  selected: _pendingHowDiscovered,
-                  onToggle: (value, selected) =>
-                      _toggle(_pendingHowDiscovered, value, selected),
-                  onSelectOnly: (value) => _selectOnly(
-                    (next) => _pendingHowDiscovered = next,
-                    value,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 20),
-              filterMultiSelectRow(
-                context: context,
-                labelFor: siteFilterOptionLabel,
-                outlineBorder: outlineBorder,
-                label: 'Rock type',
-                description: 'Lithology recorded for the site.',
-                options: siteRockTypeOptions,
-                selected: _pendingRockTypes,
-                onToggle: (value, selected) =>
-                    _toggle(_pendingRockTypes, value, selected),
-                onSelectOnly: (value) =>
-                    _selectOnly((next) => _pendingRockTypes = next, value),
-              ),
-              if (widget.showReconRoutesSection) ...[
-                const SizedBox(height: 28),
-                _chapterHeader(theme, 'Map overlays'),
-                const SizedBox(height: 16),
-                filterBoolRow(
-                  context: context,
-                  outlineBorder: outlineBorder,
-                  label: 'Past routes',
-                  description: 'Show completed aerial routes from the last 24h.',
-                  value: _pendingShowPastReconRoutes,
-                  offLabel: 'Hide',
-                  onLabel: 'Show',
-                  onChanged: (value) =>
-                      setState(() => _pendingShowPastReconRoutes = value),
-                ),
-              ],
-              const SizedBox(height: 24),
-              Row(
-                children: [
-                  TextButton(
-                    onPressed: _clearEnabled ? _clearPending : null,
-                    child: const Text('Clear'),
-                  ),
-                  const Spacer(),
-                  FilledButton(
-                    onPressed: () {
-                      _commitPending();
-                      Navigator.of(context).pop();
-                    },
-                    child: const Text('Apply'),
-                  ),
-                ],
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _chapterHeader(ThemeData theme, String title) {
     return Text(
       title,
       style: theme.textTheme.titleSmall?.copyWith(
@@ -506,5 +170,134 @@ class _SiteFilterSheetState extends State<SiteFilterSheet> {
       ),
     );
   }
+}
 
+/// The discovery-day range slider: whole UTC days from the earliest
+/// discovery (or a fallback window) to today.
+class _DiscoveryWindow {
+  _DiscoveryWindow(DateTime? earliestDiscovery)
+    : hasDates = earliestDiscovery != null,
+      dayCount = discoveryTimeNaturalDaySpan(
+        earliestDiscovery: earliestDiscovery,
+      ) {
+    final bounds = discoveryTimeWindowBounds(
+      earliestDiscovery: earliestDiscovery,
+    );
+    start = bounds.start;
+    end = bounds.end;
+  }
+
+  final bool hasDates;
+
+  /// Calendar days from earliest → today. `0` = same day (no range slider).
+  final int dayCount;
+  late final DateTime start;
+  late final DateTime end;
+
+  bool get canSlide => hasDates && dayCount >= 1;
+
+  RangeValues daysOf(SiteMapFilters filters) {
+    if (!canSlide) return const RangeValues(0, 0);
+    // Unbound filter = full window (do not map start/end dates to day 0/0).
+    if (filters.discoveredAfter == null && filters.discoveredBefore == null) {
+      return RangeValues(0, dayCount.toDouble());
+    }
+    final after = filters.discoveredAfter == null
+        ? start
+        : discoveryDateOnlyUtc(filters.discoveredAfter!);
+    final before = filters.discoveredBefore == null
+        ? end
+        : discoveryDateOnlyUtc(filters.discoveredBefore!);
+    final a = after.difference(start).inDays.clamp(0, dayCount).toDouble();
+    final b = before.difference(start).inDays.clamp(0, dayCount).toDouble();
+    return RangeValues(a <= b ? a : b, a <= b ? b : a);
+  }
+
+  DateTime dateAtDay(double day) {
+    final clamped = day.round().clamp(0, dayCount);
+    return start.add(Duration(days: clamped));
+  }
+
+  /// [filters] with the discovery range of [days]: unbound for the full span.
+  SiteMapFilters withDays(SiteMapFilters filters, RangeValues days) {
+    final fullSpan =
+        !canSlide || (days.start <= 0.001 && days.end >= dayCount - 0.001);
+    if (fullSpan) return filters.copyWith(clearDiscoveryTime: true);
+    return filters.copyWith(
+      discoveredAfter: dateAtDay(days.start),
+      discoveredBefore: dateAtDay(
+        days.end,
+      ).add(const Duration(hours: 23, minutes: 59, seconds: 59)),
+    );
+  }
+
+  /// [filters] with the discovery range on whole slider days.
+  SiteMapFilters snapToDays(SiteMapFilters filters) =>
+      withDays(filters, daysOf(filters));
+
+  String formatDay(DateTime day) {
+    final date = discoveryDateOnlyUtc(day);
+    if (!date.isBefore(end)) return 'Today';
+    return SiteFilterSheet._dayLabel.format(date.toLocal());
+  }
+
+  Widget section(BuildContext context, FilterSheetState<SiteMapFilters> sheet) {
+    final theme = Theme.of(context);
+    final noteStyle = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final days = daysOf(sheet.pending);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Discovery time',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          'Limit sites by when you discovered them.',
+          style: SettingsFormStyles.finePrintStyle(context),
+        ),
+        if (!hasDates)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              'No discovery dates on current sites yet.',
+              style: noteStyle,
+            ),
+          )
+        else if (!canSlide)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              'All current sites were discovered on ${formatDay(start)}.',
+              style: noteStyle,
+            ),
+          )
+        else ...[
+          RangeSlider(
+            values: days,
+            min: 0,
+            max: dayCount.toDouble(),
+            divisions: dayCount,
+            onChanged: (values) =>
+                sheet.update(withDays(sheet.pending, values)),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              children: [
+                Text(formatDay(dateAtDay(days.start)), style: noteStyle),
+                const Spacer(),
+                Text(formatDay(dateAtDay(days.end)), style: noteStyle),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 }

@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import random
 
-from app.services.fossil_enrichment_service.impute import impute_llm_fields
-from app.services.fossil_enrichment_service.validate import (
+from app.features.ingestion.application.fossil_enrichment.impute import impute_llm_fields
+from app.features.ingestion.application.fossil_enrichment.validate import (
     BODY_SUBCATEGORIES,
     CATEGORIES,
     COMPLETENESS_VALUES,

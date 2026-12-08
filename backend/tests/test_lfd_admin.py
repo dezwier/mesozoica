@@ -50,7 +50,7 @@ def test_ops_edits_scheduled_jobs(gateway: TestClient):
     assert (again["schedule"], again["enabled"], again["custom"]) == ("7 3 * * *", entry["enabled"], True)
 
     # The cron runner loads the same settings.
-    from app.features.ingestion.runner import build_scheduler
+    from app.crons.runner import build_scheduler
 
     assert build_scheduler().job(job["id"]).schedule == "7 3 * * *"
     assert gateway.delete(f"{BASE}/ops/scheduled/{job['id']}").status_code == 204

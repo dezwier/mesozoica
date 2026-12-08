@@ -11,23 +11,23 @@ import pytest
 from shapely.geometry import box
 from sqlmodel import Session, col, select
 
-from app.models.data_source import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.models.user import User
-from app.models.user_site import (
+from app.shared.data_sources import DATA_SOURCE_ARCHIVE, DATA_SOURCE_FIELD
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
+from app.features.accounts.models.user import User
+from app.features.sites.models.user_site import (
     SITE_STATUS_HIDDEN,
     USER_SITE_ROLE_EXHAUSTER,
     UserSite,
 )
-from app.services.field_service.field_coordinate_filter import CoordinateSampler, LandPolygonFilter
-from app.services.field_service.field_ensure_queue import cell_key
-from app.services.field_service.field_generate import (
+from app.features.field.application.field_coordinate_filter import CoordinateSampler, LandPolygonFilter
+from app.features.field.application.field_ensure_queue import cell_key
+from app.features.field.application.field_generate import (
     FIELD_SITE_ID_START,
     FieldSiteLazyConfig,
     ensure_field_sites_nearby,
 )
-from app.services.site_common.survey_grid import (
+from app.shared.geography.survey_grid import (
     cell_indices,
     footprint_for_center,
     latlon_to_meters,
@@ -282,7 +282,7 @@ def test_ensure_tops_up_when_sites_are_exhausted(session: Session, monkeypatch):
 def test_load_existing_field_coords_skips_exhausted(session: Session):
     from datetime import datetime, timezone
 
-    from app.services.field_service.field_generate import _load_existing_field_coords
+    from app.features.field.application.field_generate import _load_existing_field_coords
 
     center_lat, center_lon = 40.0, -100.0
     user = User(username="coord_user", email="coord@example.com", password="x")
@@ -360,7 +360,7 @@ def test_sites_nearby_api_is_read_only(client, session: Session, monkeypatch):
     session.commit()
 
     monkeypatch.setattr(
-        "app.services.field_service.field_generate.build_coordinate_sampler",
+        "app.features.field.application.field_generate.build_coordinate_sampler",
         lambda **kwargs: _test_coordinate_sampler(40.0, -100.0, cell_size_m=1000.0),
     )
 
@@ -422,7 +422,7 @@ def test_field_ensure_api_enqueues_even_when_full(
 ):
     import logging
 
-    from app.services.field_service.field_site_logging import logger as field_site_logger
+    from app.features.field.application.field_site_logging import logger as field_site_logger
 
     field_site_logger.propagate = True
     site_type = _site_type(period="cretaceous", rock_type="sandstone")
@@ -502,7 +502,7 @@ def test_field_ensure_worker_noops_when_full(client, session: Session, monkeypat
     session.commit()
 
     monkeypatch.setattr(
-        "app.services.field_service.field_generate.build_coordinate_sampler",
+        "app.features.field.application.field_generate.build_coordinate_sampler",
         lambda **kwargs: _test_coordinate_sampler(
             center_lat, center_lon, cell_size_m=cell_m
         ),
@@ -542,7 +542,7 @@ def test_field_ensure_worker_processes_job(client, session: Session, monkeypatch
     session.commit()
 
     monkeypatch.setattr(
-        "app.services.field_service.field_generate.build_coordinate_sampler",
+        "app.features.field.application.field_generate.build_coordinate_sampler",
         lambda **kwargs: _test_coordinate_sampler(40.0, -100.0, cell_size_m=1000.0),
     )
 
@@ -594,11 +594,11 @@ def test_ensure_uses_fresh_ids_after_existing_field_site(
             return assigned[-1]
 
     monkeypatch.setattr(
-        "app.services.field_service.field_generate._FieldSiteIdAllocator",
+        "app.features.field.application.field_generate._FieldSiteIdAllocator",
         lambda session: _FakeAllocator(),
     )
     monkeypatch.setattr(
-        "app.services.field_service.field_generate.build_coordinate_sampler",
+        "app.features.field.application.field_generate.build_coordinate_sampler",
         lambda **kwargs: _test_coordinate_sampler(40.0, -100.0, cell_size_m=1000.0),
     )
 

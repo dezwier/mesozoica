@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import shutil
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -24,7 +23,6 @@ META_FILENAME = "meta.yaml"
 ORIGINAL_VERSION = "Original"
 SUMMER_26_VERSION = "Summer 26"
 AUGUST_2026_VERSION = "August 2026"
-BACKFILL_RUN_DATE = datetime(2026, 7, 29, 0, 0, 0, tzinfo=timezone.utc)
 
 # Legacy numeric folder names from before named versions.
 _LEGACY_VERSION_MAP = {
@@ -519,96 +517,6 @@ def latest_version_with_stem(
     return None
 
 
-def migrate_flat_images_to_version(
-    root: Path,
-    *,
-    version_name: str = ORIGINAL_VERSION,
-    default_prompt: str,
-    backfill_run_date: datetime = BACKFILL_RUN_DATE,
-    dry_run: bool = False,
-) -> dict[str, int]:
-    """Move loose image files at ``root`` into a version folder and ensure meta.yaml."""
-    moved = 0
-    skipped = 0
-    target = root / version_name
-    if not dry_run:
-        target.mkdir(parents=True, exist_ok=True)
-
-    if root.is_dir():
-        for path in sorted(root.iterdir()):
-            if not path.is_file() or not is_allowed_image_filename(path.name):
-                continue
-            dest = target / path.name
-            if dest.exists():
-                logger.warning("Skip move %s; destination exists", dest)
-                skipped += 1
-                continue
-            logger.info("%s %s -> %s", "Would move" if dry_run else "Moving", path, dest)
-            if not dry_run:
-                shutil.move(str(path), str(dest))
-            moved += 1
-
-    if not dry_run:
-        ensure_version_meta(
-            target,
-            default_prompt=default_prompt,
-            run_date=backfill_run_date,
-            preserve_existing_run_date=True,
-        )
-    return {"moved": moved, "skipped": skipped}
-
-
-# Back-compat alias used by older scripts/tests.
-def migrate_flat_images_to_v1(
-    root: Path,
-    *,
-    default_prompt: str,
-    backfill_run_date: datetime = BACKFILL_RUN_DATE,
-    dry_run: bool = False,
-) -> dict[str, int]:
-    return migrate_flat_images_to_version(
-        root,
-        version_name=ORIGINAL_VERSION,
-        default_prompt=default_prompt,
-        backfill_run_date=backfill_run_date,
-        dry_run=dry_run,
-    )
-
-
-def rename_legacy_version_folders(
-    root: Path,
-    *,
-    dry_run: bool = False,
-) -> dict[str, int]:
-    """Rename ``v1``→``Original`` and ``v2``→``Summer 26`` under ``root``."""
-    renamed = 0
-    skipped = 0
-    if not root.is_dir():
-        return {"renamed": 0, "skipped": 0}
-    for legacy, target_name in (
-        ("v1", ORIGINAL_VERSION),
-        ("v2", SUMMER_26_VERSION),
-    ):
-        src = root / legacy
-        if not src.is_dir():
-            continue
-        dest = root / target_name
-        if dest.exists():
-            logger.warning("Skip rename %s; destination exists: %s", src, dest)
-            skipped += 1
-            continue
-        logger.info(
-            "%s %s -> %s",
-            "Would rename" if dry_run else "Renaming",
-            src,
-            dest,
-        )
-        if not dry_run:
-            src.rename(dest)
-        renamed += 1
-    return {"renamed": renamed, "skipped": skipped}
-
-
 def safe_versioned_relative_path(relative: str) -> str:
     """Validate ``Original/foo.png`` style relative paths for admin upload."""
     text = relative.strip().replace("\\", "/")
@@ -689,7 +597,6 @@ __all__ = [
     "ORIGINAL_VERSION",
     "SUMMER_26_VERSION",
     "AUGUST_2026_VERSION",
-    "BACKFILL_RUN_DATE",
     "META_FILENAME",
     "ImageVersionInfo",
     "VersionedImageFile",
@@ -718,9 +625,6 @@ __all__ = [
     "find_image_in_version",
     "resolve_versioned_image_path",
     "latest_version_with_stem",
-    "migrate_flat_images_to_version",
-    "migrate_flat_images_to_v1",
-    "rename_legacy_version_folders",
     "safe_versioned_relative_path",
     "build_versioned_media_url",
     "dir_has_versioned_or_flat_images",

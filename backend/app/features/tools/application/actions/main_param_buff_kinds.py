@@ -10,7 +10,7 @@ from app.core.game_config import (
     ToolActionsConfig,
     get_game_config,
 )
-from app.models.tool_session import (
+from app.features.tools.models.tool_session import (
     ACTION_KEY_CANYON_THROTTLE,
     ACTION_KEY_EXPEDITION_DRIVETRAIN,
     ACTION_KEY_NOCTURNE_LENS,

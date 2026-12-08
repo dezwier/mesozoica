@@ -1,25 +1,17 @@
-import 'dart:convert';
-
-import 'package:flutter/foundation.dart';
-import 'package:http/http.dart' as http;
-
 import 'package:mesozoica/config/api_endpoints.dart';
-import 'package:mesozoica/core/networking/api_transport.dart';
 import 'package:mesozoica/models/catalog_data_source.dart';
 import 'package:mesozoica/models/fossil.dart';
-import 'package:mesozoica/core/networking/api_client.dart';
 
-class FossilService {
-  FossilService({http.Client? client, ApiTransport? transport})
-    : _client = client ?? http.Client(),
-      _transport = transport ?? ApiClient.instance;
+import 'catalog_repository.dart';
 
-  final http.Client _client;
-  final ApiTransport _transport;
+class FossilService extends CatalogRepository {
+  FossilService({super.client, super.transport});
 
-  Future<Map<String, String>> _headers() async {
-    return const {};
-  }
+  @override
+  String get logName => 'FossilService';
+
+  @override
+  Exception error(String message) => FossilServiceException(message);
 
   Future<FossilListResponse> fetchFossils({
     int limit = 200,
@@ -55,24 +47,13 @@ class FossilService {
       dataSource: dataSource,
       includeHidden: includeHidden,
     );
-    if (kDebugMode) {
-      debugPrint('FossilService GET $uri');
-    }
-    final response = await _transport
-        .sendGet(uri, client: _client, headers: await _headers())
-        .timeout(const Duration(seconds: 15));
-
-    if (response.statusCode != 200) {
-      throw FossilServiceException(
-        'Failed to load fossils (${response.statusCode})',
-      );
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const FossilServiceException('Invalid fossils response');
-    }
-    return FossilListResponse.fromJson(decoded);
+    return FossilListResponse.fromJson(
+      await getJson(
+        uri,
+        failure: 'Failed to load fossils',
+        invalid: 'Invalid fossils response',
+      ),
+    );
   }
 
   Future<FossilListResponse> fetchFossilsForDinosaur(
@@ -97,86 +78,37 @@ class FossilService {
     int id, {
     CatalogDataSource dataSource = CatalogDataSource.archive,
   }) async {
-    final uri = ApiEndpoints.fossilUri(id, dataSource: dataSource);
-    if (kDebugMode) {
-      debugPrint('FossilService GET $uri');
-    }
-    final response = await _transport
-        .sendGet(uri, client: _client, headers: await _headers())
-        .timeout(const Duration(seconds: 15));
-
-    if (response.statusCode == 404) {
-      throw FossilServiceException('Fossil not found');
-    }
-    if (response.statusCode != 200) {
-      throw FossilServiceException(
-        'Failed to load fossil (${response.statusCode})',
-      );
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const FossilServiceException('Invalid fossil response');
-    }
-    return FossilSummary.fromJson(decoded);
+    return FossilSummary.fromJson(
+      await getJson(
+        ApiEndpoints.fossilUri(id, dataSource: dataSource),
+        notFound: 'Fossil not found',
+        failure: 'Failed to load fossil',
+        invalid: 'Invalid fossil response',
+      ),
+    );
   }
 
   Future<FossilSummary> setFossilStatus({
     required int fossilId,
     required String status,
   }) async {
-    final uri = ApiEndpoints.fossilStatusUri(fossilId);
-    if (kDebugMode) {
-      debugPrint('FossilService POST $uri status=$status');
-    }
-    final response = await _transport
-        .sendPost(
-          uri,
-          client: _client,
-          headers: {...await _headers(), 'Content-Type': 'application/json'},
-          body: jsonEncode({'status': status}),
-        )
-        .timeout(const Duration(seconds: 15));
-
-    if (response.statusCode != 200) {
-      throw FossilServiceException(
-        'Failed to set fossil status (${response.statusCode})',
-      );
-    }
-
-    final decoded = jsonDecode(response.body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const FossilServiceException('Invalid fossil status response');
-    }
-    return FossilSummary.fromJson(decoded);
+    return FossilSummary.fromJson(
+      await postJson(
+        ApiEndpoints.fossilStatusUri(fossilId),
+        logDetail: 'status=$status',
+        body: {'status': status},
+        failure: 'Failed to set fossil status',
+        invalid: 'Invalid fossil status response',
+      ),
+    );
   }
 
-  Future<void> discardFossil(int fossilId) async {
-    final uri = ApiEndpoints.fossilDiscardUri(fossilId);
-    if (kDebugMode) {
-      debugPrint('FossilService POST $uri');
-    }
-    final response = await _transport
-        .sendPost(uri, client: _client, headers: await _headers())
-        .timeout(const Duration(seconds: 15));
-
-    if (response.statusCode != 204) {
-      throw FossilServiceException(
-        'Failed to discard fossil (${response.statusCode})',
-      );
-    }
-  }
-
-  void dispose() {
-    _client.close();
-  }
+  Future<void> discardFossil(int fossilId) => postNoContent(
+    ApiEndpoints.fossilDiscardUri(fossilId),
+    failure: 'Failed to discard fossil',
+  );
 }
 
-class FossilServiceException implements Exception {
-  const FossilServiceException(this.message);
-
-  final String message;
-
-  @override
-  String toString() => message;
+class FossilServiceException extends CatalogServiceException {
+  const FossilServiceException(super.message);
 }

@@ -4,11 +4,10 @@ from decimal import Decimal
 
 from sqlmodel import Session
 
-from app.core.security import create_access_token
-from app.models.site import Site
-from app.models.site_type import SiteType
-from app.models.user import User
-from app.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+from app.features.sites.models.site import Site
+from app.features.sites.models.site_type import SiteType
+from app.features.sites.models.user_site import USER_SITE_ROLE_DISCOVERER, UserSite
+from tests.factories import auth_headers, make_user
 
 
 def _seed_site_type(
@@ -55,24 +54,6 @@ def _seed_site(
     return row
 
 
-def _user(session: Session, *, username: str = "player") -> User:
-    user = User(
-        username=username,
-        email=f"{username}@example.com",
-        password="x",
-        is_admin=False,
-    )
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    return user
-
-
-def _auth_headers(user: User) -> dict[str, str]:
-    token = create_access_token({"sub": str(user.id)})
-    return {"Authorization": f"Bearer {token}"}
-
-
 def _link_site(session: Session, *, user_id: int, site_id: int) -> None:
     session.add(
         UserSite(
@@ -98,7 +79,7 @@ def test_list_site_types_ordered_and_anonymous_has_no_owned(client, session):
     owned_type = _seed_site_type(session, period="cretaceous", rock_type="sandstone")
     _seed_site_type(session, period="triassic", rock_type="shale")
     site = _seed_site(session, owned_type)
-    user = _user(session)
+    user = make_user(session)
     _link_site(session, user_id=int(user.id), site_id=int(site.site_id))
 
     response = client.get("/api/v1/site-types")
@@ -117,13 +98,13 @@ def test_list_site_types_owned_occurrences_for_viewer(client, session):
     site_a = _seed_site(session, owned_type, site_id=50001, version="Original")
     site_b = _seed_site(session, owned_type, site_id=50002, version="v1")
     _seed_site(session, other_type, site_id=50003)
-    user = _user(session)
+    user = make_user(session)
     _link_site(session, user_id=int(user.id), site_id=int(site_a.site_id))
     _link_site(session, user_id=int(user.id), site_id=int(site_b.site_id))
 
     response = client.get(
         "/api/v1/site-types",
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
     )
     assert response.status_code == 200
     body = response.json()
@@ -164,7 +145,7 @@ def test_list_site_types_pagination(client, session):
 def test_list_site_types_dedupes_multiple_user_site_roles(client, session):
     site_type = _seed_site_type(session)
     site = _seed_site(session, site_type)
-    user = _user(session)
+    user = make_user(session)
     _link_site(session, user_id=int(user.id), site_id=int(site.site_id))
     session.add(
         UserSite(
@@ -177,7 +158,7 @@ def test_list_site_types_dedupes_multiple_user_site_roles(client, session):
 
     response = client.get(
         "/api/v1/site-types",
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
     )
     assert response.status_code == 200
     item = response.json()["items"][0]

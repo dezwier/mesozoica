@@ -23,13 +23,13 @@ from app.features.sites.application.summary import site_row_to_summary
 from app.features.sites.domain.labels import site_display_title
 from app.models.user import User
 from app.models.user_notification import UserNotification, UserNotificationType
-from app.models.user_site import (
+from app.features.sites.models.user_site import (
     USER_SITE_ROLE_DISCOVERER,
     USER_SITE_ROLE_DOCUMENTER,
     UserSite,
 )
 from app.schemas.auth import UserProfileResponse
-from app.schemas.site import SiteExplorationUpdateRequest, SiteSummary
+from app.features.sites.schemas.site import SiteExplorationUpdateRequest, SiteSummary
 from app.shared.data_sources import DATA_SOURCE_FIELD
 
 

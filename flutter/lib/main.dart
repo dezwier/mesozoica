@@ -19,7 +19,6 @@ import 'controllers/map_appearance.dart';
 import 'core/analytics/app_analytics.dart';
 import 'core/di/app_providers.dart';
 import 'core/networking/api_client.dart';
-import 'core/networking/token_storage.dart';
 import 'features/game_config/data/game_config_asset_loader.dart';
 import 'features/notifications/presentation/celebration_host.dart';
 import 'firebase_options.dart';
@@ -43,7 +42,7 @@ Future<void> main() async {
   // Use the native-picked splash dinosaur so system + Flutter match.
   await AppSplashScreen.prepare();
   await GameConfigAssetLoader.load();
-  await TokenStorage.reloadToken();
+  await ApiClient.session.reload();
   await _configureMapboxAccessToken();
   try {
     await Firebase.initializeApp(
@@ -73,7 +72,7 @@ Future<void> main() async {
     // Set once Mesozoica is in the App Store: https://apps.apple.com/app/id…
     appStoreUrl: null,
   )..start();
-  // app_open, with the stored session token when signed in (TokenStorage.reloadToken above).
+  // app_open, with the stored session token when signed in (ApiClient.session.reload above).
   unawaited(analytics.start());
   await LfdErrors.run(
     MesozoicaApp(

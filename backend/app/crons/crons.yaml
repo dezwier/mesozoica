@@ -4,18 +4,6 @@
 # job granularity below. Use "0 * * * *" on the platform for weekly jobs.
 
 jobs:
-  # Build dinosaur knowledge: 01 acquire (SQL) then 02 index (Azure).
-  # Enable after configuring Azure + OpenAlex credentials.
-  - id: dinosaur_knowledge
-    enabled: false
-    schedule: "0 1 * * *"
-    params:
-      dry_run: false
-      overwrite: false
-      recreate_index: false
-      max_items: null
-      sources: [wikipedia, openalex]
-
   # Enabled groups and Wikipedia categories live in
   # app/features/ingestion/catalog_sources.yaml. Omit groups to sync all of them.
   - id: dinosaur_wiki_sync

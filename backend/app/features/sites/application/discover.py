@@ -20,9 +20,9 @@ from app.features.field.public import (
 from app.features.sites.application.list import get_site_by_id
 from app.features.sites.domain.discovery_params import resolve_site_discovery_params
 from app.features.sites.domain.labels import site_display_title
-from app.models.site import HOW_DISCOVERED_WALK, Site
+from app.features.sites.models.site import HOW_DISCOVERED_WALK, Site
 from app.models.user_notification import UserNotificationType
-from app.models.user_site import (
+from app.features.sites.models.user_site import (
     SITE_STATUS_DISCOVERED,
     SITE_STATUS_HIDDEN,
     USER_SITE_ROLE_DISCOVERER,

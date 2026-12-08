@@ -7,8 +7,8 @@ from typing import Any
 
 from sqlmodel import Session
 
-from app.models.dinosaur_type import DinosaurType
-from app.services.wikipedia_service.content_hash import revision_content_hash
+from app.features.specimens.models.dinosaur_type import DinosaurType
+from app.features.ingestion.infrastructure.wikipedia.content_hash import revision_content_hash
 
 
 def seed_dinosaur_type(

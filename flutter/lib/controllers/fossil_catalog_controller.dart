@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/foundation.dart';
 
 import '../config/geologic_timeline_constants.dart';
@@ -61,156 +59,75 @@ class FossilCatalogFilters {
   static const defaults = FossilCatalogFilters();
 }
 
-class FossilCatalogController extends CatalogController<FossilSummary> {
+class FossilCatalogController
+    extends CatalogController<FossilSummary, FossilCatalogFilters> {
   FossilCatalogController({
     FossilService? service,
     CatalogModeController? catalogModeController,
   }) : _service = service ?? FossilService(),
-       _catalogModeController = catalogModeController;
+       _catalogModeController = catalogModeController,
+       super(FossilCatalogFilters.defaults);
 
   static const pageSize = 20;
   static const _clientScanPageSize = 500;
 
   final FossilService _service;
   final CatalogModeController? _catalogModeController;
-  final Random _random = Random();
 
-  String? _seed;
-  FossilCatalogFilters _filters = FossilCatalogFilters.defaults;
   bool _useClientCustomImageFilter = false;
 
-  FossilCatalogFilters get filters => _filters;
   @override
   bool get hasActiveFilters {
     if (_dataSource == CatalogDataSource.field) {
-      if (_filters.hasSearch) return true;
-      if (_filters.onlyCustomFossilImage) return true;
-      return _filters.hasTimeFilter;
+      if (filters.hasSearch) return true;
+      if (filters.onlyCustomFossilImage) return true;
+      return filters.hasTimeFilter;
     }
-    return _filters.hasActiveFilters;
+    return filters.hasActiveFilters;
   }
 
   /// Archive catalog defaults to enriched fossils; field discoveries skip that.
   bool? get _llmEnrichedQuery {
     if (_dataSource == CatalogDataSource.field) return null;
-    return _filters.onlyLlmEnriched ? true : null;
+    return filters.onlyLlmEnriched ? true : null;
   }
 
   CatalogDataSource get _dataSource =>
       _catalogModeController?.dataSource ?? CatalogDataSource.archive;
 
-  Future<void> load({bool force = false}) async {
-    final seq = beginLoadSequence(force: force);
-    if (seq == null) return;
-
-    final keepExistingItems = force && catalogItems.isNotEmpty;
-    final hasSearch = _filters.hasSearch;
-
-    _useClientCustomImageFilter = false;
-    if (!hasSearch) {
-      _seed = newCatalogSeed(_random);
-    }
-    preparePrimaryLoad(keepExistingItems: keepExistingItems);
-
-    try {
-      final response = await _fetchPage(offset: 0);
-      if (!isCurrentLoad(seq)) return;
-      replaceCatalogPage(
-        items: response.items,
-        hasMore: response.hasMore,
-        total: response.total,
-      );
-      if (kDebugMode) {
-        final preview = catalogItems
-            .take(5)
-            .map((f) => f.displayTitle)
-            .join(', ');
-        debugPrint(
-          'FossilCatalogController: loaded ${catalogItems.length}/$total fossils '
-          '(sort=${hasSearch ? 'name' : 'random'}, seed=$_seed) → $preview',
-        );
-      }
-    } on FossilServiceException catch (error) {
-      if (!isCurrentLoad(seq)) return;
-      setCatalogError(error.message);
-    } catch (error) {
-      if (!isCurrentLoad(seq)) return;
-      setCatalogError(apiUnreachableMessage);
-      if (kDebugMode) {
-        debugPrint('FossilCatalogController.load failed: $error');
-      }
-    } finally {
-      finishPrimaryLoad(seq);
-    }
-  }
+  @override
+  FossilCatalogFilters get defaultFilters => FossilCatalogFilters.defaults;
 
   @override
-  Future<void> loadMore() async {
-    if (!beginLoadMore(
-      canProceed: () => !_useClientCustomImageFilter && _seed != null,
-    )) {
-      return;
-    }
-
-    try {
-      final response = await _fetchPage(offset: catalogOffset);
-      appendCatalogPage(
-        items: response.items,
-        hasMore: response.hasMore,
-        total: response.total,
-      );
-    } on FossilServiceException catch (error) {
-      setCatalogError(error.message);
-    } catch (error) {
-      setCatalogError(apiUnreachableMessage);
-      if (kDebugMode) {
-        debugPrint('FossilCatalogController.loadMore failed: $error');
-      }
-    } finally {
-      finishLoadMore();
-    }
-  }
+  bool get usesRandomSeed => !filters.hasSearch;
 
   @override
-  Future<void> refresh() => load(force: true);
+  void beforeLoad() => _useClientCustomImageFilter = false;
 
-  Future<void> applyFilters(FossilCatalogFilters filters) async {
-    _filters = filters;
-    await load(force: true);
-  }
+  @override
+  bool canLoadMore() => !_useClientCustomImageFilter && seed != null;
 
-  Future<void> clearFilters() async {
-    _filters = FossilCatalogFilters.defaults;
-    await load(force: true);
-  }
+  @override
+  String get debugLoadDetails =>
+      'sort=${filters.hasSearch ? 'name' : 'random'}, seed=$seed';
 
-  Future<FossilListResponse> _fetchPage({required int offset}) async {
-    if (_filters.onlyCustomFossilImage && _useClientCustomImageFilter) {
+  @override
+  String debugLabel(FossilSummary item) => item.displayTitle;
+
+  @override
+  Future<FossilListResponse> fetchPage(int offset) async {
+    if (filters.onlyCustomFossilImage && _useClientCustomImageFilter) {
       return _fetchAllCuratedClientSide();
     }
 
-    final hasSearch = _filters.hasSearch;
-    final seed = _seed;
-    if (!hasSearch && (seed == null || seed.isEmpty)) {
-      throw StateError('Catalog seed missing before fetch');
-    }
-    final response = await _service.fetchFossils(
+    final response = await _fetch(
       limit: pageSize,
       offset: offset,
-      sort: hasSearch ? 'name' : 'random',
-      seed: hasSearch ? null : seed,
-      dinoQ: hasSearch ? _filters.dinoSearchQuery.trim() : null,
-      fossilQ: hasSearch ? _filters.fossilSearchQuery.trim() : null,
-      maYounger: !hasSearch && _filters.hasTimeFilter
-          ? _filters.maYounger
-          : null,
-      maOlder: !hasSearch && _filters.hasTimeFilter ? _filters.maOlder : null,
-      hasCustomFossilImage: _filters.onlyCustomFossilImage,
-      llmEnriched: _llmEnrichedQuery,
-      dataSource: _dataSource,
+      seed: filters.hasSearch ? null : requireSeed(),
+      hasCustomFossilImage: filters.onlyCustomFossilImage,
     );
 
-    if (_filters.onlyCustomFossilImage &&
+    if (filters.onlyCustomFossilImage &&
         offset == 0 &&
         !_serverHonorsCustomImageFilter(response)) {
       _useClientCustomImageFilter = true;
@@ -226,6 +143,29 @@ class FossilCatalogController extends CatalogController<FossilSummary> {
     return response;
   }
 
+  Future<FossilListResponse> _fetch({
+    required int limit,
+    required int offset,
+    required String? seed,
+    bool hasCustomFossilImage = false,
+  }) {
+    final filters = this.filters;
+    final hasSearch = filters.hasSearch;
+    return _service.fetchFossils(
+      limit: limit,
+      offset: offset,
+      sort: hasSearch ? 'name' : 'random',
+      seed: hasSearch ? null : seed,
+      dinoQ: hasSearch ? filters.dinoSearchQuery.trim() : null,
+      fossilQ: hasSearch ? filters.fossilSearchQuery.trim() : null,
+      maYounger: !hasSearch && filters.hasTimeFilter ? filters.maYounger : null,
+      maOlder: !hasSearch && filters.hasTimeFilter ? filters.maOlder : null,
+      hasCustomFossilImage: hasCustomFossilImage,
+      llmEnriched: _llmEnrichedQuery,
+      dataSource: _dataSource,
+    );
+  }
+
   bool _serverHonorsCustomImageFilter(FossilListResponse response) {
     return !response.items.any(
       (fossil) => !isCuratedFossilImageUrl(fossil.mainImageUrl),
@@ -233,26 +173,16 @@ class FossilCatalogController extends CatalogController<FossilSummary> {
   }
 
   Future<FossilListResponse> _fetchAllCuratedClientSide() async {
-    final hasSearch = _filters.hasSearch;
-    final seed = _seed ?? newCatalogSeed(_random);
+    final seed = this.seed ?? newCatalogSeed(random);
     final curated = <FossilSummary>[];
     var offset = 0;
     var hasMore = true;
 
     while (hasMore) {
-      final response = await _service.fetchFossils(
+      final response = await _fetch(
         limit: _clientScanPageSize,
         offset: offset,
-        sort: hasSearch ? 'name' : 'random',
-        seed: hasSearch ? null : seed,
-        dinoQ: hasSearch ? _filters.dinoSearchQuery.trim() : null,
-        fossilQ: hasSearch ? _filters.fossilSearchQuery.trim() : null,
-        maYounger: !hasSearch && _filters.hasTimeFilter
-            ? _filters.maYounger
-            : null,
-        maOlder: !hasSearch && _filters.hasTimeFilter ? _filters.maOlder : null,
-        llmEnriched: _llmEnrichedQuery,
-        dataSource: _dataSource,
+        seed: seed,
       );
       curated.addAll(
         response.items.where(
@@ -264,8 +194,8 @@ class FossilCatalogController extends CatalogController<FossilSummary> {
       if (response.items.isEmpty) break;
     }
 
-    if (!hasSearch && curated.length > 1) {
-      curated.shuffle(_random);
+    if (!filters.hasSearch && curated.length > 1) {
+      curated.shuffle(random);
     }
 
     return FossilListResponse(
@@ -279,28 +209,16 @@ class FossilCatalogController extends CatalogController<FossilSummary> {
 
   /// Update or remove a fossil after an admin status change.
   void replaceFossil(FossilSummary fossil) {
-    final index = catalogItems.indexWhere((item) => item.id == fossil.id);
-    if (index < 0) return;
     if (fossil.isHidden) {
-      final updated = [...catalogItems]..removeAt(index);
-      catalogItems = updated;
-      if (catalogTotal > 0) catalogTotal = catalogTotal - 1;
+      removeItemWhere((item) => item.id == fossil.id);
     } else {
-      final updated = [...catalogItems];
-      updated[index] = fossil;
-      catalogItems = updated;
+      replaceItemWhere((item) => item.id == fossil.id, fossil);
     }
-    notifyListeners();
   }
 
   /// Remove a field fossil after throw-away.
-  void removeFossil(int fossilId) {
-    final index = catalogItems.indexWhere((item) => item.id == fossilId);
-    if (index < 0) return;
-    catalogItems = [...catalogItems]..removeAt(index);
-    if (catalogTotal > 0) catalogTotal = catalogTotal - 1;
-    notifyListeners();
-  }
+  void removeFossil(int fossilId) =>
+      removeItemWhere((item) => item.id == fossilId);
 
   @override
   void dispose() {

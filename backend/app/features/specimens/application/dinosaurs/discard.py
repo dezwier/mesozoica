@@ -5,8 +5,8 @@ from __future__ import annotations
 from sqlmodel import Session, col, select
 
 from app.core.exceptions import NotFoundError
-from app.models.dinosaur import Dinosaur
-from app.models.user_dinosaur import UserDinosaur
+from app.features.specimens.models.dinosaur import Dinosaur
+from app.features.specimens.models.user_dinosaur import UserDinosaur
 
 
 def discard_dinosaur_for_user(

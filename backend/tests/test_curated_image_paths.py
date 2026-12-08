@@ -5,17 +5,22 @@ from __future__ import annotations
 from pathlib import Path
 
 import app.core.config as config_module
-from app.services.curated_image_service.common import (
+from app.features.media.application.curated_images.common import (
     file_content_version,
     needs_curated_image_resync,
     remote_curated_image_exists,
     resolve_curated_storage_dir,
     resolve_local_source_dir_for_sync,
 )
-from app.services.dinosaur_image_service.sync import resolve_local_source_dir_for_sync as resolve_dino_source
-from app.services.fossil_image_service.sync import resolve_local_source_dir_for_sync as resolve_fossil_source
-from app.services.site_type_image_service.sync import resolve_local_source_dir_for_sync as resolve_site_type_source
-from app.services.tool_image_service.sync import resolve_local_source_dir_for_sync as resolve_tool_source
+from app.features.media.application.dinosaur_images.sync import CARDS as _DINOSAUR_CARDS
+from app.features.media.application.fossil_images.sync import CARDS as _FOSSIL_CARDS
+from app.features.media.application.site_type_images.sync import CARDS as _SITE_TYPE_CARDS
+from app.features.media.application.tool_images.sync import CARDS as _TOOL_CARDS
+
+resolve_dino_source = _DINOSAUR_CARDS.source_dir
+resolve_fossil_source = _FOSSIL_CARDS.source_dir
+resolve_site_type_source = _SITE_TYPE_CARDS.source_dir
+resolve_tool_source = _TOOL_CARDS.source_dir
 
 
 def test_remote_curated_image_exists(monkeypatch):
@@ -32,7 +37,7 @@ def test_remote_curated_image_exists(monkeypatch):
         return FakeResponse(404)
 
     monkeypatch.setattr(
-        "app.services.curated_image_service.common.httpx.head",
+        "app.features.media.application.curated_images.common.httpx.head",
         fake_head,
     )
 
@@ -59,7 +64,7 @@ def test_needs_curated_image_resync_when_remote_missing(monkeypatch, tmp_path: P
     version = file_content_version(image)
 
     monkeypatch.setattr(
-        "app.services.curated_image_service.common.head_remote_curated_image",
+        "app.features.media.application.curated_images.common.head_remote_curated_image",
         lambda **kwargs: (False, None),
     )
 
@@ -82,7 +87,7 @@ def test_needs_curated_image_resync_skips_when_remote_is_newer_or_equal(
     version = file_content_version(image)
 
     monkeypatch.setattr(
-        "app.services.curated_image_service.common.head_remote_curated_image",
+        "app.features.media.application.curated_images.common.head_remote_curated_image",
         lambda **kwargs: (True, local_mtime + 10),
     )
 
@@ -102,7 +107,7 @@ def test_needs_curated_image_resync_when_local_is_newer(monkeypatch, tmp_path: P
     local_mtime = image.stat().st_mtime
 
     monkeypatch.setattr(
-        "app.services.curated_image_service.common.head_remote_curated_image",
+        "app.features.media.application.curated_images.common.head_remote_curated_image",
         lambda **kwargs: (True, local_mtime - 60),
     )
 
@@ -123,7 +128,7 @@ def test_needs_curated_image_resync_skips_when_remote_has_no_mtime(
     image.write_bytes(b"changed-bytes")
 
     monkeypatch.setattr(
-        "app.services.curated_image_service.common.head_remote_curated_image",
+        "app.features.media.application.curated_images.common.head_remote_curated_image",
         lambda **kwargs: (True, None),
     )
 

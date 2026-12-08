@@ -9,8 +9,8 @@ from sqlmodel import Session, col, select
 from app.core.exceptions import NotFoundError, ValidationError
 from app.features.sites.public import load_site_types_by_period
 from app.features.specimens.application.fossils.list import fossil_row_to_summary, get_fossil_by_id
-from app.models.fossil import Fossil
-from app.models.user_fossil import (
+from app.features.specimens.models.fossil import Fossil
+from app.features.specimens.models.user_fossil import (
     FOSSIL_STATUS_HIDDEN,
     FOSSIL_STATUSES,
     ROLE_TO_STATUS,

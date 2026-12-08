@@ -6,17 +6,17 @@ from pathlib import Path
 
 import pytest
 
-from app.services.curated_image_service.admin_files import (
+from app.features.media.application.curated_images.admin_files import (
     resolve_upload_relative_path,
 )
-from app.services.curated_image_service.sync_prune import (
+from app.features.media.application.curated_images.sync_prune import (
     delete_local_managed_file,
     list_managed_relative_paths,
     prune_remote_managed_paths,
     safe_managed_relative_path,
     sync_meta_and_prune_remote,
 )
-from app.services.curated_image_service.versions import META_FILENAME, ORIGINAL_VERSION
+from app.features.media.application.curated_images.versions import META_FILENAME, ORIGINAL_VERSION
 
 
 def test_list_managed_relative_paths_includes_images_and_meta(tmp_path: Path):
@@ -77,7 +77,7 @@ def test_prune_remote_managed_paths_deletes_orphans(monkeypatch):
     deleted: list[str] = []
 
     monkeypatch.setattr(
-        "app.services.curated_image_service.sync_prune.list_remote_managed_paths",
+        "app.features.media.application.curated_images.sync_prune.list_remote_managed_paths",
         lambda **kwargs: [
             "Original/keep.png",
             "Original/meta.yaml",
@@ -92,7 +92,7 @@ def test_prune_remote_managed_paths_deletes_orphans(monkeypatch):
         deleted.append(remote_filename)
 
     monkeypatch.setattr(
-        "app.services.curated_image_service.sync_prune.delete_remote_managed_file",
+        "app.features.media.application.curated_images.sync_prune.delete_remote_managed_file",
         fake_delete,
     )
 
@@ -113,7 +113,7 @@ def test_prune_remote_managed_paths_is_case_insensitive(monkeypatch):
     deleted: list[str] = []
 
     monkeypatch.setattr(
-        "app.services.curated_image_service.sync_prune.list_remote_managed_paths",
+        "app.features.media.application.curated_images.sync_prune.list_remote_managed_paths",
         lambda **kwargs: [
             "Original/Tyrannosaurus.png",
             "Original/meta.yaml",
@@ -121,7 +121,7 @@ def test_prune_remote_managed_paths_is_case_insensitive(monkeypatch):
         ],
     )
     monkeypatch.setattr(
-        "app.services.curated_image_service.sync_prune.delete_remote_managed_file",
+        "app.features.media.application.curated_images.sync_prune.delete_remote_managed_file",
         lambda *, remote_filename, **kwargs: deleted.append(remote_filename),
     )
 
@@ -154,7 +154,7 @@ def test_sync_meta_and_prune_remote_uploads_meta_then_prunes(tmp_path: Path, mon
         uploaded.append(remote_filename)
 
     monkeypatch.setattr(
-        "app.services.curated_image_service.sync_prune.prune_remote_managed_paths",
+        "app.features.media.application.curated_images.sync_prune.prune_remote_managed_paths",
         lambda *, keep_relative_paths, **kwargs: (
             pruned_keep.update(keep_relative_paths)
             or {"remote": 3, "kept": len(keep_relative_paths), "pruned": 1}

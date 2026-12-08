@@ -42,14 +42,16 @@ class DinosaurCardHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final cardTheme = DinoCardTheme.of(context);
     final subtitle = _subtitle();
-    final titleStyle = overlayOnImage
-        ? cardTheme.frontOverlayTitleStyle(fontSize: titleFontSize)
-        : useFrontTitleStyle
-        ? cardTheme.frontTitleStyle(fontSize: titleFontSize)
-        : cardTheme.titleStyle(fontSize: titleFontSize);
-    final subtitleStyle = overlayOnImage
-        ? cardTheme.frontOverlaySubtitleStyle(fontSize: subtitleFontSize)
-        : cardTheme.subtitleStyle(fontSize: subtitleFontSize);
+    final titleStyle = cardTheme.headerTitleStyle(
+      fontSize: titleFontSize,
+      overlayOnImage: overlayOnImage,
+      frontTone: useFrontTitleStyle,
+    );
+    final subtitleStyle = cardTheme.headerSubtitleStyle(
+      fontSize: subtitleFontSize,
+      overlayOnImage: overlayOnImage,
+      muted: false,
+    );
 
     return Column(
       crossAxisAlignment: centered

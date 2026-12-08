@@ -37,10 +37,10 @@ from app.features.tools.application.catalog.collect import (
 )
 from app.features.tools.application.catalog.list import ListMode, ToolListRow, owned_occurrences_for_tool_types
 from app.features.tools.application.catalog.update_params import update_tool_instance_params
-from app.models.tool_session import AERIAL_ACTION_KEYS, ToolSession
-from app.models.tool_type import ToolType
+from app.features.tools.models.tool_session import AERIAL_ACTION_KEYS, ToolSession
+from app.features.tools.models.tool_type import ToolType
 from app.models.user import User
-from app.schemas.tool import (
+from app.features.tools.schemas.tool import (
     CollectToolRequest,
     ToolCategoryItem,
     ToolCategoryListResponse,

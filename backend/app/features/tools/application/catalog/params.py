@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from app.core.game_config import get_game_config
-from app.models.tool import Tool
-from app.models.tool_type import ToolType
+from app.features.tools.models.tool import Tool
+from app.features.tools.models.tool_type import ToolType
 
 _EMPTY: dict[str, Any] = {}
 

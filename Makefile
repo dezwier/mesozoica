@@ -7,7 +7,7 @@ RAILWAY_SERVICE_FLAG = $(if $(RAILWAY_SERVICE),--service $(RAILWAY_SERVICE),)
 CRON_EXTRA ?=
 PYTHON ?= python3
 
-.PHONY: release patch minor major beta secrets shared status promote rollback phone ios android help architecture-check architecture-report docs-check backend-runtime-check backend-install backend-test run-backend flutter-analyze flutter-test run-flutter run-flutter-prod test-all quality run-cron run-game-config-seed run-field-ensure-worker fetch-coordinate-masks upload-coordinate-masks-railway run-field-site-coordinate-prune run-weather-sync run-dinosaur-wiki-sync run-dinosaur-llm-enrich run-dinosaur-knowledge run-fossil-pbdb-sync run-fossil-llm-enrich run-site-sync run-site-type-sync run-tool-sync run-dinosaur-image-generate run-fossil-image-generate run-site-type-image-generate run-tool-image-generate run-tool-image-generate-local sync-dinosaur-images sync-fossil-images sync-site-type-images sync-tool-images sync-bundled-version-meta backfill-user-levels make-admin
+.PHONY: release patch minor major beta secrets shared status promote rollback phone ios android help architecture-check architecture-report docs-check backend-runtime-check backend-install backend-test run-backend flutter-analyze flutter-test run-flutter run-flutter-prod test-all quality run-cron run-game-config-seed run-field-ensure-worker fetch-coordinate-masks upload-coordinate-masks-railway run-field-site-coordinate-prune run-weather-sync run-dinosaur-wiki-sync run-dinosaur-llm-enrich run-fossil-pbdb-sync run-fossil-llm-enrich run-site-sync run-site-type-sync run-tool-sync run-dinosaur-image-generate run-fossil-image-generate run-site-type-image-generate run-tool-image-generate run-tool-image-generate-local sync-dinosaur-images sync-fossil-images sync-site-type-images sync-tool-images sync-bundled-version-meta backfill-user-levels make-admin
 
 help:
 	@echo "Available targets:"
@@ -23,7 +23,6 @@ help:
 	@echo "  run-weather-sync             weather_sync on Railway (hourly past+forecast per active cell)"
 	@echo "  run-dinosaur-wiki-sync       dinosaur_wiki_sync on Railway"
 	@echo "  run-dinosaur-llm-enrich      dinosaur_llm_enrich on Railway"
-	@echo "  run-dinosaur-knowledge       acquire + index dinosaur knowledge (all dinos)"
 	@echo "  run-fossil-pbdb-sync         fossil_pbdb_sync on Railway"
 	@echo "  run-fossil-llm-enrich        fossil_llm_enrich on Railway"
 	@echo "  run-site-sync                site_sync on Railway"
@@ -58,7 +57,6 @@ help:
 	@echo "  make run-dinosaur-wiki-sync CRON_EXTRA='--dinos Tyrannosaurus Giganotosaurus'"
 	@echo "  make run-dinosaur-llm-enrich CRON_EXTRA='--overwrite'"
 	@echo "  make run-dinosaur-llm-enrich CRON_EXTRA='--dinos Tyrannosaurus --overwrite'"
-	@echo "  make run-dinosaur-knowledge CRON_EXTRA='--dinos Tyrannosaurus --sources wikipedia openalex'"
 	@echo "  make run-fossil-pbdb-sync CRON_EXTRA='--dinos Tyrannosaurus'"
 	@echo "  make run-fossil-pbdb-sync CRON_EXTRA='--overwrite'"
 	@echo "  make run-fossil-pbdb-sync CRON_EXTRA='--dinos Tyrannosaurus --overwrite'"
@@ -124,9 +122,6 @@ run-dinosaur-wiki-sync:
 run-dinosaur-llm-enrich:
 	cd backend && RAILWAY_RUN=1 railway run $(RAILWAY_SERVICE_FLAG) python -m app.crons.runner --job dinosaur_llm_enrich $(CRON_EXTRA)
 
-run-dinosaur-knowledge:
-	cd backend && RAILWAY_RUN=1 railway run $(RAILWAY_SERVICE_FLAG) python -m app.crons.runner --job dinosaur_knowledge $(CRON_EXTRA)
-
 run-fossil-pbdb-sync:
 	cd backend && RAILWAY_RUN=1 railway run $(RAILWAY_SERVICE_FLAG) python -m app.crons.runner --job fossil_pbdb_sync $(CRON_EXTRA)
 
@@ -163,16 +158,16 @@ run-tool-image-generate-local:
 	cd backend && ALLOW_LOCAL_CRON=1 python -m app.crons.runner --job tool_image_generate $(CRON_EXTRA)
 
 sync-dinosaur-images:
-	cd backend && RAILWAY_RUN=1 railway run $(RAILWAY_SERVICE_FLAG) python -m scripts.sync_dinosaur_images $(CRON_EXTRA)
+	cd backend && RAILWAY_RUN=1 railway run $(RAILWAY_SERVICE_FLAG) python -m scripts.sync_images dinosaur $(CRON_EXTRA)
 
 sync-fossil-images:
-	cd backend && RAILWAY_RUN=1 railway run $(RAILWAY_SERVICE_FLAG) python -m scripts.sync_fossil_images $(CRON_EXTRA)
+	cd backend && RAILWAY_RUN=1 railway run $(RAILWAY_SERVICE_FLAG) python -m scripts.sync_images fossil $(CRON_EXTRA)
 
 sync-site-type-images:
-	cd backend && RAILWAY_RUN=1 railway run $(RAILWAY_SERVICE_FLAG) python -m scripts.sync_site_type_images $(CRON_EXTRA)
+	cd backend && RAILWAY_RUN=1 railway run $(RAILWAY_SERVICE_FLAG) python -m scripts.sync_images site_type $(CRON_EXTRA)
 
 sync-tool-images:
-	cd backend && RAILWAY_RUN=1 railway run $(RAILWAY_SERVICE_FLAG) python -m scripts.sync_tool_images $(CRON_EXTRA)
+	cd backend && RAILWAY_RUN=1 railway run $(RAILWAY_SERVICE_FLAG) python -m scripts.sync_images tool $(CRON_EXTRA)
 
 sync-bundled-version-meta:
 	cd backend && python -m scripts.sync_bundled_version_meta $(CRON_EXTRA)

@@ -5,7 +5,7 @@ from __future__ import annotations
 from sqlalchemy import and_, func
 from sqlmodel import Session, col, select
 
-from app.models.user_site import STATUS_ROLES, UserSite
+from app.features.sites.models.user_site import STATUS_ROLES, UserSite
 
 
 def latest_user_site_subquery():

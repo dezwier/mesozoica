@@ -113,7 +113,7 @@ void main() {
           ChangeNotifierProvider(create: (_) => LocationService()),
         ],
         child: MaterialApp(
-          home: Scaffold(body: AccountSettingsSheet(currentUser: _profile)),
+          home: Scaffold(body: SettingsSheet(currentUser: _profile)),
         ),
       ),
     );

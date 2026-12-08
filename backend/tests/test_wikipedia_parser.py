@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from app.services.wikipedia_service.parser import (
+from app.features.ingestion.infrastructure.wikipedia.parser import (
     parse_article_html,
     prepare_article_for_display,
     rewrite_article_links,

@@ -8,13 +8,11 @@ import 'package:provider/provider.dart';
 import '../../config/app_config.dart';
 import '../../controllers/auth_controller.dart';
 import '../../controllers/walk_distance_controller.dart';
-import '../../features/profile/domain/account_error_message.dart';
 import '../../models/profile.dart';
 import '../../shell/shell_overlay_panel.dart';
 import '../../widgets/common/app_toast.dart';
 import '../../widgets/common/drawer_sheet_sizes.dart';
 import '../../widgets/profile/account_settings_sheet.dart';
-import '../../widgets/profile/auth_view.dart';
 import '../../widgets/profile/community_drawer.dart';
 import '../../widgets/profile/profile_content.dart';
 
@@ -28,28 +26,7 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final _loginUsernameController = TextEditingController();
-  final _loginPasswordController = TextEditingController();
-  final _authViewKey = GlobalKey<AuthViewState>();
-  bool _appleAvailable = false;
   bool _distanceRefreshScheduled = false;
-
-  @override
-  void initState() {
-    super.initState();
-    if (AppConfig.enableAppleSignIn) {
-      context.read<AccountController>().isAvailable(SignInMethod.apple).then((ok) {
-        if (mounted) setState(() => _appleAvailable = ok);
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _loginUsernameController.dispose();
-    _loginPasswordController.dispose();
-    super.dispose();
-  }
 
   @override
   void didUpdateWidget(covariant ProfileScreen oldWidget) {
@@ -79,77 +56,62 @@ class _ProfileScreenState extends State<ProfileScreen> {
     AppToast.error(context, message);
   }
 
-  /// Runs a sign-in action and shows its error, if any. Cancelled Google or
-  /// Apple sheets are not errors.
-  Future<void> _run(Future<Object?> Function(AccountController) action) async {
+  /// The new user gets a generated username; set the one they chose.
+  Future<void> _onAccountCreated(SignUpDetails details) async {
+    final username = details.username;
+    if (username == null) return;
     try {
-      await action(context.read<AccountController>());
+      await context.read<AuthController>().updateProfile(
+        username: username,
+        fullName: details.fullName,
+      );
+    } catch (error) {
+      throw AccountException(
+        AccountError.unknown,
+        accountErrorMessage(error, failed: 'Could not set username'),
+      );
+    }
+  }
+
+  void _fillDebugTestAccount(SignInViewState view) => view.fill(
+    email: AppConfig.debugTestEmail,
+    password: AppConfig.debugTestPassword,
+    username: AppConfig.debugTestUsername,
+    fullName: AppConfig.debugTestFullName,
+  );
+
+  Widget _debugFooter(BuildContext context, SignInViewState view, bool signUp) {
+    if (!AppConfig.showDebugTestAccount) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 16),
+        Text('Debug', style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: view.isBusy ? null : () => _fillDebugTestAccount(view),
+          icon: const Icon(Icons.bug_report_outlined, size: 18),
+          label: const Text('Fill test account'),
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            side: BorderSide(
+              color: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: 0.5),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _handleLogout() async {
+    try {
+      await context.read<AccountController>().signOut();
     } catch (error) {
       if (mounted) _showError(accountErrorMessage(error));
     }
   }
-
-  Future<void> _handleLogin() async {
-    final email = _loginUsernameController.text.trim();
-    final password = _loginPasswordController.text;
-    if (email.isEmpty || password.isEmpty) {
-      _showError('Please fill in all fields');
-      return;
-    }
-    await _run((account) => account.signInWithEmail(email, password));
-  }
-
-  Future<void> _handleRegister({
-    required String username,
-    required String email,
-    required String password,
-    String? fullName,
-  }) async {
-    await _run((account) async {
-      await account.createAccount(
-        email,
-        password,
-        displayName: fullName ?? username,
-      );
-      // The new user gets a generated username; set the one they chose.
-      final auth = context.read<AuthController>();
-      final result = await auth.updateProfile(
-        username: username,
-        fullName: fullName,
-      );
-      if (result['success'] == true) {
-        await auth.applyUser(result['user'] as Profile, announceXp: false);
-      } else if (mounted) {
-        _showError(result['message'] as String? ?? 'Could not set username');
-      }
-      return null;
-    });
-  }
-
-  Future<void> _handleSignInWithGoogle({bool loginOnly = false}) =>
-      _run((account) => account.signInWith(SignInMethod.google));
-
-  Future<void> _handleSignInWithApple({bool loginOnly = false}) =>
-      _run((account) => account.signInWith(SignInMethod.apple));
-
-  Future<void> _handleForgotPassword() async {
-    final email = _loginUsernameController.text.trim();
-    if (email.isEmpty) {
-      _showError('Enter your email first');
-      return;
-    }
-    await _run((account) async {
-      await account.sendPasswordReset(email);
-      if (mounted) AppToast.success(context, 'Check your email for a reset link.');
-      return null;
-    });
-  }
-
-  Future<void> _handleLogout() =>
-      _run((account) async {
-        await account.signOut();
-        return null;
-      });
 
   void _showSettings(Profile currentUser) {
     showModalBottomSheet<void>(
@@ -162,7 +124,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         minChildSize: DrawerSheetSizes.minChildSize,
         maxChildSize: DrawerSheetSizes.maxChildSize,
         expand: true,
-        childBuilder: (scrollController) => AccountSettingsSheet(
+        childBuilder: (scrollController) => SettingsSheet(
           currentUser: currentUser,
           scrollController: scrollController,
         ),
@@ -242,18 +204,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }
 
         if (!auth.isLoggedIn) {
-          final account = context.watch<AccountController>();
-          return AuthView(
-            key: _authViewKey,
-            usernameController: _loginUsernameController,
-            passwordController: _loginPasswordController,
-            isLoading: auth.isLoading || account.busy != null,
-            onLogin: _handleLogin,
-            onForgotPassword: _handleForgotPassword,
-            onSignInWithGoogle: _handleSignInWithGoogle,
-            onSignInWithApple: _appleAvailable ? _handleSignInWithApple : null,
-            onRegister: _handleRegister,
-            onShowError: _showError,
+          return SignInView(
+            account: context.read<AccountController>(),
+            signUpFields: const {SignUpField.fullName, SignUpField.username},
+            socialButtons: SocialButtons.stacked,
+            resetWithDialog: false,
+            strings: const SignInStrings(
+              resetSent: 'Check your email for a reset link.',
+            ),
+            busy: auth.isLoading,
+            onError: _showError,
+            onNotice: (message) => AppToast.success(context, message),
+            onAccountCreated: _onAccountCreated,
+            footer: _debugFooter,
           );
         }
 

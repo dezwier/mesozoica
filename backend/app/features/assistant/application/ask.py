@@ -1,4 +1,4 @@
-"""Answer a field question from indexed dinosaur knowledge (script-4 pipeline)."""
+"""Answer a field question from indexed dinosaur knowledge (retrieve, then a cited answer)."""
 
 from __future__ import annotations
 

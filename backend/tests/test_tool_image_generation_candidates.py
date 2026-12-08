@@ -6,8 +6,8 @@ from pathlib import Path
 
 from sqlmodel import Session
 
-from app.models.tool_type import ToolType
-from app.services.tool_image_generation_service.generate import _select_candidates
+from app.features.tools.models.tool_type import ToolType
+from app.features.media.application.image_kinds import select_tools as _select_candidates
 
 
 def test_select_candidates_skips_existing_local_image(
@@ -44,4 +44,4 @@ def test_select_candidates_skips_existing_local_image(
 
     assert skipped_existing == 1
     assert len(candidates) == 1
-    assert candidates[0].name == "Geo Hammer"
+    assert candidates[0].row.name == "Geo Hammer"

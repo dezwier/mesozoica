@@ -2,28 +2,32 @@
 
 from __future__ import annotations
 
-import hashlib
 import re
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-from sqlalchemy import func, or_
+from sqlalchemy import or_
 from sqlmodel import Session, col, select
 from sqlmodel import func as sqlmodel_func
 
-from app.core.exceptions import NotFoundError, ValidationError
+from app.core.exceptions import NotFoundError
 from app.features.media.public import TOOL_CURATED_MEDIA_PATH as CURATED_MEDIA_PATH
 from app.features.media.public import resolve_tool_card_image_url
 from app.features.tools.application.catalog.collect import ownership_levels_for_tool_types
 from app.features.tools.application.catalog.params import base_params_for_tool_type, effective_params_for_instance
-from app.models.tool import Tool
-from app.models.tool_type import ToolType
-from app.models.user_tool import USER_TOOL_ACTION_OWNED, UserTool
+from app.features.tools.models.tool import Tool
+from app.features.tools.models.tool_type import ToolType
+from app.features.tools.models.user_tool import USER_TOOL_ACTION_OWNED, UserTool
+from app.shared.catalog_paging import (
+    normalize_text,
+    require_seed,
+    seeded_key,
+    seeded_random_page,
+)
 
 SortOption = Literal["name", "random", "category", "spawn_date"]
 ListMode = Literal["inventory", "catalog"]
-_MAX_SEED_LEN = 64
 _UNNUMBERED_SEQ = 999_999
 _LEADING_SEQ_RE = re.compile(r"^(\d+)\s+(.*)$")
 
@@ -115,7 +119,7 @@ def _list_catalog_tools(
 ) -> tuple[list[ToolListRow], int]:
     capped_limit = max(1, min(limit, 500))
     capped_offset = max(0, offset)
-    normalized_q = (q or "").strip() or None
+    normalized_q = normalize_text(q)
     normalized_categories = _normalize_categories(categories)
 
     if not show_all and viewer_user_id is None:
@@ -135,10 +139,12 @@ def _list_catalog_tools(
     effective_sort: SortOption = "category" if sort == "spawn_date" else sort
 
     if effective_sort == "random":
-        normalized_seed = _require_seed(seed)
-        rows = _list_tools_random(
+        normalized_seed = require_seed(seed)
+        rows = seeded_random_page(
             session,
-            filtered=filtered,
+            filtered,
+            id_column=ToolType.id,
+            row_id=lambda row: row.id,
             seed=normalized_seed,
             offset=capped_offset,
             limit=capped_limit,
@@ -195,7 +201,7 @@ def _list_inventory_tools(
         return [], 0
     capped_limit = max(1, min(limit, 500))
     capped_offset = max(0, offset)
-    normalized_q = (q or "").strip() or None
+    normalized_q = normalize_text(q)
     normalized_categories = _normalize_categories(categories)
 
     stmt = (
@@ -230,13 +236,9 @@ def _list_inventory_tools(
         select(sqlmodel_func.count()).select_from(stmt.subquery())
     ).one()
     if sort == "random":
-        normalized_seed = _require_seed(seed)
+        normalized_seed = require_seed(seed)
         rows = list(session.exec(stmt).all())
-        rows.sort(
-            key=lambda row: hashlib.md5(
-                f"{row[0].id}{row[1].id}{normalized_seed}".encode()
-            ).hexdigest()
-        )
+        rows.sort(key=lambda row: seeded_key(f"{row[0].id}{row[1].id}", normalized_seed))
         rows = rows[capped_offset : capped_offset + capped_limit]
     elif sort == "category":
         rows = list(session.exec(stmt).all())
@@ -318,13 +320,6 @@ def _normalize_categories(categories: list[str] | None) -> list[str] | None:
     return cleaned or None
 
 
-def _require_seed(seed: str | None) -> str:
-    normalized_seed = (seed or "").strip()
-    if not normalized_seed:
-        raise ValidationError("seed is required when sort=random")
-    return normalized_seed[:_MAX_SEED_LEN]
-
-
 def _filtered_select(
     *,
     normalized_q: str | None,
@@ -362,29 +357,6 @@ def _filtered_select(
             )
         )
     return stmt
-
-
-def _list_tools_random(
-    session: Session,
-    *,
-    filtered,
-    seed: str,
-    offset: int,
-    limit: int,
-) -> list[ToolType]:
-    dialect_name = session.get_bind().dialect.name
-    if dialect_name == "postgresql":
-        order = func.md5(func.concat(ToolType.id, seed))
-        rows = session.exec(
-            filtered.order_by(order).offset(offset).limit(limit)
-        ).all()
-        return list(rows)
-
-    all_rows = session.exec(filtered).all()
-    all_rows.sort(
-        key=lambda row: hashlib.md5(f"{row.id}{seed}".encode()).hexdigest()
-    )
-    return all_rows[offset : offset + limit]
 
 
 def _list_tools_by_category(
@@ -444,8 +416,8 @@ def tool_to_summary(
     from app.features.tools.application.actions.tool_session.budget import (
         total_duration_s_for_instance,
     )
-    from app.models.tool import Tool
-    from app.schemas.tool import OwnedOccurrenceThumb, ToolSummary
+    from app.features.tools.models.tool import Tool
+    from app.features.tools.schemas.tool import OwnedOccurrenceThumb, ToolSummary
 
     thumbs: list[OwnedOccurrenceThumb] = []
     if owned_occurrences:
@@ -502,7 +474,7 @@ def owned_occurrences_for_tool_types(
 ) -> dict[int, list]:
     """Owned occurrence thumbs keyed by tool type id for the viewer."""
     from app.features.media.public import ORIGINAL_VERSION, run_date_for_version
-    from app.schemas.tool import OwnedOccurrenceThumb
+    from app.features.tools.schemas.tool import OwnedOccurrenceThumb
 
     if viewer_user_id is None or not type_ids:
         return {}

@@ -9,15 +9,15 @@ from sqlmodel import Session, col, select
 
 from app.core.exceptions import ValidationError
 from app.features.tools.application.catalog.params import effective_params_for_instance
-from app.models.tool import Tool
-from app.models.tool_session import (
+from app.features.tools.models.tool import Tool
+from app.features.tools.models.tool_session import (
     AERIAL_ACTION_KEYS,
     LIVE_STATUSES,
     SESSION_STATUS_ACTIVE,
     SESSION_STATUS_PENDING,
     ToolSession,
 )
-from app.models.tool_type import ToolType
+from app.features.tools.models.tool_type import ToolType
 
 
 def _utcnow() -> datetime:

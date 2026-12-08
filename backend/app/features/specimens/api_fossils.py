@@ -17,8 +17,8 @@ from app.features.specimens.application.fossils.discard import discard_fossil_fo
 from app.features.specimens.application.fossils.list import fossil_row_to_summary, get_fossil_by_id, list_fossils
 from app.features.specimens.application.fossils.set_status import set_fossil_status
 from app.models.user import User
-from app.models.user_fossil import UserFossil
-from app.schemas.fossil import (
+from app.features.specimens.models.user_fossil import UserFossil
+from app.features.specimens.schemas.fossil import (
     FossilListResponse,
     FossilSummary,
     SetFossilStatusRequest,

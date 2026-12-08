@@ -1,11 +1,11 @@
 """Tests for PBDB-driven fossil enrichment hints."""
 
-from app.models.fossil import Fossil
-from app.services.fossil_enrichment_service.pbdb_hints import (
+from app.features.specimens.models.fossil import Fossil
+from app.features.ingestion.application.fossil_enrichment.pbdb_hints import (
     apply_pbdb_hints,
     infer_subcategory_from_pbdb,
 )
-from app.services.fossil_enrichment_service.validate import UNKNOWN, validate_llm_enrichment
+from app.features.ingestion.application.fossil_enrichment.validate import UNKNOWN, validate_llm_enrichment
 
 
 def _fossil(**kwargs) -> Fossil:

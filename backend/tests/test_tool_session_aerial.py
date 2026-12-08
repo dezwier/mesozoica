@@ -3,15 +3,14 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta
+from functools import partial
 
 from sqlmodel import Session, select
 
 from app.core.game_config import get_game_config
-from app.core.security import create_access_token
-from app.models.data_source import DATA_SOURCE_FIELD
-from app.models.site import Site
-from app.models.tool import Tool
-from app.models.tool_session import (
+from app.shared.data_sources import DATA_SOURCE_FIELD
+from app.features.sites.models.site import Site
+from app.features.tools.models.tool_session import (
     ACTION_KEY_AERIAL_RECON,
     ACTION_KEY_AERIAL_SCOUT,
     SESSION_STATUS_ACTIVE,
@@ -20,7 +19,7 @@ from app.models.tool_session import (
     SESSION_STATUS_PENDING,
     ToolSession,
 )
-from app.models.tool_session_event import (
+from app.features.tools.models.tool_session_event import (
     EVENT_STATUS_DONE,
     EVENT_STATUS_MISS,
     EVENT_STATUS_PENDING,
@@ -28,10 +27,9 @@ from app.models.tool_session_event import (
     EVENT_TYPE_DISCOVER_SITE,
     ToolSessionEvent,
 )
-from app.models.tool_type import ToolType
-from app.models.user import User
-from app.models.user_tool import USER_TOOL_ACTION_OWNED, UserTool
-from app.services.tool_action_service.tool_session import (
+from app.features.tools.models.tool_type import ToolType
+from app.features.accounts.models.user import User
+from app.features.tools.application.actions.tool_session import (
     cancel_aerial_session,
     process_due_events,
     promote_pending_sessions,
@@ -39,23 +37,10 @@ from app.services.tool_action_service.tool_session import (
 )
 from tests.helpers.field_jobs import ensure_jobs, finish_all
 from tests.helpers.parents import seed_sites
+from tests.factories import auth_headers, grant_tool, make_user
 
 
-def _auth_headers(user: User) -> dict[str, str]:
-    token = create_access_token({"sub": str(user.id)})
-    return {"Authorization": f"Bearer {token}"}
-
-
-def _user(session: Session, *, username: str = "pilot") -> User:
-    user = User(
-        username=username,
-        email=f"{username}@example.com",
-        password="x",
-    )
-    session.add(user)
-    session.commit()
-    session.refresh(user)
-    return user
+_user = partial(make_user, username="pilot")
 
 
 def _aerial_tool(
@@ -90,22 +75,6 @@ def _scout_tool(session: Session) -> ToolType:
     )
 
 
-def _grant(session: Session, *, user_id: int, tool_id: int) -> Tool:
-    instance = Tool(tool_type_id=tool_id, level=1)
-    session.add(instance)
-    session.flush()
-    session.add(
-        UserTool(
-            user_id=user_id,
-            tool_id=int(instance.id),
-            action=USER_TOOL_ACTION_OWNED,
-        )
-    )
-    session.commit()
-    session.refresh(instance)
-    return instance
-
-
 def _square_route(origin_lat: float, origin_lon: float, *, delta: float = 0.01):
     """Small closed-ish loop (~few km) starting/ending at origin."""
     return [
@@ -127,7 +96,7 @@ def test_aerial_session_rejects_unowned(client, session: Session):
     origin_lat, origin_lon = 40.0, -100.0
     response = client.post(
         _start_url(int(tool.id)),
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
         json={
             "route": _square_route(origin_lat, origin_lon),
             "origin_lat": origin_lat,
@@ -141,14 +110,14 @@ def test_aerial_session_rejects_unowned(client, session: Session):
 def test_aerial_session_rejects_open_loop(client, session: Session):
     tool = _aerial_tool(session)
     user = _user(session)
-    _grant(session, user_id=int(user.id), tool_id=int(tool.id))
+    grant_tool(session, user_id=int(user.id), tool_id=int(tool.id))
     origin_lat, origin_lon = 40.0, -100.0
     route = _square_route(origin_lat, origin_lon, delta=0.005)
     # End ~200 m away — outside 75 m tolerance, still under max route length.
     route[-1] = {"lat": origin_lat + 0.002, "lon": origin_lon}
     response = client.post(
         _start_url(int(tool.id)),
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
         json={
             "route": route,
             "origin_lat": origin_lat,
@@ -162,7 +131,7 @@ def test_aerial_session_rejects_open_loop(client, session: Session):
 def test_aerial_session_rejects_overlong_route(client, session: Session):
     tool = _aerial_tool(session)
     user = _user(session)
-    _grant(session, user_id=int(user.id), tool_id=int(tool.id))
+    grant_tool(session, user_id=int(user.id), tool_id=int(tool.id))
     origin_lat, origin_lon = 40.0, -100.0
     # ~111 km per degree lat → 2 deg ≈ 222 km > 100 km default max
     route = [
@@ -173,7 +142,7 @@ def test_aerial_session_rejects_overlong_route(client, session: Session):
     ]
     response = client.post(
         _start_url(int(tool.id)),
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
         json={
             "route": route,
             "origin_lat": origin_lat,
@@ -187,11 +156,11 @@ def test_aerial_session_rejects_overlong_route(client, session: Session):
 def test_aerial_session_accepts_and_enqueues_ensure(client, session: Session):
     tool = _aerial_tool(session)
     user = _user(session)
-    _grant(session, user_id=int(user.id), tool_id=int(tool.id))
+    grant_tool(session, user_id=int(user.id), tool_id=int(tool.id))
     origin_lat, origin_lon = 40.0, -100.0
     response = client.post(
         _start_url(int(tool.id)),
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
         json={
             "route": _square_route(origin_lat, origin_lon),
             "origin_lat": origin_lat,
@@ -229,11 +198,11 @@ def test_aerial_session_accepts_and_enqueues_ensure(client, session: Session):
 def test_aerial_scout_accepts_with_scout_config(client, session: Session):
     tool = _scout_tool(session)
     user = _user(session)
-    _grant(session, user_id=int(user.id), tool_id=int(tool.id))
+    grant_tool(session, user_id=int(user.id), tool_id=int(tool.id))
     origin_lat, origin_lon = 40.0, -100.0
     response = client.post(
         _start_url(int(tool.id)),
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
         json={
             "route": _square_route(origin_lat, origin_lon, delta=0.005),
             "origin_lat": origin_lat,
@@ -262,14 +231,14 @@ def test_list_active_aerial_sessions(client, session: Session):
     tool = _aerial_tool(session)
     user = _user(session)
     other = _user(session, username="other")
-    _grant(session, user_id=int(user.id), tool_id=int(tool.id))
-    _grant(session, user_id=int(other.id), tool_id=int(tool.id))
+    grant_tool(session, user_id=int(user.id), tool_id=int(tool.id))
+    grant_tool(session, user_id=int(other.id), tool_id=int(tool.id))
     origin_lat, origin_lon = 40.0, -100.0
     route = _square_route(origin_lat, origin_lon)
 
     created = client.post(
         _start_url(int(tool.id)),
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
         json={
             "route": route,
             "origin_lat": origin_lat,
@@ -281,7 +250,7 @@ def test_list_active_aerial_sessions(client, session: Session):
 
     other_resp = client.post(
         _start_url(int(tool.id)),
-        headers=_auth_headers(other),
+        headers=auth_headers(other),
         json={
             "route": route,
             "origin_lat": origin_lat,
@@ -292,7 +261,7 @@ def test_list_active_aerial_sessions(client, session: Session):
 
     listed = client.get(
         "/api/v1/tools/sessions/active",
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
         params={"action_key": ACTION_KEY_AERIAL_RECON},
     )
     assert listed.status_code == 200
@@ -311,13 +280,13 @@ def test_list_active_aerial_sessions(client, session: Session):
 def test_list_aerial_session_includes_discovered_site_ids(client, session: Session):
     tool = _aerial_tool(session)
     user = _user(session)
-    _grant(session, user_id=int(user.id), tool_id=int(tool.id))
+    grant_tool(session, user_id=int(user.id), tool_id=int(tool.id))
     origin_lat, origin_lon = 40.0, -100.0
     route = _square_route(origin_lat, origin_lon)
 
     created = client.post(
         _start_url(int(tool.id)),
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
         json={
             "route": route,
             "origin_lat": origin_lat,
@@ -377,7 +346,7 @@ def test_list_aerial_session_includes_discovered_site_ids(client, session: Sessi
 
     listed = client.get(
         "/api/v1/tools/sessions/active",
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
         params={"action_key": ACTION_KEY_AERIAL_RECON},
     )
     assert listed.status_code == 200
@@ -389,7 +358,7 @@ def test_list_aerial_session_includes_discovered_site_ids(client, session: Sessi
 def test_promote_schedules_events_in_route_order(session: Session):
     tool = _aerial_tool(session)
     user = _user(session)
-    _grant(session, user_id=int(user.id), tool_id=int(tool.id))
+    grant_tool(session, user_id=int(user.id), tool_id=int(tool.id))
     origin_lat, origin_lon = 40.0, -100.0
     route = _square_route(origin_lat, origin_lon, delta=0.02)
     row = start_aerial_session(
@@ -443,7 +412,7 @@ def test_promote_schedules_events_in_route_order(session: Session):
 def test_due_events_discover_and_miss(session: Session):
     tool = _aerial_tool(session)
     user = _user(session)
-    instance = _grant(session, user_id=int(user.id), tool_id=int(tool.id))
+    instance = grant_tool(session, user_id=int(user.id), tool_id=int(tool.id))
     now = datetime.utcnow()
     row = ToolSession(
         user_id=int(user.id),
@@ -545,7 +514,7 @@ def test_tool_summary_includes_action(client, session: Session):
 
     response = client.get(
         f"/api/v1/tools/{tool.id}",
-        headers=_auth_headers(admin),
+        headers=auth_headers(admin),
     )
     assert response.status_code == 200
     assert response.json()["action"] == "Deploy"
@@ -567,7 +536,7 @@ def test_game_config_loads_aerial_session():
 
 
 def test_prefix_up_to_fraction():
-    from app.services.tool_action_service.route_geometry import (
+    from app.features.tools.application.actions.route_geometry import (
         RoutePoint,
         prefix_up_to_fraction,
         route_length_km,
@@ -587,8 +556,8 @@ def test_prefix_up_to_fraction():
 
 
 def test_cells_along_route_covers_crossed_squares():
-    from app.services.site_common.survey_grid import cell_indices
-    from app.services.tool_action_service.route_geometry import (
+    from app.shared.geography.survey_grid import cell_indices
+    from app.features.tools.application.actions.route_geometry import (
         RoutePoint,
         cells_along_route,
         route_length_km,
@@ -615,7 +584,7 @@ def test_cells_along_route_covers_crossed_squares():
 def test_cancel_active_truncates_and_skips_pending(client, session: Session):
     tool = _aerial_tool(session)
     user = _user(session)
-    instance = _grant(session, user_id=int(user.id), tool_id=int(tool.id))
+    instance = grant_tool(session, user_id=int(user.id), tool_id=int(tool.id))
     now = datetime.utcnow()
     full_route = _square_route(40.0, -100.0, delta=0.02)
     row = ToolSession(
@@ -676,7 +645,7 @@ def test_cancel_active_truncates_and_skips_pending(client, session: Session):
     original_len = float(row.state_json["route_length_km"])
     response = client.post(
         f"/api/v1/tools/sessions/{row.id}/cancel",
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
     )
     assert response.status_code == 200
     body = response.json()
@@ -698,7 +667,7 @@ def test_cancel_active_truncates_and_skips_pending(client, session: Session):
 def test_cancel_completed_rejected(client, session: Session):
     tool = _aerial_tool(session)
     user = _user(session)
-    instance = _grant(session, user_id=int(user.id), tool_id=int(tool.id))
+    instance = grant_tool(session, user_id=int(user.id), tool_id=int(tool.id))
     now = datetime.utcnow()
     row = ToolSession(
         user_id=int(user.id),
@@ -725,7 +694,7 @@ def test_cancel_completed_rejected(client, session: Session):
 
     response = client.post(
         f"/api/v1/tools/sessions/{row.id}/cancel",
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
     )
     assert response.status_code == 400
     assert "in-progress" in response.json()["detail"].lower()
@@ -734,13 +703,13 @@ def test_cancel_completed_rejected(client, session: Session):
 def test_new_session_allowed_after_cancel(client, session: Session):
     tool = _aerial_tool(session)
     user = _user(session)
-    _grant(session, user_id=int(user.id), tool_id=int(tool.id))
+    grant_tool(session, user_id=int(user.id), tool_id=int(tool.id))
     origin_lat, origin_lon = 40.0, -100.0
     route = _square_route(origin_lat, origin_lon)
 
     first = client.post(
         _start_url(int(tool.id)),
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
         json={
             "route": route,
             "origin_lat": origin_lat,
@@ -752,7 +721,7 @@ def test_new_session_allowed_after_cancel(client, session: Session):
 
     blocked = client.post(
         _start_url(int(tool.id)),
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
         json={
             "route": route,
             "origin_lat": origin_lat,
@@ -763,14 +732,14 @@ def test_new_session_allowed_after_cancel(client, session: Session):
 
     cancelled = client.post(
         f"/api/v1/tools/sessions/{session_id}/cancel",
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
     )
     assert cancelled.status_code == 200
     assert cancelled.json()["status"] == SESSION_STATUS_CANCELLED
 
     second = client.post(
         _start_url(int(tool.id)),
-        headers=_auth_headers(user),
+        headers=auth_headers(user),
         json={
             "route": route,
             "origin_lat": origin_lat,
@@ -784,7 +753,7 @@ def test_new_session_allowed_after_cancel(client, session: Session):
 def test_cancel_service_pending_truncates_to_start(session: Session):
     tool = _aerial_tool(session)
     user = _user(session)
-    _grant(session, user_id=int(user.id), tool_id=int(tool.id))
+    grant_tool(session, user_id=int(user.id), tool_id=int(tool.id))
     origin_lat, origin_lon = 40.0, -100.0
     row = start_aerial_session(
         session,
