@@ -11,8 +11,9 @@ Scripts that touch production data use the **Railway Postgres database** and Rai
 | [`sync_images.py`](sync_images.py) | `sync_images KIND` (`dinosaur`, `fossil`, `site_type`, `tool`): upload that kind's curated card images from `images/<kind>s/<version>/` (`images/site-types/` for site types) to the Railway volume and set `main_image_url` |
 | [`sync_bundled_version_meta.py`](sync_bundled_version_meta.py) | Copy `run_date` from `images/*/meta.yaml` into `app/data/curated_version_meta/` (Docker bundle for workers) |
 | [`backfill_user_levels.py`](backfill_user_levels.py) | Recompute user exploration/career XP from discoveries + distance using `leveling.yaml` rewards |
+| [`convert_media_to_webp.py`](convert_media_to_webp.py) | One-off: convert the stored PNG card art and JPEG profile photos to the standard WebP, repoint stored URLs; `--dry-run`, `--delete-originals` (a later run) |
 
-All sync scripts support `.png`, `.jpg`, `.jpeg`, and `.webp`.
+All sync scripts read `.png`, `.jpg`, `.jpeg`, and `.webp`. The API stores card art as the standard WebP (learnfromdata `lfd_media.optimize`): an upload of `Original/X.png` is stored, served and linked as `Original/X.webp`, and an old `.png` URL redirects to it.
 
 ### Dinosaur images
 

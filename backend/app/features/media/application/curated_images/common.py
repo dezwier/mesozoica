@@ -11,10 +11,14 @@ from pathlib import Path
 from urllib.parse import quote
 
 import httpx
+from lfd_media.optimize import webp_name
 
 from app.core.config import settings
 
 ALLOWED_IMAGE_EXTENSIONS = frozenset({".webp", ".jpg", ".jpeg", ".png"})
+# Card art arrives (and was stored before) as PNG or JPEG; the media standard
+# (lfd_media.optimize, learnfromdata shared/media/SPEC.md "Formats") stores it as WebP.
+CONVERTED_IMAGE_EXTENSIONS = frozenset({".jpg", ".jpeg", ".png"})
 DEFAULT_PRODUCTION_BASE_URL = "https://mesozoica-production.up.railway.app"
 
 
@@ -40,6 +44,14 @@ _LEGACY_DATA_SUBDIRS = {
 
 def is_allowed_image_filename(filename: str) -> bool:
     return Path(filename).suffix.lower() in ALLOWED_IMAGE_EXTENSIONS
+
+
+def stored_image_name(name: str) -> str:
+    """The name an image is stored under: ``Original/T rex.png`` -> ``Original/T rex.webp``.
+
+    Other files (meta.yaml, WebP album thumbs) keep their name.
+    """
+    return webp_name(name) if Path(name).suffix.lower() in CONVERTED_IMAGE_EXTENSIONS else name
 
 
 def scan_local_image_files(source_dir: Path) -> list[Path]:

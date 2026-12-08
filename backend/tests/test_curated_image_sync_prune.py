@@ -172,8 +172,9 @@ def test_sync_meta_and_prune_remote_uploads_meta_then_prunes(tmp_path: Path, mon
     )
 
     assert uploaded == ["Original/meta.yaml"]
+    # The API stores the uploaded keep.png as keep.webp: that is the remote file to keep.
     assert pruned_keep == {
-        "Original/keep.png",
+        "Original/keep.webp",
         "Original/album/keep.webp",
         "Original/meta.yaml",
     }

@@ -50,7 +50,7 @@ from app.features.media.infrastructure.image_generation.batch_types import (
 from app.features.media.infrastructure.image_generation.fossil_json import fossil_to_image_prompt_dict
 from app.features.media.infrastructure.image_generation.local_files import (
     has_local_image,
-    output_png_path,
+    output_image_path,
     scan_existing_stems,
 )
 from app.features.media.infrastructure.image_generation.prompting import (
@@ -446,7 +446,7 @@ def generate_images(
             counters.skipped += 1
             logger.info("%s · SKIP · no article text", label)
             continue
-        output_path = output_png_path(output_dir, candidate.stem)
+        output_path = output_image_path(output_dir, candidate.stem)
 
         if dry_run:
             counters.generated += 1

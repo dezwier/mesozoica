@@ -1,14 +1,12 @@
-"""Album-grid WebP thumbs derived from full curated card images."""
+"""Album-grid WebP thumbs derived from full curated card images (lfd_media.optimize.thumbnail_webp)."""
 
 from __future__ import annotations
 
-import io
 import logging
 from pathlib import Path
 from typing import Callable
 
-from PIL import Image as PILImage
-from PIL import ImageOps
+from lfd_media.optimize import thumbnail_webp
 
 from app.features.media.application.curated_images.common import (
     is_allowed_image_filename,
@@ -22,9 +20,6 @@ from app.features.media.application.curated_images.versions import (
 logger = logging.getLogger(__name__)
 
 ALBUM_DIR_NAME = "album"
-ALBUM_MAX_WIDTH = 384
-ALBUM_MAX_HEIGHT = 512
-ALBUM_WEBP_QUALITY = 80
 ALBUM_EXT = ".webp"
 
 
@@ -75,27 +70,11 @@ def derived_album_relative_paths(root: Path) -> set[str]:
     }
 
 
-def generate_album_thumb_bytes(image_bytes: bytes) -> bytes:
-    """Resize full card art to album max and encode WebP."""
-    img = PILImage.open(io.BytesIO(image_bytes))
-    img = ImageOps.exif_transpose(img)
-    if img.mode not in ("RGB", "RGBA"):
-        img = img.convert("RGBA" if "A" in img.getbands() else "RGB")
-    img.thumbnail((ALBUM_MAX_WIDTH, ALBUM_MAX_HEIGHT), PILImage.Resampling.LANCZOS)
-    if img.mode == "RGBA":
-        # WebP keeps alpha; convert opaque RGB when no transparency needed.
-        if img.getchannel("A").getextrema() == (255, 255):
-            img = img.convert("RGB")
-    buffer = io.BytesIO()
-    img.save(buffer, format="WEBP", quality=ALBUM_WEBP_QUALITY, method=4)
-    return buffer.getvalue()
-
-
 def write_album_thumb(source_path: Path, dest_path: Path) -> Path:
-    """Generate album WebP from ``source_path`` and write to ``dest_path``."""
+    """The standard thumbnail (lfd_media: WebP within 512 px, so 384x512 for 3:4 card art)."""
     from app.core.media import write_file
 
-    return write_file(dest_path, generate_album_thumb_bytes(source_path.read_bytes()))
+    return write_file(dest_path, thumbnail_webp(source_path.read_bytes()))
 
 
 def ensure_local_album_thumb(

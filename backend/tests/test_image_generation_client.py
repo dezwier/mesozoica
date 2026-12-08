@@ -1,4 +1,4 @@
-"""Curated card images through lfd-images: a 3:4 PNG, its cost, and no retry when unavailable."""
+"""Curated card images through lfd-images: a 3:4 WebP, its cost, and no retry when unavailable."""
 
 import io
 from unittest.mock import patch
@@ -31,13 +31,13 @@ class _LLM:
         return Result(self.outcome, Usage(feature=feature, model="gpt-image-2.5-flare", images=1, cost_usd=0.04))
 
 
-def test_card_image_is_a_portrait_png_with_its_cost(tmp_path):
+def test_card_image_is_a_portrait_webp_with_its_cost(tmp_path):
     llm = _LLM(_png(1024, 1536))
     with patch(f"{_RUNNER}.get_llm", return_value=llm):
-        outcome = generate_with_retries("a stegosaurus", tmp_path / "a.png", feature="dinosaur_image")
+        outcome = generate_with_retries("a stegosaurus", tmp_path / "a.webp", feature="dinosaur_image")
     assert outcome.succeeded and not outcome.existed and outcome.cost_usd == 0.04
-    data = (tmp_path / "a.png").read_bytes()
-    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+    data = (tmp_path / "a.webp").read_bytes()
+    assert data[:4] == b"RIFF" and data[8:12] == b"WEBP"
     width, height = Image.open(io.BytesIO(data)).size
     assert width * 4 == height * 3 and height <= 1024
     assert llm.features == ["dinosaur_image"]

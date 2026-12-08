@@ -16,6 +16,7 @@ from app.features.media.application.curated_images.album_thumb import (
 from app.features.media.application.curated_images.common import (
     is_allowed_image_filename,
     scan_local_image_files,
+    stored_image_name,
 )
 from app.features.media.application.curated_images.versions import (
     META_FILENAME,
@@ -201,8 +202,8 @@ def prune_remote_managed_paths(
 ) -> dict[str, int]:
     """Delete remote managed files that are not in ``keep_relative_paths``.
 
-    Comparison is case-insensitive so local files like ``tyrannosaurus.png`` still
-    protect remote uploads stored under the canonical DB name ``Tyrannosaurus.png``.
+    Comparison is case-insensitive so local files like ``tyrannosaurus.webp`` still
+    protect remote uploads stored under the canonical DB name ``Tyrannosaurus.webp``.
     """
     remote = list_remote_managed_paths(
         public_base_url=public_base_url,
@@ -291,7 +292,8 @@ def sync_meta_and_prune_remote(
         upload_file=upload_file,
         dry_run=dry_run,
     )
-    keep = set(list_managed_relative_paths(root))
+    # Remote copies of local PNGs are stored as WebP (stored_image_name).
+    keep = {stored_image_name(path) for path in list_managed_relative_paths(root)}
     prune_summary = prune_remote_managed_paths(
         keep_relative_paths=keep,
         public_base_url=public_base_url,

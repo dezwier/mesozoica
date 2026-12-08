@@ -8,11 +8,8 @@ from pathlib import Path
 from PIL import Image as PILImage
 
 from app.features.media.application.curated_images.album_thumb import (
-    ALBUM_MAX_HEIGHT,
-    ALBUM_MAX_WIDTH,
     album_relative_path_for,
     derived_album_relative_paths,
-    generate_album_thumb_bytes,
     write_album_thumb,
 )
 from app.features.media.application.curated_images.versions import ORIGINAL_VERSION
@@ -34,10 +31,17 @@ def test_album_relative_path_for():
     )
 
 
-def test_generate_album_thumb_bytes_caps_size():
-    raw = _rgb_png_bytes(1086, 1448)
-    thumb = generate_album_thumb_bytes(raw)
-    img = PILImage.open(io.BytesIO(thumb))
+# The album grid lays out 3:4 thumbs at 384x512: the standard 512 px thumbnail of 3:4 card art.
+ALBUM_MAX_WIDTH = 384
+ALBUM_MAX_HEIGHT = 512
+
+
+def test_album_thumb_caps_size(tmp_path: Path):
+    source = tmp_path / "full.png"
+    source.write_bytes(_rgb_png_bytes(1086, 1448))
+    dest = tmp_path / "out.webp"
+    write_album_thumb(source, dest)
+    img = PILImage.open(dest)
     assert img.format == "WEBP"
     assert img.width <= ALBUM_MAX_WIDTH
     assert img.height <= ALBUM_MAX_HEIGHT

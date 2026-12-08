@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import io
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlmodel import Session
 
 import app.core.config as config_module
@@ -12,6 +14,7 @@ from app.core.app_factory import create_app
 from app.features.media.application.curated_images.common import (
     file_content_version,
     needs_curated_image_resync,
+    stored_image_name,
 )
 from app.features.media.application.curated_images.named_cards import CardImages
 from app.features.media.application.curated_images.versions import ORIGINAL_VERSION
@@ -23,6 +26,12 @@ is_curated_image_url = CARDS.is_curated_url
 resolve_local_source_dir_for_sync = CARDS.source_dir
 upload_file_to_railway = CARDS.upload
 
+
+
+def _card_png() -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", (30, 40), "green").save(buffer, format="PNG")
+    return buffer.getvalue()
 
 def needs_image_resync(**kwargs) -> bool:
     return needs_curated_image_resync(**kwargs, curated_media_path=CARDS.media_path)
@@ -98,12 +107,14 @@ def test_upload_fossil_image_endpoint(tmp_path: Path, monkeypatch):
 
         response = client.put(
             "/api/v1/admin/fossil-images/139292.png",
-            content=b"image-bytes",
+            content=_card_png(),
             headers={"X-Fossil-Image-Sync-Key": "test-secret"},
         )
 
     assert response.status_code == 204
-    assert (images_dir / ORIGINAL_VERSION / "139292.png").read_bytes() == b"image-bytes"
+    stored = Image.open(images_dir / ORIGINAL_VERSION / "139292.webp")
+    assert stored.format == "WEBP"
+    assert not (images_dir / ORIGINAL_VERSION / "139292.png").exists()
 
 
 def test_upload_file_to_railway_dry_run(tmp_path: Path):
@@ -156,8 +167,9 @@ def test_run_sync_updates_main_image_url(
     assert sync_images.run_sync("fossil", dry_run=False) == 0
 
     session.refresh(row)
+    # The API stores the PNG as WebP; the URL names the stored file.
     assert row.main_image_url == (
-        f"https://example.com/media/fossils/{ORIGINAL_VERSION}/139292.png"
+        f"https://example.com/media/fossils/{ORIGINAL_VERSION}/139292.webp"
         f"?v={file_content_version(image_path)}"
     )
 
@@ -204,7 +216,7 @@ def test_run_sync_skips_existing_remote_images(
     session.refresh(row)
     assert row.main_image_url == build_curated_image_url(
         "https://example.com",
-        relative,
+        stored_image_name(relative),
         version=file_content_version(image_path),
     )
 
@@ -248,7 +260,7 @@ def test_run_sync_resyncs_when_local_is_newer_than_remote(
 
     session.refresh(row)
     assert row.main_image_url == (
-        f"https://example.com/media/fossils/{relative}"
+        f"https://example.com/media/fossils/{stored_image_name(relative)}"
         f"?v={file_content_version(image_path)}"
     )
     assert row.main_image_url != (
@@ -323,7 +335,7 @@ def test_run_sync_overwrite_uploads_existing_remote_images(
 
     session.refresh(row)
     assert row.main_image_url == (
-        f"https://example.com/media/fossils/{relative}"
+        f"https://example.com/media/fossils/{stored_image_name(relative)}"
         f"?v={file_content_version(image_path)}"
     )
 
@@ -362,7 +374,7 @@ def test_run_sync_clears_curated_url_when_local_file_missing(
     session.refresh(synced)
     session.refresh(stale)
     assert synced.main_image_url == (
-        f"https://example.com/media/fossils/{relative}"
+        f"https://example.com/media/fossils/{stored_image_name(relative)}"
         f"?v={file_content_version(image_path)}"
     )
     assert stale.main_image_url is None

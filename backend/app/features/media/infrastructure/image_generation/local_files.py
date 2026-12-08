@@ -53,7 +53,7 @@ def has_local_image(
     return False
 
 
-def output_png_path(directory: Path, stem: str) -> Path:
-    """Target PNG path for a newly generated image."""
+def output_image_path(directory: Path, stem: str) -> Path:
+    """Target path for a newly generated image: the standard WebP (lfd_media.optimize)."""
     directory.mkdir(parents=True, exist_ok=True)
-    return directory / f"{stem}.png"
+    return directory / f"{stem}.webp"

@@ -22,11 +22,14 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
+from urllib.parse import quote, unquote
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from lfd_media import MediaConfig, MediaStore
+from lfd_media import Cache, MediaConfig, MediaStore
 from lfd_media.fastapi import media_router
+from lfd_media.optimize import webp_name
 
 from app.core.config import settings
 
@@ -159,9 +162,49 @@ def start_cache(wait_seconds: float = 240) -> None:
         logger.warning("media cache still filling after %ss; serving meanwhile", wait_seconds)
 
 
+# Card art and profile photos were stored as PNG/JPEG before the media standard
+# (lfd_media.optimize): app builds and stored URLs may still ask for those names.
+_CONVERTED_SUFFIXES = (".png", ".jpg", ".jpeg")
+
+
+def converted_media_path(url_path: str) -> str | None:
+    """``/media/<kind>/X.png`` -> ``/media/<kind>/X.webp`` when the cache has the WebP.
+
+    The API serves every ``/media`` URL the app has (the database stores API URLs), so old
+    PNG/JPEG links keep working once their file is converted, even after it is deleted.
+    """
+    if not url_path.startswith("/media/") or not url_path.lower().endswith(_CONVERTED_SUFFIXES):
+        return None
+    kind, _, rest = unquote(url_path[len("/media/"):]).partition("/")
+    root = media_roots().get(kind)
+    if root is None or not rest:
+        return None
+    try:
+        name = MediaStore.clean_key(rest)
+    except ValueError:
+        return None
+    converted = webp_name(name)
+    if not (root / converted).is_file():
+        return None
+    return f"/media/{kind}/{quote(converted)}"
+
+
 def mount_media(app: FastAPI) -> None:
-    """``/media/<kind>/...``: the bucket's public URL when set, else the volume."""
+    """``/media/<kind>/...``: the bucket's public URL when set, else the volume.
+
+    A PNG/JPEG name whose WebP is stored redirects to the WebP (see converted_media_path).
+    """
     store = get_media()
+
+    @app.middleware("http")
+    async def redirect_converted_media(request: Request, call_next):
+        target = converted_media_path(request.url.path) if request.method in ("GET", "HEAD") else None
+        if target is None:
+            return await call_next(request)
+        query = request.url.query
+        return RedirectResponse(target + (f"?{query}" if query else ""), status_code=301,
+                                headers={"Cache-Control": Cache.PERMANENT})
+
     for kind, root in media_roots().items():
         if store.config.public_url:
             app.include_router(media_router(store, f"/media/{kind}", f"{kind}/"))

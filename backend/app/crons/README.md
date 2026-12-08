@@ -219,10 +219,10 @@ All `*_image_generate` jobs write PNGs locally under repo folders:
 
 | Entity | Output folder | Filename key |
 |--------|---------------|--------------|
-| Dinosaur | `images/dinosaurs/<version>/` | `{dinosaur.name}.png` |
-| Fossil | `images/fossils/<version>/` | `{fossil.id}.png` |
-| Site type | `images/site-types/<version>/` | `{period}_{rock_type}.png` |
-| Tool | `images/tools/<version>/` | `{tool.name}.png` |
+| Dinosaur | `images/dinosaurs/<version>/` | `{dinosaur.name}.webp` |
+| Fossil | `images/fossils/<version>/` | `{fossil.id}.webp` |
+| Site type | `images/site-types/<version>/` | `{period}_{rock_type}.webp` |
+| Tool | `images/tools/<version>/` | `{tool.name}.webp` |
 
 All four kinds use named version folders (`Original`, `Summer 26`, …). Each folder has a `meta.yaml` with the prompt template and `run_date`. **`--version` is mandatory** (no auto-increment):
 

@@ -57,7 +57,7 @@ class VersionedImageFile:
 
     path: Path
     version: str
-    relative_path: str  # e.g. "Original/cretaceous_sandstone.png"
+    relative_path: str  # e.g. "Original/cretaceous_sandstone.webp"
     filename: str
 
 
@@ -437,11 +437,14 @@ def find_image_in_version(
     *,
     case_insensitive: bool = False,
 ) -> Path | None:
-    """Return the image path for ``stem`` inside a version folder, if present."""
+    """Return the image path for ``stem`` inside a version folder, if present.
+
+    The stored WebP wins over a PNG or JPEG of the same stem (left while converting).
+    """
     if not version_path.is_dir():
         return None
     target = stem.lower() if case_insensitive else stem
-    for path in version_path.iterdir():
+    for path in sorted(version_path.iterdir(), key=lambda p: (p.suffix.lower() != ".webp", p.name)):
         if not path.is_file() or path.suffix.lower() not in ALLOWED_IMAGE_EXTENSIONS:
             continue
         name = path.stem.lower() if case_insensitive else path.stem
@@ -515,14 +518,14 @@ def latest_version_with_stem(
 
 
 def safe_versioned_relative_path(relative: str) -> str:
-    """Validate ``Original/foo.png`` style relative paths for admin upload."""
+    """Validate ``Original/foo.webp`` style relative paths for admin upload."""
     text = relative.strip().replace("\\", "/")
     if not text or text.startswith("/") or ".." in text.split("/"):
         raise ValueError(f"Invalid relative image path: {relative!r}")
     parts = [p for p in text.split("/") if p]
     if len(parts) != 2:
         raise ValueError(
-            f"Expected versioned path like Original/name.png, got {relative!r}"
+            f"Expected versioned path like Original/name.webp, got {relative!r}"
         )
     version_part, filename = parts
     version_part = normalize_version_name(version_part)

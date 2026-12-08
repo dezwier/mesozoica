@@ -7,9 +7,13 @@ from pathlib import Path
 
 from fastapi import Header, HTTPException, Request, status
 from fastapi.responses import Response
+from lfd_media.optimize import image_webp
 from pydantic import BaseModel
 
-from app.features.media.application.curated_images.common import is_allowed_image_filename
+from app.features.media.application.curated_images.common import (
+    is_allowed_image_filename,
+    stored_image_name,
+)
 from app.features.media.application.curated_images.sync_prune import (
     delete_local_managed_file,
     list_managed_relative_paths,
@@ -88,9 +92,21 @@ async def handle_upload(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Body must not be empty.",
         )
-    from app.core.media import write_file
+    from app.core.media import delete_file, write_file
 
-    write_file(target_dir / safe_rel, body)
+    stored_rel = stored_image_name(safe_rel)
+    if stored_rel != safe_rel:
+        # Card art is stored as the standard WebP (an upload of Original/X.png is Original/X.webp).
+        try:
+            body = image_webp(body)
+        except Exception as exc:  # noqa: BLE001 - not an image Pillow can read
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Not a readable image: {safe_rel}",
+            ) from exc
+    write_file(target_dir / stored_rel, body)
+    if stored_rel != safe_rel and (target_dir / safe_rel).is_file():
+        delete_file(target_dir / safe_rel)  # the PNG this upload replaces
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

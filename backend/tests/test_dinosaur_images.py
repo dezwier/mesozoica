@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import io
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlmodel import Session
 
 import app.core.config as config_module
@@ -27,6 +29,12 @@ match_image_files = CARDS.match_files
 resolve_local_source_dir_for_sync = CARDS.source_dir
 upload_file_to_railway = CARDS.upload
 
+
+
+def _card_png() -> bytes:
+    buffer = io.BytesIO()
+    Image.new("RGB", (30, 40), "green").save(buffer, format="PNG")
+    return buffer.getvalue()
 
 def _stub_upload(monkeypatch, fake) -> None:
     monkeypatch.setattr(CardImages, "upload", lambda self, **kwargs: fake(**kwargs))
@@ -185,12 +193,12 @@ def test_upload_dinosaur_image_endpoint(tmp_path: Path, monkeypatch):
 
         response = client.put(
             "/api/v1/admin/dinosaur-images/Original/Triceratops.png",
-            content=b"image-bytes",
+            content=_card_png(),
             headers={"X-Dinosaur-Image-Sync-Key": "test-secret"},
         )
 
     assert response.status_code == 204
-    assert (images_dir / "Original" / "Triceratops.png").read_bytes() == b"image-bytes"
+    assert Image.open(images_dir / "Original" / "Triceratops.webp").format == "WEBP"
 
 
 def test_upload_file_to_railway_dry_run(tmp_path: Path):

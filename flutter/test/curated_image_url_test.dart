@@ -12,6 +12,15 @@ void main() {
       );
     });
 
+    test('maps a WebP full URL (stored format) to its album WebP', () {
+      expect(
+        albumImageUrlFromCurated(
+          'https://mesozoica-production.up.railway.app/media/tools/Original/Acid%20Bath.webp?v=abc123',
+        ),
+        'https://mesozoica-production.up.railway.app/media/tools/Original/album/Acid%20Bath.webp?v=abc123',
+      );
+    });
+
     test('preserves encoded version folder spaces', () {
       final result = albumImageUrlFromCurated(
         'https://example.com/media/tools/Summer%2026/Orbit%20Survey.png',

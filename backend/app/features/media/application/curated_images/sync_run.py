@@ -1,6 +1,9 @@
 """Upload one kind of curated card image (dinosaur, fossil, site type, tool) to Railway and
 point each catalog row's main_image_url at its latest version.
 
+Local source files may be PNG; the API stores each upload as the standard WebP under the same
+name (`stored_image_name`), so remote checks, URLs and the prune keep-list use that name.
+
 Each kind in `media.application.image_kinds` describes its sync with a `CuratedImageKind`: how
 files match rows and where the latest file of a match or row is (`scripts/sync_images.py KIND`).
 """
@@ -21,6 +24,7 @@ from app.features.media.application.curated_images.common import (
     file_content_version,
     needs_curated_image_resync,
     resolve_public_base_url_for_sync,
+    stored_image_name,
 )
 from app.features.media.application.curated_images.named_cards import CardImages
 from app.features.media.application.curated_images.sync_prune import sync_meta_and_prune_remote
@@ -75,7 +79,7 @@ def run_curated_image_sync(kind: CuratedImageKind, *, dry_run: bool = False, ove
                 local_path=match.path,
                 main_image_url=row.main_image_url if row is not None and is_latest else None,
                 public_base_url=public_base_url,
-                filename=match.relative_path,
+                filename=stored_image_name(match.relative_path),
                 curated_media_path=kind.cards.media_path,
             ):
                 logger.info("%s %s", "Would upload" if dry_run else "Upload", match.relative_path)
@@ -115,7 +119,10 @@ def run_curated_image_sync(kind: CuratedImageKind, *, dry_run: bool = False, ove
             if latest is None:
                 continue
             relative_path, local_path = latest
-            public_url = kind.cards.build_url(public_base_url, relative_path, version=file_content_version(local_path))
+            # The API stores the upload as WebP (Original/X.png -> Original/X.webp).
+            public_url = kind.cards.build_url(
+                public_base_url, stored_image_name(relative_path), version=file_content_version(local_path)
+            )
             if row.main_image_url == public_url:
                 continue
             if not dry_run:

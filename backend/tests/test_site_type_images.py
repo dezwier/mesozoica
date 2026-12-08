@@ -128,7 +128,7 @@ def test_run_sync_clears_curated_url_when_local_file_missing(
     session.refresh(synced)
     session.refresh(stale)
     assert synced.main_image_url == (
-        "https://example.com/media/site-types/Original/cretaceous_sandstone.png?v=9dd4e461268c"
+        "https://example.com/media/site-types/Original/cretaceous_sandstone.webp?v=9dd4e461268c"
     )
     assert stale.main_image_url is None
 

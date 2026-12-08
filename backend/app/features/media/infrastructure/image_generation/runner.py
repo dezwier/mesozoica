@@ -1,4 +1,5 @@
-"""Generate one curated card image and save it (lfd-images: retries, 3:4 shape; lfd-llm: cost)."""
+"""Generate one curated card image and save it as the standard WebP (lfd-images: retries,
+3:4 shape; lfd-llm: cost; lfd-media: format)."""
 
 from __future__ import annotations
 
@@ -8,6 +9,7 @@ from pathlib import Path
 
 from lfd_images import generate_image
 from lfd_llm import LLMUnavailable
+from lfd_media.optimize import image_webp
 
 from app.core.llm import get_llm
 from app.features.media.infrastructure.image_generation.batch_types import (
@@ -50,5 +52,5 @@ def generate_with_retries(
         return GenerationAttemptOutcome(succeeded=False, error=str(exc))
     from app.core.media import write_file
 
-    write_file(output_path, image.data)
+    write_file(output_path, image_webp(image.data))
     return GenerationAttemptOutcome(succeeded=True, cost_usd=float(image.usage.cost_usd or 0.0))

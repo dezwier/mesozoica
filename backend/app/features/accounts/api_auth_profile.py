@@ -2,14 +2,15 @@
 
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
-from lfd_account import profile_jpeg
 from sqlmodel import Session, select
 
 from app.core.database import get_session
 from app.core.security import get_current_user
 from app.features.accounts.application.user_images import (
     delete_user_image_file,
+    profile_webp,
     save_user_image,
+    user_image_url,
 )
 from app.features.accounts.application.users import user_to_response
 from app.features.accounts.models.user import User
@@ -30,11 +31,11 @@ async def upload_profile_image(
     try:
         file_content = await file.read()
         try:
-            image_bytes = profile_jpeg(file_content, max_edge=512, quality=85)
+            image_bytes = profile_webp(file_content)
         except ValueError as error:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(error)) from error
         save_user_image(current_user.username, image_bytes)
-        image_url = f"/media/users/{current_user.username}.jpg"
+        image_url = user_image_url(current_user.username)
         if current_user.image_url and current_user.image_url != image_url:
             delete_user_image_file(current_user.image_url)
         current_user.image_url = image_url

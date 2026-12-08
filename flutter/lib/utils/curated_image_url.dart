@@ -28,7 +28,8 @@ bool isCuratedSiteTypeImageUrl(String? url) {
 
 /// Derive the album-grid WebP URL from a full curated card URL.
 ///
-/// `.../Original/Name.png?v=…` → `.../Original/album/Name.webp?v=…`
+/// `.../Original/Name.webp?v=…` → `.../Original/album/Name.webp?v=…`
+/// (older `.png` card URLs map the same way).
 ///
 /// Returns null when [url] is missing or not a versioned curated path.
 String? albumImageUrlFromCurated(String? url) {
