@@ -48,8 +48,8 @@ def main() -> int:
                     s.bytes_before / 1e6, s.bytes_after / 1e6, s.bytes_before / max(1, s.bytes_after))
     logger.info("database URLs %s: %s", "to update" if args.dry_run else "updated", s.db_updated)
     if args.delete_originals:
-        logger.info("originals %sdeleted: %d (converted this run, delete in a later run: %d)",
-                    verb, s.deleted, s.kept_originals)
+        logger.info("originals %s: %d (converted this run, delete in a later run: %d)",
+                    "to delete" if args.dry_run else "deleted", s.deleted, s.kept_originals)
     for line in s.failed:
         logger.warning("failed: %s", line)
     for line in s.db_missing_webp:
