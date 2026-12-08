@@ -29,72 +29,72 @@ dependencies:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/api/flutter
-      ref: e7eba0b9a5fcd2fa09fd1cfeb4d34cd5709be550
+      ref: c5f370767f77e423026239b330c78753f38dafbe
   lfd_account:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/account/flutter
-      ref: e7eba0b9a5fcd2fa09fd1cfeb4d34cd5709be550
+      ref: c5f370767f77e423026239b330c78753f38dafbe
   # Push and the in-app inbox; see learnfromdata/shared/notifications/SPEC.md.
   lfd_notifications:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/notifications/flutter
-      ref: e7eba0b9a5fcd2fa09fd1cfeb4d34cd5709be550
+      ref: c5f370767f77e423026239b330c78753f38dafbe
   # Force update; see learnfromdata/shared/app_update/SPEC.md.
   lfd_app_update:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/app_update/flutter
-      ref: e7eba0b9a5fcd2fa09fd1cfeb4d34cd5709be550
+      ref: c5f370767f77e423026239b330c78753f38dafbe
   # Crash reporting; see learnfromdata/shared/errors/SPEC.md.
   lfd_errors:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/errors/flutter
-      ref: e7eba0b9a5fcd2fa09fd1cfeb4d34cd5709be550
+      ref: c5f370767f77e423026239b330c78753f38dafbe
   # App tab: appearance and settings styling; see learnfromdata/shared/settings/SPEC.md.
   lfd_settings:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/settings/flutter
-      ref: e7eba0b9a5fcd2fa09fd1cfeb4d34cd5709be550
+      ref: c5f370767f77e423026239b330c78753f38dafbe
   # Legal pages on learnfromdata.ai; see learnfromdata/shared/legal/SPEC.md.
   lfd_legal:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/legal/flutter
-      ref: e7eba0b9a5fcd2fa09fd1cfeb4d34cd5709be550
+      ref: c5f370767f77e423026239b330c78753f38dafbe
   # Send feedback from the App tab; see learnfromdata/shared/feedback/SPEC.md.
   lfd_feedback:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/feedback/flutter
-      ref: e7eba0b9a5fcd2fa09fd1cfeb4d34cd5709be550
+      ref: c5f370767f77e423026239b330c78753f38dafbe
   # Friends and blocks; see learnfromdata/shared/social/SPEC.md.
   lfd_social:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/social/flutter
-      ref: e7eba0b9a5fcd2fa09fd1cfeb4d34cd5709be550
+      ref: c5f370767f77e423026239b330c78753f38dafbe
   # Usage events (app_open and a few steps), sent to the API; see learnfromdata/shared/analytics/SPEC.md.
   lfd_analytics:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/analytics/flutter
-      ref: e7eba0b9a5fcd2fa09fd1cfeb4d34cd5709be550
+      ref: c5f370767f77e423026239b330c78753f38dafbe
   # Firebase App Check: proves requests come from the genuine app; see learnfromdata/shared/app_check/SPEC.md.
   lfd_app_check:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/app_check/flutter
-      ref: e7eba0b9a5fcd2fa09fd1cfeb4d34cd5709be550
+      ref: c5f370767f77e423026239b330c78753f38dafbe
   # Shared widgets; see learnfromdata/shared/ui/SPEC.md.
   lfd_ui:
     git:
       url: https://github.com/dezwier/learnfromdata.git
       path: shared/ui/flutter
-      ref: e7eba0b9a5fcd2fa09fd1cfeb4d34cd5709be550
+      ref: c5f370767f77e423026239b330c78753f38dafbe
   sign_in_with_apple: ^6.1.3
   shared_preferences: ^2.5.3
   intl: ^0.20.2
