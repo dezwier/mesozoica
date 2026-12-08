@@ -1,0 +1,22 @@
+{
+  "_comment": "Files past the size budget (learnfromdata shared/ci/check_hotspots.py), at their current line count. Growing fails CI; after a split, rerun `make hotspot-baseline`.",
+  "files": {
+    "backend/app/features/field/application/field_generate.py": 690,
+    "backend/app/features/ingestion/infrastructure/pbdb/sync.py": 626,
+    "backend/app/features/media/application/curated_images/versions.py": 636,
+    "backend/app/features/sites/api_sites.py": 721,
+    "backend/app/features/specimens/application/dinosaurs/list.py": 684,
+    "backend/app/features/tools/application/actions/tool_session/aerial.py": 640,
+    "backend/app/features/tools/application/actions/tool_session/timed.py": 668,
+    "flutter/lib/features/discovery/presentation/map/mapbox_field_map.dart": 1436,
+    "flutter/lib/shell/app_shell.dart": 1159,
+    "flutter/lib/widgets/map/mapbox_camera_coordinator.dart": 824,
+    "flutter/lib/widgets/profile/profile_skill_detail_sheet.dart": 1527,
+    "flutter/lib/widgets/weather/weather_detail_sheet.dart": 1114
+  },
+  "part_libraries": {
+    "flutter/lib/features/assistant/presentation/field_assistant_chip.dart": 1255,
+    "flutter/lib/screens/map/map_screen.dart": 1430,
+    "flutter/lib/shell/app_shell.dart": 1427
+  }
+}
