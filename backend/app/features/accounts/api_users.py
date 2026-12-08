@@ -125,8 +125,11 @@ async def get_user_profile(
     session: Session = Depends(get_session),
     current_user: User = Depends(get_current_user),
 ):
-    del current_user
     user = session.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-    return user_to_profile_response(session, user)
+    profile = user_to_profile_response(session, user)
+    if user.id != current_user.id:
+        # Another user's profile: not their email or role. The fields stay (released builds read them).
+        profile = profile.model_copy(update={"email": "", "is_admin": False})
+    return profile

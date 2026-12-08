@@ -240,6 +240,30 @@ def test_public_profile(client: TestClient):
     assert response.json()["username"] == "public_user"
 
 
+def test_public_profile_hides_email_and_admin_flag(client: TestClient, session: Session):
+    """Another user's profile is public; their email and admin role are not (ids are sequential)."""
+    registered = _register_user(client, "admin_user", "admin@example.com")
+    user = session.get(User, registered["user"]["id"])
+    user.is_admin = True
+    session.add(user)
+    session.commit()
+    other = _register_user(client, "curious", "curious@example.com")
+    body = client.get(
+        f"/api/v1/users/{user.id}/profile",
+        headers={"Authorization": f"Bearer {other['access_token']}"},
+    ).json()
+    assert body["username"] == "admin_user"
+    assert body["email"] == ""  # kept as a string: released app builds read it
+    assert body["is_admin"] is False
+
+    own = client.get(
+        f"/api/v1/users/{user.id}/profile",
+        headers={"Authorization": f"Bearer {registered['access_token']}"},
+    ).json()
+    assert own["email"] == "admin@example.com"
+    assert own["is_admin"] is True
+
+
 def test_update_profile_username(client: TestClient):
     registered = _register_user(client, "oldname", "old@example.com")
     token = registered["access_token"]
