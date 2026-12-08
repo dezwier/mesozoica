@@ -37,7 +37,7 @@ Sites are committed in batches of **25** (`WRITE_BATCH_SIZE`) *during* generatio
 
 1. Add a Railway service pointing at [`railway.worker.toml`](../../railway.worker.toml).
 2. Share the same `DATABASE_URL` as the API service.
-3. Mount a volume at `/data` on **field-generate** and set `FIELD_COORDINATE_DATA_DIR=/data`.
+3. Mount a volume at `/data` on **worker** and set `FIELD_COORDINATE_DATA_DIR=/data`.
 4. Set `OSM_SIMPLIFY_TOLERANCE=0.0001`. The worker reads land/water polygons per tile from disk (~200 MB RAM); the one-time GeoPackage conversion briefly needs ~0.7 GB.
 5. Run Alembic migrations before starting the worker.
 
@@ -47,7 +47,7 @@ New field sites get `site.version` from `latest_site_type_image_version()`, whic
 
 ## Ops verification checklist
 
-After deploy, confirm in field-generate logs:
+After deploy, confirm in worker logs:
 
 - `OSM coordinate masks already present` or successful fetch into `/data/osm/`
 - `Opened OSM land filter` and `Opened OSM water exclusion filter` (first boot after an update: `Converted ... .gpkg`)

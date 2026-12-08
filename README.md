@@ -83,7 +83,7 @@ See [`docs/TESTING.md`](docs/TESTING.md) for focused commands and the verificati
 
 ## Runtime and deployment
 
-Production runs on Railway as separate API, cron, worker, and PostgreSQL services. Curated and user media live in the R2 bucket (the API caches it on its own disk); field-generate keeps the coordinate masks on a `/data` volume. API container startup applies Alembic migrations before uvicorn.
+Production runs on Railway as separate API, cron, worker, and PostgreSQL services. Curated and user media live in the R2 bucket (the API caches it on its own disk); the worker keeps the coordinate masks on a `/data` volume. API container startup applies Alembic migrations before uvicorn.
 
 Cron jobs and most maintenance commands act on Railway data. Do not run them casually. Read these first:
 

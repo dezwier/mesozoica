@@ -372,7 +372,7 @@ def latest_version_name_with_bundled(
 ) -> str:
     """Newest version using storage metas merged with bundled run_dates.
 
-    Workers (e.g. field-generate) often lack the curated-image volume. Bundled
+    Workers often lack the curated-image volume. Bundled
     ``app/data/curated_version_meta/<kind>/`` ships run_dates in the image so
     occurrence version assignment still follows ``images/*/meta.yaml``.
     """

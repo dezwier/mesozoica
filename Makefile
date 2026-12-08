@@ -232,8 +232,8 @@ rollback:
 # bucket, then mesozoica redeploys (its migrations run on the copy, its image cache fills from the staging bucket;
 # learnfromdata shared/deploy/README.md).
 staging-refresh:
-	RAILWAY_PROJECT=5d3b1c93-dc81-496e-96cb-dac829f0c673 STAGING_SCRUB=backend/scripts/staging_scrub.sql STAGING_REDEPLOY="mesozoica" \
-	STAGING_MEDIA_SERVICE="mesozoica" $(abspath $(DEPLOY)) staging-refresh
+	RAILWAY_PROJECT=5d3b1c93-dc81-496e-96cb-dac829f0c673 STAGING_SCRUB=backend/scripts/staging_scrub.sql STAGING_REDEPLOY="api" \
+	STAGING_MEDIA_SERVICE="api" $(abspath $(DEPLOY)) staging-refresh
 
 status:
 	@:

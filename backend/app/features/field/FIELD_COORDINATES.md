@@ -50,14 +50,14 @@ Override storage location with `FIELD_COORDINATE_DATA_DIR` (e.g. a Railway volum
 
 ### Production (Railway volume — required)
 
-OSM shapefiles are **gitignored** and are **not** baked into the Docker image. Store them on a **Railway volume** on the field-generate worker.
+OSM shapefiles are **gitignored** and are **not** baked into the Docker image. Store them on a **Railway volume** on the worker.
 
 #### One-time Railway setup
 
-Railway **does not support sharing one volume across services**. Only **field-generate** (the worker) needs OSM masks on its volume. The prune cron must use the same masks (fetch locally before `make run-field-site-coordinate-prune`, or run prune in an environment with OSM data).
+Railway **does not support sharing one volume across services**. Only the **worker** needs OSM masks on its volume. The prune cron must use the same masks (fetch locally before `make run-field-site-coordinate-prune`, or run prune in an environment with OSM data).
 
-1. Mount a volume at **`/data`** on **field-generate**.
-2. Set on field-generate:
+1. Mount a volume at **`/data`** on **worker**.
+2. Set on worker:
    ```bash
    FIELD_COORDINATE_DATA_DIR=/data
    FETCH_OSM_COORDINATE_MASKS=true
@@ -66,13 +66,13 @@ Railway **does not support sharing one volume across services**. Only **field-ge
 3. Redeploy and watch logs (~10 min first boot, plus ~30 s to convert the shapefiles to GeoPackages). Later restarts reuse `/data/osm/`.
 5. After masks exist, set `FETCH_OSM_COORDINATE_MASKS=false` to skip future boot fetches.
 
-The API (`mesozoica`) does not need OSM on a volume — it only enqueues jobs without loading coordinate filters.
+The API (`api`) does not need OSM on a volume — it only enqueues jobs without loading coordinate filters.
 
 #### Upload OSM masks (optional)
 
-Railway **SSH upload only works on web/exposed services** (e.g. `mesozoica`). It usually **fails on workers** (`field-generate`) even when deployment shows Active.
+Railway **SSH upload only works on web/exposed services** (e.g. `api`). It usually **fails on workers** (`worker`) even when deployment shows Active.
 
-Prefer **in-container fetch** on field-generate (steps above).
+Prefer **in-container fetch** on worker (steps above).
 
 #### Troubleshooting
 
@@ -152,7 +152,7 @@ The map uses Carto OSM no-labels basemaps (light/dark) so coastlines align with 
 
 ## Deploy sequence
 
-1. Mount Railway volume at `/data` on field-generate worker
+1. Mount Railway volume at `/data` on worker
 2. Set `FIELD_COORDINATE_DATA_DIR=/data`, `OSM_SIMPLIFY_TOLERANCE=0.0001` (1 GB RAM is plenty)
 3. Deploy backend code (first boot fetches OSM masks into the volume once)
 4. Confirm logs show `Opened OSM land filter` and `Opened OSM water exclusion filter`
