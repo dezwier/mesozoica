@@ -107,12 +107,10 @@ def delete_local_managed_file(root: Path, relative: str) -> bool:
         target.relative_to(root_resolved)
     except ValueError as exc:
         raise ValueError(f"Path escapes curated root: {relative!r}") from exc
-    if not target.is_file():
-        return False
-    target.unlink()
-    from app.core.media import mirror_delete
+    from app.core.media import delete_file
 
-    mirror_delete(target)
+    if not delete_file(target):
+        return False
     parent = target.parent
     if parent != root_resolved and parent.is_dir() and not any(parent.iterdir()):
         parent.rmdir()

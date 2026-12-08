@@ -34,10 +34,10 @@ help:
 	@echo "  run-site-type-image-generate site_type_image_generate on Railway"
 	@echo "  run-tool-image-generate      tool_image_generate on Railway"
 	@echo "  run-tool-image-generate-local tool_image_generate via backend/.env (faster for local PNGs)"
-	@echo "  sync-dinosaur-images         Upload curated card images to Railway volume + DB"
-	@echo "  sync-fossil-images           Upload curated fossil card images to Railway volume + DB"
-	@echo "  sync-site-type-images        Upload curated site-type card images to Railway volume + DB"
-	@echo "  sync-tool-images             Upload curated tool card images to Railway volume + DB"
+	@echo "  sync-dinosaur-images         Upload curated card images to the media bucket + DB"
+	@echo "  sync-fossil-images           Upload curated fossil card images to the media bucket + DB"
+	@echo "  sync-site-type-images        Upload curated site-type card images to the media bucket + DB"
+	@echo "  sync-tool-images             Upload curated tool card images to the media bucket + DB"
 	@echo "  sync-bundled-version-meta    Copy images/*/meta.yaml run_dates into backend Docker bundle"
 	@echo "  backfill-user-levels         Recompute skill XP from discoveries + distance (leveling.yaml)"
 	@echo "  make-admin EMAIL=…           Make an email admin (creates the user if new; first sign-in claims it)"
@@ -228,11 +228,12 @@ promote:
 rollback:
 	$(abspath $(DEPLOY)) rollback $(SHA)
 
-# Staging gets a scrubbed copy of production: database (backend/scripts/staging_scrub.sql runs on it), media
-# bucket, volume files, then mesozoica redeploys so its migrations run on the copy (learnfromdata shared/deploy/README.md).
+# Staging gets a scrubbed copy of production: database (backend/scripts/staging_scrub.sql runs on it) and media
+# bucket, then mesozoica redeploys (its migrations run on the copy, its image cache fills from the staging bucket;
+# learnfromdata shared/deploy/README.md).
 staging-refresh:
 	RAILWAY_PROJECT=5d3b1c93-dc81-496e-96cb-dac829f0c673 STAGING_SCRUB=backend/scripts/staging_scrub.sql STAGING_REDEPLOY="mesozoica" \
-	STAGING_MEDIA_SERVICE="mesozoica" STAGING_VOLUME="mesozoica:/data" STAGING_WAKE="$(STAGING_API)/health" $(abspath $(DEPLOY)) staging-refresh
+	STAGING_MEDIA_SERVICE="mesozoica" $(abspath $(DEPLOY)) staging-refresh
 
 status:
 	@:

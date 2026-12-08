@@ -88,12 +88,9 @@ async def handle_upload(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Body must not be empty.",
         )
-    target_path = target_dir / safe_rel
-    target_path.parent.mkdir(parents=True, exist_ok=True)
-    target_path.write_bytes(body)
-    from app.core.media import mirror_put
+    from app.core.media import write_file
 
-    mirror_put(target_path)
+    write_file(target_dir / safe_rel, body)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

@@ -30,7 +30,7 @@ make run-fossil-image-generate CRON_EXTRA='--version Original --max-items 10'
 ## Sync to Railway
 
 1. Add or update image files under `images/fossils/<version>/`.
-2. On the **backend** Railway service: mount a volume at `/data` (recommended) or `/data/images/fossils`, set `CURATED_IMAGES_DATA_ROOT=/data` and/or `FOSSIL_IMAGES_DIR=/data/images/fossils`, and set `FOSSIL_IMAGE_SYNC_SECRET`.
+2. On the **backend** Railway service: set the media bucket variables (`MEDIA_*`) and `CURATED_IMAGES_DATA_ROOT=/data` (a cache of the bucket, no volume) and/or `FOSSIL_IMAGES_DIR=/data/images/fossils`, and set `FOSSIL_IMAGE_SYNC_SECRET`.
 3. Run from the repo root — reads **local** files here, uploads to the **deployed** Railway API:
 
 ```bash

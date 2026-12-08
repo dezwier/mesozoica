@@ -28,7 +28,7 @@ make run-dinosaur-image-generate CRON_EXTRA='--version "Summer 26" --dinos Tyran
 ## Sync to Railway
 
 1. Add or update image files under `images/dinosaurs/<version>/`.
-2. On the **backend** Railway service (not Postgres): mount a volume at `/data` (recommended) or `/data/images/dinosaurs`, set `CURATED_IMAGES_DATA_ROOT=/data` and/or `DINOSAUR_IMAGES_DIR=/data/images/dinosaurs`, and set `DINOSAUR_IMAGE_SYNC_SECRET`.
+2. On the **backend** Railway service (not Postgres): set the media bucket variables (`MEDIA_*`) and `CURATED_IMAGES_DATA_ROOT=/data` (a cache of the bucket, no volume) and/or `DINOSAUR_IMAGES_DIR=/data/images/dinosaurs`, and set `DINOSAUR_IMAGE_SYNC_SECRET`.
 3. Run from the repo root — reads **local** files here, uploads to the **deployed** Railway API:
 
 ```bash

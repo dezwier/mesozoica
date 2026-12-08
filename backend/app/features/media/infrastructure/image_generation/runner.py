@@ -48,6 +48,7 @@ def generate_with_retries(
         return GenerationAttemptOutcome(succeeded=False, error=str(exc), unavailable=True)
     except Exception as exc:  # noqa: BLE001 - the batch logs it and moves on
         return GenerationAttemptOutcome(succeeded=False, error=str(exc))
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_bytes(image.data)
+    from app.core.media import write_file
+
+    write_file(output_path, image.data)
     return GenerationAttemptOutcome(succeeded=True, cost_usd=float(image.usage.cost_usd or 0.0))

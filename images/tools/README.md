@@ -35,7 +35,7 @@ If `meta.yaml` already has a `prompt`, that template is reused. Missing prompt/`
 ## Sync to Railway
 
 1. Add or update image files under `images/tools/<version>/`.
-2. On the **backend** Railway service (not Postgres): mount a volume at `/data` (recommended) or `/data/images/tools`, set `CURATED_IMAGES_DATA_ROOT=/data` and/or `TOOL_IMAGES_DIR=/data/images/tools`, and set `TOOL_IMAGE_SYNC_SECRET`.
+2. On the **backend** Railway service (not Postgres): set the media bucket variables (`MEDIA_*`) and `CURATED_IMAGES_DATA_ROOT=/data` (a cache of the bucket, no volume) and/or `TOOL_IMAGES_DIR=/data/images/tools`, and set `TOOL_IMAGE_SYNC_SECRET`.
 3. Run from the repo root — reads **local** files here, uploads to the **deployed** Railway API:
 
 ```bash

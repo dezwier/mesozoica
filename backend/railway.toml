@@ -4,7 +4,6 @@
 builder = "DOCKERFILE"
 dockerfilePath = "Dockerfile"
 
-# Dashboard setup (shared with worker + cron):
-# - Mount one volume at /data
-# - FIELD_COORDINATE_DATA_DIR=/data
-# - CURATED_IMAGES_DATA_ROOT=/data (optional, card images)
+# Dashboard setup:
+# - MEDIA_* variables: the R2 bucket is the only copy of the card and user images
+# - CURATED_IMAGES_DATA_ROOT=/data: the API's cache of the bucket (no volume; field-generate has its own for OSM masks)

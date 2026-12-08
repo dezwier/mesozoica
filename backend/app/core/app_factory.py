@@ -48,9 +48,11 @@ async def lifespan(app: FastAPI):
     _configure_logger()
     init_db()
     _ensure_game_config_seeded()
-    from app.core.media import start_background_sync
+    import asyncio
 
-    start_background_sync()
+    from app.core.media import start_cache
+
+    await asyncio.to_thread(start_cache)
     yield
 
 

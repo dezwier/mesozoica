@@ -1,21 +1,26 @@
 """Mesozoica's media on the shared lfd-media store (learnfromdata/shared/media).
 
-Bucket ``mesozoica-media`` (Cloudflare R2), public at ``MEDIA_PUBLIC_URL``.
-The volume folders stay the working copy (curation writes, versions, prune);
-every write and delete there is mirrored to the bucket, and on startup a
-background sync uploads whatever the bucket is missing. With
-``MEDIA_PUBLIC_URL`` set, ``/media/...`` redirects to the bucket (the CDN serves
-the bytes); without it the volume serves them.
+The bucket (``mesozoica-media`` on Cloudflare R2, ``mesozoica-media-staging`` in staging) is
+the only stored copy. The media folders on the container's disk are a cache of it: on
+startup the API downloads what it lacks, and every few minutes it picks up what other
+processes wrote or deleted. Writes go to the bucket first (:func:`write_file`,
+:func:`delete_file`), so the cache never holds a file the bucket does not.
 
-Keys: ``<kind>/<path under that kind's folder>``, the same as the URL path
-after ``/media/``.
+The curation code reads the cached folders as before (versions, meta.yaml, listings).
+With ``MEDIA_PUBLIC_URL`` set, ``/media/...`` redirects to the bucket (the CDN serves the
+bytes); without it (staging) the API serves the cached copy. Without ``MEDIA_BUCKET``
+(local runs, tests) the folders are the store.
+
+Keys: ``<kind>/<path under that kind's folder>``, the same as the URL path after ``/media/``.
 """
 from __future__ import annotations
 
 import logging
 import os
 import threading
-from datetime import datetime, timezone
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -60,60 +65,98 @@ def key_for_path(path: Path) -> str | None:
     return None
 
 
-def mirror_put(path: Path) -> None:
-    """Copy a file just written on the volume to the bucket (best effort)."""
+def write_file(path: Path, data: bytes) -> Path:
+    """Store ``data`` at ``path``: the bucket first (raises when that fails), then the cache."""
     store = get_media()
-    if not store.uses_bucket:
-        return
     key = key_for_path(path)
-    if key is None:
-        return
-    try:
-        store.put(key, Path(path).read_bytes())
-    except Exception:  # noqa: BLE001 - the startup sync retries it
-        logger.warning("media mirror put %s failed", key, exc_info=True)
+    if store.uses_bucket and key is not None:
+        store.put(key, data)
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return path
 
 
-def mirror_delete(path: Path) -> None:
-    """Delete the bucket copy of a file just removed from the volume (best effort)."""
+def delete_file(path: Path) -> bool:
+    """Delete ``path`` from the bucket and the cache. True when the cache had it."""
     store = get_media()
-    if not store.uses_bucket:
-        return
     key = key_for_path(path)
-    if key is not None:
+    if store.uses_bucket and key is not None:
         store.delete(key)
+    path = Path(path)
+    if not path.is_file():
+        return False
+    path.unlink()
+    return True
 
 
-def sync_to_bucket() -> dict[str, int]:
-    """Upload volume files the bucket lacks, or has an older copy of."""
+REFRESH_SECONDS = 300
+_ready = threading.Event()
+
+
+def refresh_cache() -> dict[str, int]:
+    """Make the cached folders match the bucket: download new or newer keys, drop the rest."""
     store = get_media()
-    counts = {"uploaded": 0, "kept": 0, "failed": 0}
+    counts = {"downloaded": 0, "kept": 0, "removed": 0, "failed": 0}
     if not store.uses_bucket:
         return counts
+    started = time.time()
     for kind, root in media_roots().items():
-        if not root.is_dir():
-            continue
         remote = dict(store.list(kind + "/"))
-        for path in sorted(p for p in root.rglob("*") if p.is_file()):
-            key = f"{kind}/{path.relative_to(root).as_posix()}"
-            local_mtime = datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
-            seen = remote.get(key)
-            if key in remote and (seen is None or seen >= local_mtime):
+        local = {f"{kind}/{p.relative_to(root).as_posix()}": p for p in root.rglob("*") if p.is_file()} if root.is_dir() else {}
+        fetch = []
+        for key, modified in remote.items():
+            path = local.get(key)
+            if path is not None and (modified is None or modified.timestamp() <= path.stat().st_mtime):
                 counts["kept"] += 1
-                continue
-            try:
-                store.put(key, path.read_bytes())
-                counts["uploaded"] += 1
-            except Exception:  # noqa: BLE001
-                counts["failed"] += 1
-                logger.warning("media sync %s failed", key, exc_info=True)
-    logger.info("media sync to bucket: %s", counts)
+            else:
+                fetch.append((key, modified))
+
+        def download(item: tuple[str, datetime | None], root: Path = root, kind: str = kind) -> bool:
+            key, modified = item
+            data = store.get(key)
+            if data is None:
+                return False
+            path = root / key[len(kind) + 1:]
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = path.with_name(path.name + ".part")
+            tmp.write_bytes(data)
+            os.replace(tmp, path)
+            if modified is not None:
+                os.utime(path, (modified.timestamp(), modified.timestamp()))
+            return True
+
+        with ThreadPoolExecutor(max_workers=16) as pool:
+            for ok in pool.map(download, fetch):
+                counts["downloaded" if ok else "failed"] += 1
+        for key, path in local.items():
+            # A file written after this round listed the bucket is newer than the listing.
+            if key not in remote and path.is_file() and path.stat().st_mtime < started:
+                path.unlink(missing_ok=True)
+                counts["removed"] += 1
+    if any(counts[k] for k in ("downloaded", "removed", "failed")):
+        logger.info("media cache: %s", counts)
     return counts
 
 
-def start_background_sync() -> None:
-    if get_media().uses_bucket:
-        threading.Thread(target=sync_to_bucket, name="media-sync", daemon=True).start()
+def _refresh_loop() -> None:
+    while True:
+        try:
+            refresh_cache()
+        except Exception:  # noqa: BLE001 - the next round retries
+            logger.warning("media cache refresh failed", exc_info=True)
+        _ready.set()
+        time.sleep(REFRESH_SECONDS)
+
+
+def start_cache(wait_seconds: float = 240) -> None:
+    """Fill the cache from the bucket (waits for the first round, so a fresh container
+    starts serving with its images), then keep it current in the background."""
+    if not get_media().uses_bucket:
+        return
+    threading.Thread(target=_refresh_loop, name="media-cache", daemon=True).start()
+    if not _ready.wait(wait_seconds):
+        logger.warning("media cache still filling after %ss; serving meanwhile", wait_seconds)
 
 
 def mount_media(app: FastAPI) -> None:

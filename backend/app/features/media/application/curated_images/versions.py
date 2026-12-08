@@ -119,12 +119,9 @@ def read_meta(version_path: Path) -> dict[str, Any]:
 
 
 def write_meta(version_path: Path, meta: dict[str, Any]) -> None:
-    version_path.mkdir(parents=True, exist_ok=True)
-    meta_path = version_path / META_FILENAME
-    meta_path.write_text(
-        yaml.safe_dump(meta, sort_keys=False, allow_unicode=True),
-        encoding="utf-8",
-    )
+    from app.core.media import write_file
+
+    write_file(version_path / META_FILENAME, yaml.safe_dump(meta, sort_keys=False, allow_unicode=True).encode("utf-8"))
 
 
 def ensure_version_meta(

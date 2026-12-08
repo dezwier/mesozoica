@@ -5,16 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from app.core.config import settings
-from app.core.media import mirror_delete, mirror_put
+from app.core.media import delete_file, write_file
 
 
 def save_user_image(username: str, image_bytes: bytes) -> Path:
-    directory = settings.resolved_user_images_dir
-    directory.mkdir(parents=True, exist_ok=True)
-    path = directory / f"{username}.jpg"
-    path.write_bytes(image_bytes)
-    mirror_put(path)
-    return path
+    return write_file(settings.resolved_user_images_dir / f"{username}.jpg", image_bytes)
 
 
 def delete_user_image_file(image_url: str | None) -> None:
@@ -23,7 +18,4 @@ def delete_user_image_file(image_url: str | None) -> None:
     filename = image_url.rsplit("/", 1)[-1]
     if not filename.endswith(".jpg"):
         return
-    path = settings.resolved_user_images_dir / filename
-    if path.exists():
-        path.unlink()
-        mirror_delete(path)
+    delete_file(settings.resolved_user_images_dir / filename)
