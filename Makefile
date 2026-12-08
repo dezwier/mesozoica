@@ -7,7 +7,7 @@ RAILWAY_SERVICE_FLAG = $(if $(RAILWAY_SERVICE),--service $(RAILWAY_SERVICE),)
 CRON_EXTRA ?=
 PYTHON ?= python3
 
-.PHONY: release patch minor major beta secrets shared status phone ios android help architecture-check architecture-report docs-check backend-runtime-check backend-install backend-test run-backend flutter-analyze flutter-test run-flutter test-all quality run-cron run-game-config-seed run-field-ensure-worker fetch-coordinate-masks upload-coordinate-masks-railway run-field-site-coordinate-prune run-weather-sync run-dinosaur-wiki-sync run-dinosaur-llm-enrich run-dinosaur-knowledge run-fossil-pbdb-sync run-fossil-llm-enrich run-site-sync run-site-type-sync run-tool-sync run-dinosaur-image-generate run-fossil-image-generate run-site-type-image-generate run-tool-image-generate run-tool-image-generate-local sync-dinosaur-images sync-fossil-images sync-site-type-images sync-tool-images sync-bundled-version-meta backfill-user-levels make-admin
+.PHONY: release patch minor major beta secrets shared status promote rollback phone ios android help architecture-check architecture-report docs-check backend-runtime-check backend-install backend-test run-backend flutter-analyze flutter-test run-flutter test-all quality run-cron run-game-config-seed run-field-ensure-worker fetch-coordinate-masks upload-coordinate-masks-railway run-field-site-coordinate-prune run-weather-sync run-dinosaur-wiki-sync run-dinosaur-llm-enrich run-dinosaur-knowledge run-fossil-pbdb-sync run-fossil-llm-enrich run-site-sync run-site-type-sync run-tool-sync run-dinosaur-image-generate run-fossil-image-generate run-site-type-image-generate run-tool-image-generate run-tool-image-generate-local sync-dinosaur-images sync-fossil-images sync-site-type-images sync-tool-images sync-bundled-version-meta backfill-user-levels make-admin
 
 help:
 	@echo "Available targets:"
@@ -218,6 +218,15 @@ secrets:
 # make shared status: the commits in use.
 shared:
 	$(abspath $(DEPLOY)) shared $(filter status,$(MAKECMDGOALS))
+
+# Backend to production: Railway's production environment deploys the production branch, not main
+# (learnfromdata shared/deploy/README.md). make promote: main, once its checks passed;
+# make promote status: what main has that production lacks; make rollback SHA=<commit>.
+promote:
+	$(abspath $(DEPLOY)) promote $(filter status,$(MAKECMDGOALS))
+
+rollback:
+	$(abspath $(DEPLOY)) rollback $(SHA)
 
 status:
 	@:
