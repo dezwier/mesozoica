@@ -16,6 +16,7 @@ import 'config/app_config.dart';
 import 'config/map_config.dart';
 import 'controllers/catalog_mode_controller.dart';
 import 'controllers/map_appearance.dart';
+import 'core/analytics/app_analytics.dart';
 import 'core/di/app_providers.dart';
 import 'core/networking/api_client.dart';
 import 'core/networking/token_storage.dart';
@@ -72,6 +73,8 @@ Future<void> main() async {
     // Set once Mesozoica is in the App Store: https://apps.apple.com/app/id…
     appStoreUrl: null,
   )..start();
+  // app_open, with the stored session token when signed in (TokenStorage.reloadToken above).
+  unawaited(analytics.start());
   await LfdErrors.run(
     MesozoicaApp(
       settings: settings,

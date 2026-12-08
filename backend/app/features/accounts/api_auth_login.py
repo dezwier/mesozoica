@@ -9,6 +9,7 @@ import uuid
 from lfd_account import Claims, firebase_router
 from sqlmodel import Session, select
 
+from app.core.analytics import analytics
 from app.core.database import get_session
 from app.core.security import create_access_token
 from app.features.accounts.application.users import user_to_response
@@ -44,6 +45,10 @@ def _respond(session: Session, user: User) -> AuthResponse:
     )
 
 
+def _after_create(session: Session, user: User) -> None:
+    analytics.track(user.id, "signed_up")
+
+
 router = firebase_router(
     model=User,
     get_session=get_session,
@@ -51,4 +56,5 @@ router = firebase_router(
     create=_create,
     respond=_respond,
     response_model=AuthResponse,
+    after_create=_after_create,
 )

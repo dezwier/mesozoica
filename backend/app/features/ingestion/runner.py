@@ -250,6 +250,14 @@ def _run_tool_image_generate(params: dict[str, Any]) -> int:
     )
 
 
+def _run_analytics_prune(params: dict[str, Any]) -> int:
+    from app.core.analytics import analytics
+
+    removed = analytics.prune(keep_days=int(params.get("keep_days", 400)))
+    logger.info("analytics_prune: %s events removed", removed)
+    return 0
+
+
 _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "dinosaur_knowledge": _run_dinosaur_knowledge,
     "dinosaur_wiki_sync": _run_dinosaur_wiki_sync,
@@ -266,6 +274,7 @@ _JOB_HANDLERS: dict[str, Callable[[dict[str, Any]], int]] = {
     "field_site_coordinate_prune": _run_field_site_coordinate_prune,
     "game_config_seed": _run_game_config_seed,
     "weather_sync": _run_weather_sync,
+    "analytics_prune": _run_analytics_prune,
 }
 
 _IMAGE_GENERATE_JOBS = frozenset(

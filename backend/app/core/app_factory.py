@@ -231,7 +231,10 @@ def create_app() -> FastAPI:
     app.add_middleware(
         RateLimit,
         default=Rule("", 300, 60),
-        rules=[Rule("/api/v1/assistant/ask", 10)],  # each answer costs AI
+        rules=[
+            Rule("/api/v1/assistant/ask", 10),  # each answer costs AI
+            Rule("/api/v1/analytics/events", 60),  # batches of events from the phone
+        ],
         key=bearer_user(verify_token),
     )
     # App Check (shared/app_check/SPEC.md): every app request is counted (valid, missing,

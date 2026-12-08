@@ -1,4 +1,4 @@
-"""The shared admin pages, Users, Ops and Config (learnfromdata shared/admin/SPEC.md), for Mesozoica.
+"""The shared admin pages, Users, Ops, Config and Analytics (learnfromdata shared/admin/SPEC.md), for Mesozoica.
 
 Mounted at /api/v1/admin/lfd. Only the admin gateway (private.learnfromdata.ai) gets in, with
 ADMIN_GATEWAY_KEY. Ops shows the field job queue and the scheduled jobs (crons.yaml), whose
@@ -11,6 +11,7 @@ from lfd_jobs.runlog import SqlRunLog
 from sqlmodel import Session
 
 from app.core.admin_config import config
+from app.core.analytics import analytics
 from app.core.config import settings
 from app.core.database import engine, get_session
 from app.crons.config import CRONS_YAML, cron_settings
@@ -39,6 +40,7 @@ router = admin_router(
         cron_defaults=lambda: load_jobs(CRONS_YAML, env={}),
         cron_settings=cron_settings(),
         config=config,
+        analytics=analytics,
     )
 )
 

@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import root
+from app.api.v1.endpoints import analytics_events, root
 from app.features.accounts.api import routers as account_routers
 from app.features.admin.api import router as lfd_admin_router
 from app.features.assistant.api import routers as assistant_routers
@@ -32,4 +32,5 @@ for router in game_config_routers:
     api_router.include_router(router)
 for router in assistant_routers:
     api_router.include_router(router)
+api_router.include_router(analytics_events.router)
 api_router.include_router(lfd_admin_router, prefix="/admin/lfd", tags=["admin"])

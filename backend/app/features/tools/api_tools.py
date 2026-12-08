@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlmodel import Session
 
+from app.core.analytics import analytics
 from app.core.database import get_session
 from app.core.exceptions import ValidationError
 from app.core.security import get_current_admin_user, get_current_user, get_optional_current_user
@@ -377,6 +378,11 @@ def post_tool_session(
     # FastAPI uses decorator status_code; timed starts should be 201.
     # Keep decorator at 202 for aerial; timed clients accept either.
     del status_code
+    analytics.track(
+        user_id,
+        "tool_session_started",
+        {"kind": "aerial" if _is_aerial_tool(tool_type) else "timed"},
+    )
     return _to_session_response(tool_session_response(row, session=session))
 
 

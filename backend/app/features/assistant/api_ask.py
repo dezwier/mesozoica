@@ -13,6 +13,7 @@ from mesozoica_ai.common.errors import (
     StructuredOutputError,
 )
 
+from app.core.analytics import analytics
 from app.core.security import get_current_user
 from app.features.assistant.application.ask import ask_question
 from app.features.assistant.schemas import AskRequest, AskResponse
@@ -30,7 +31,7 @@ async def ask(
 ) -> AskResponse:
     """Answer a natural-language paleontology question from indexed knowledge."""
     try:
-        return ask_question(
+        answer = ask_question(
             body.question,
             subject_id=body.subject_id,
             subject_name=body.subject_name,
@@ -60,3 +61,5 @@ async def ask(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Field assistant is temporarily unavailable.",
         ) from exc
+    analytics.track(current_user.id, "assistant_asked", {"about_subject": body.subject_id is not None})
+    return answer

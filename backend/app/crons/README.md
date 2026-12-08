@@ -23,8 +23,9 @@ Image **generation** writes local PNGs to repo folders; **image sync** (`make sy
 | `tool_sync` | `0 10 * * 0` (Sun 10:00) | Upsert tool catalog from [`backend/data/tools.json`](../../data/tools.json) |
 | `tool_image_generate` | `30 10 * * 0` (Sun 10:30) | Generate tool card images via OpenAI |
 | `weather_sync` | `*/15 * * * *` | Upsert Open-Meteo 15-minute past+forecast into `weather` for active cells |
+| `analytics_prune` | `30 2 * * 0` (Sun 02:30, enabled) | Delete usage events (`lfd_events`) older than `keep_days` (400) |
 
-All jobs are `enabled: false` in `crons.yaml` — enable individually under Ops in the shared admin (private.learnfromdata.ai/admin/mesozoica/, stored in `lfd_cron_settings`), in YAML, via `CRON_<JOB_ID>_ENABLED`, or run manually with `--job`.
+All jobs but `analytics_prune` are `enabled: false` in `crons.yaml` — enable individually under Ops in the shared admin (private.learnfromdata.ai/admin/mesozoica/, stored in `lfd_cron_settings`), in YAML, via `CRON_<JOB_ID>_ENABLED`, or run manually with `--job`.
 
 The runner is the shared lfd-jobs scheduler (learnfromdata `shared/jobs/SPEC.md`): each tick it runs every enabled job whose latest scheduled time is after its last start (at most a day back), so a late start or a missed tick never skips or doubles a run. Runs are recorded in `lfd_job_runs`, a Postgres lock keeps two runners from overlapping, and `--list` shows what is due.
 

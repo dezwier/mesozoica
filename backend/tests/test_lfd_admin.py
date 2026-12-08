@@ -55,3 +55,27 @@ def test_ops_edits_scheduled_jobs(gateway: TestClient):
     assert build_scheduler().job(job["id"]).schedule == "7 3 * * *"
     assert gateway.delete(f"{BASE}/ops/scheduled/{job['id']}").status_code == 204
     assert build_scheduler().job(job["id"]).schedule == job["default"]["schedule"]
+
+
+def test_analytics_events_reach_the_admin(gateway: TestClient):
+    from app.core.analytics import analytics
+
+    token = register_user("rex", "rex@example.com")["access_token"]
+    key = gateway.headers.pop("X-Admin-Gateway-Key")  # the phone has no gateway key
+    events = "/api/v1/analytics/events"
+    before = gateway.post(events, json={"events": [{"name": "app_open"}], "install_id": "abc"})
+    assert before.json() == {"saved": 1}
+    signed_in = gateway.post(
+        events, json={"events": [{"name": "app_open"}]}, headers={"Authorization": f"Bearer {token}"}
+    )
+    assert signed_in.json() == {"saved": 1}
+    stale = gateway.post(
+        events, json={"events": [{"name": "app_open"}], "install_id": "abc"}, headers={"Authorization": "Bearer x"}
+    )
+    assert stale.status_code == 200  # a bad token counts under the install, never 401
+    assert gateway.post(events, json={"events": [{"name": "Bad"}], "install_id": "abc"}).status_code == 422
+    gateway.headers["X-Admin-Gateway-Key"] = key
+
+    active = gateway.get(f"{BASE}/analytics/active", params={"days": 30})
+    assert active.status_code == 200 and active.json()["dau"] >= 2
+    assert analytics.forget("i:abc") == 2

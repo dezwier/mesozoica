@@ -12,6 +12,7 @@ EXPECTED_TABLES = {
     "lfd_cron_settings",
     "lfd_config",
     "lfd_config_history",
+    "lfd_events",
     "dinosaur",
     "dinosaur_type",
     "lfd_llm_usage",
@@ -54,4 +55,4 @@ def test_sqlmodel_table_and_column_metadata_fingerprint() -> None:
     fingerprint = hashlib.sha256(
         json.dumps(payload, sort_keys=True).encode()
     ).hexdigest()
-    assert fingerprint == "c23e2c0f88d55a22cfb5cf09dd24f3d27078980274869ae23bbc2ba4de6e387b"
+    assert fingerprint == "aa5ca548a2cdb659eadb9f4ed5de65220e20550ac03a667c925dbfe9f1ac785b"

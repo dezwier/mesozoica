@@ -148,6 +148,9 @@ def delete_user_account(session: Session, user: User) -> None:
     from app.core.llm import get_llm
 
     get_llm().store.forget_user(user.id)  # AI cost rows stay, without the user
+    from app.core.analytics import analytics
+
+    analytics.forget(user.id)
     image_url = user.image_url
     delete_user_data(session, user)
     device_tokens.delete_for_user(session, user.id)

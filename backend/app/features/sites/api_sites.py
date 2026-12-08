@@ -7,6 +7,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, Query, Response, status
 from sqlmodel import Session
 
+from app.core.analytics import analytics
 from app.core.database import get_session
 from app.core.exceptions import NotFoundError, ValidationError
 from app.core.security import (
@@ -514,6 +515,7 @@ def post_discover_site(
         lat=body.lat,
         lon=body.lon,
     )
+    analytics.track(current_user.id, "site_discovered", {"generated": bool(result.generated)})
     return _discover_response(session, result, current_user=current_user)
 
 
@@ -535,6 +537,7 @@ def post_set_site_status(
         skip_distance_check=bool(current_user.is_admin),
     )
     if isinstance(row, DiscoverFossilOnboardResult):
+        analytics.track(current_user.id, "site_discovered", {"generated": bool(row.generated)})
         return _discover_response(session, row, current_user=current_user)
     types_by_period = load_site_types_by_period(session)
     enriched = enrich_site_rows_for_viewer(
@@ -598,6 +601,8 @@ def post_identify_site(
         step=body.step,
         guess=body.guess,
     )
+    if result.correct and result.identified:
+        analytics.track(current_user.id, "site_identified", {"xp": int(result.xp_awarded or 0)})
     return IdentifyGuessResponse(
         correct=result.correct,
         step=result.step,

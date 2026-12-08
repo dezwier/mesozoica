@@ -124,3 +124,10 @@ jobs:
       forecast_days: 3
       batch_size: 50
       prune_days: 7
+
+  # Usage events older than keep_days go (lfd_events, learnfromdata shared/analytics/SPEC.md).
+  - id: analytics_prune
+    enabled: true
+    schedule: "30 2 * * 0"
+    params:
+      keep_days: 400
