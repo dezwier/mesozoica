@@ -66,7 +66,7 @@ class MapboxFieldMap extends StatefulWidget {
     required this.onRotatePinchZoomOut,
     required this.onLocationPuckTap,
     this.mapActive = true,
-    this.avatarImageUrl,
+    this.avatarId,
     this.rotateCardCount,
     this.headingListenable,
     this.locationListenable,
@@ -117,8 +117,9 @@ class MapboxFieldMap extends StatefulWidget {
   /// Tap the location puck in north-fixed mode → enter rotate (mode 3).
   final VoidCallback onLocationPuckTap;
 
-  /// Profile image for the location puck (falls back to app logo).
-  final String? avatarImageUrl;
+  /// The player's shared avatar id ([Avatars.resolve]d) for the location
+  /// puck; null shows the app logo.
+  final String? avatarId;
 
   /// Optional admin HUD counter for visible rotate mini-cards.
   final ValueNotifier<int>? rotateCardCount;
@@ -486,7 +487,7 @@ class _MapboxFieldMapState extends State<MapboxFieldMap>
     }
     final loc = _effectiveLocation ?? widget.initialCenter;
     await widget.camera.enableLocationPuck(
-      avatarImageUrl: widget.avatarImageUrl,
+      avatarId: widget.avatarId,
       visibilityDistanceM: ridgePulse ? fullM : pulseM,
       center: loc,
       zoom: _lastKnownZoom,
@@ -1088,7 +1089,7 @@ class _MapboxFieldMapState extends State<MapboxFieldMap>
         oldWidget.brightness != widget.brightness) {
       unawaited(_applyBasemapLook(force: true));
     }
-    if (oldWidget.avatarImageUrl != widget.avatarImageUrl) {
+    if (oldWidget.avatarId != widget.avatarId) {
       unawaited(_enableLocationPuck());
     }
     if (oldWidget.aerialRecon != widget.aerialRecon) {

@@ -107,7 +107,7 @@ Use the documented Make targets and preview/dry-run modes in [`../backend/script
 
 A working static URL does not prove the catalog/version API can authenticate.
 
-Stored formats follow learnfromdata `shared/media/SPEC.md` "Formats" (`lfd_media.optimize`): card art and profile photos are WebP q85 (`X.png` uploads are stored as `X.webp`), album thumbs the 512 px WebP thumbnail. The app reaches every image through the API's `/media/...` URLs, and a `.png`/`.jpg` URL whose `.webp` is stored redirects to it (`app/core/media.py`), so older URLs keep working after `scripts/convert_media_to_webp.py --delete-originals` removed the PNGs.
+Stored formats follow learnfromdata `shared/media/SPEC.md` "Formats" (`lfd_media.optimize`): card art is WebP q85 (`X.png` uploads are stored as `X.webp`), album thumbs the 512 px WebP thumbnail. The app reaches every image through the API's `/media/...` URLs, and a `.png`/`.jpg` URL whose `.webp` is stored redirects to it (`app/core/media.py`), so older URLs keep working after `scripts/convert_media_to_webp.py --delete-originals` removed the PNGs.
 
 ## External providers
 

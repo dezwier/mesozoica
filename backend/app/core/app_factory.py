@@ -26,14 +26,13 @@ IS_DEVELOPMENT = is_development(settings.environment)
 # token once APP_CHECK_ENFORCE=1 is set. The app has no web build, so nothing tokenless calls them.
 APP_CHECK_ENFORCE = [
     "/api/v1/assistant/ask",  # an OpenAI answer per request
-    "/api/v1/auth/upload-profile-image",  # an upload stored in the media bucket
     "/api/v1/sites/field/ensure",  # queues site generation at any coordinate, no sign-in needed
 ]
 # Not called by the app: never checked nor counted, so the counts are about the app alone.
 APP_CHECK_EXEMPT = [
     "/api/v1/admin",  # the web admin (lfd-admin gateway, game config) and image syncs (sync secret)
     "/api/v1/internal",  # the platform's AI usage charts (LFD_USAGE_KEY)
-    "/media",  # card art and avatars, read by image widgets and the Tree of Dinosaurs' resizer
+    "/media",  # card art, read by image widgets and the Tree of Dinosaurs' resizer
     "/privacy",  # the legal pages linked from the stores
     "/terms",
     "/delete-account",

@@ -1,4 +1,4 @@
-"""Convert the stored PNG card art and JPEG profile photos to the standard WebP.
+"""Convert the stored PNG card art to the standard WebP.
 
 See app/features/media/application/webp_backfill.py. Run on Railway's api service (the only
 one with the bucket's MEDIA_* variables; it also refreshes that API's media cache), dry run first:

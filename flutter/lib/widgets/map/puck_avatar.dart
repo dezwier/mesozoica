@@ -5,6 +5,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:lfd_account/lfd_account.dart';
 
 import '../../core/networking/api_client.dart';
 
@@ -39,6 +40,20 @@ Future<ui.Image?> loadPuckAvatar(String? imageUrl) async {
     return _decodeUiImage(data.buffer.asUint8List());
   } catch (_) {
     return null;
+  }
+}
+
+/// The shared avatar [id] (lfd_account [Avatars]; an unknown id draws a
+/// fallback) as a [dim]×[dim] image, for the location puck.
+Future<ui.Image> renderAvatarImage(String id, {int dim = 256}) async {
+  final recorder = ui.PictureRecorder();
+  final index = Avatars.ids.indexOf(Avatars.resolve(id, seed: id));
+  AvatarPainter(index).paint(Canvas(recorder), Size.square(dim.toDouble()));
+  final picture = recorder.endRecording();
+  try {
+    return await picture.toImage(dim, dim);
+  } finally {
+    picture.dispose();
   }
 }
 

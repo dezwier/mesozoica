@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from lfd_account import delete_user_after_rows
+from lfd_account import delete_user_after_rows, resolve_avatar
 from sqlalchemy import delete, func
 from sqlalchemy.orm.attributes import flag_modified
 from sqlmodel import Session, col, select
@@ -52,7 +52,7 @@ def user_to_response(user: User) -> UserResponse:
         email=user.email,
         created_at=user.created_at.isoformat(),
         full_name=user.full_name,
-        image_url=user.image_url,
+        avatar=resolve_avatar(user.avatar, user.id),
         display_name=display,
         specialization=user.specialization,
         years_of_experience=user.years_of_experience,
@@ -98,7 +98,7 @@ def user_to_list_entry(session: Session, user: User) -> UserListEntry:
         username=user.username,
         display_name=user.display_name or user.full_name or user.username,
         full_name=user.full_name,
-        image_url=user.image_url,
+        avatar=resolve_avatar(user.avatar, user.id),
         level=career["level"],
         **counts,
     )
@@ -138,7 +138,6 @@ def delete_user_account(session: Session, user: User) -> None:
     """
     from app.features.accounts.application.notification_enrichment import inbox
     from app.features.accounts.application.relationships import relationships
-    from app.features.accounts.application.user_images import delete_user_image_file
     from app.features.accounts.infrastructure.push import device_tokens
 
     uid = user.firebase_uid
@@ -148,12 +147,10 @@ def delete_user_account(session: Session, user: User) -> None:
     from app.core.analytics import analytics
 
     analytics.forget(user.id)
-    image_url = user.image_url
     delete_user_data(session, user)
     device_tokens.delete_for_user(session, user.id)
     inbox.delete_for_user(session, user.id)
     relationships.delete_for_user(session, user.id)
     session.delete(user)
     session.commit()
-    delete_user_image_file(image_url)
     delete_user_after_rows(uid)

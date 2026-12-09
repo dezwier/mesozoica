@@ -55,4 +55,4 @@ def test_sqlmodel_table_and_column_metadata_fingerprint() -> None:
     fingerprint = hashlib.sha256(
         json.dumps(payload, sort_keys=True).encode()
     ).hexdigest()
-    assert fingerprint == "aa5ca548a2cdb659eadb9f4ed5de65220e20550ac03a667c925dbfe9f1ac785b"
+    assert fingerprint == "880db069060fa8caadda485b6d3e81e9edd4f8d85b68d8319ae7ea6dd5a7c5a3"

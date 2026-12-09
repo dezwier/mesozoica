@@ -25,7 +25,8 @@ class User(SQLModel, table=True):
     created_at: datetime = Field(default_factory=_utc_now)
 
     full_name: Optional[str] = Field(default=None, max_length=200)
-    image_url: Optional[str] = Field(default=None, max_length=2048)
+    # One of the shared avatars (lfd_account AVATAR_IDS); None until the user picks one.
+    avatar: Optional[str] = Field(default=None, max_length=8)
 
     display_name: str = Field(default="Paleontologist", max_length=200)
     specialization: str = Field(default="Paleontologist", max_length=200)

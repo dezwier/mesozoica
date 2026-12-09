@@ -7,7 +7,6 @@ import '../../models/profile.dart';
 import '../common/app_toast.dart';
 import 'account_data_reload.dart';
 import 'settings_app_tab.dart';
-import 'settings_profile_avatar.dart';
 
 /// What the Account tab's Delete data removes.
 const _deleteDataBody =
@@ -15,7 +14,7 @@ const _deleteDataBody =
     'distance. Your account, profile and friends stay.';
 
 /// Mesozoica's settings: the shared sheet (lfd_account) with the App tab,
-/// the photo and the Account tab.
+/// the Profile tab (avatar, username, name) and the Account tab.
 class SettingsSheet extends StatelessWidget {
   const SettingsSheet({
     super.key,
@@ -40,13 +39,14 @@ class SettingsSheet extends StatelessWidget {
       profile: ProfileSettings(
         username: currentUser.username ?? '',
         fullName: currentUser.fullName,
-        avatar: SettingsProfileAvatar(
-          currentUser: currentUser,
-          onMessage: message,
-        ),
+        avatar: currentUser.avatar,
+        avatarSeed: currentUser.id,
         isUsernameAvailable: auth.usernameAvailable,
-        save: ({username, required fullName}) =>
-            auth.updateProfile(username: username, fullName: fullName),
+        save: ({username, required fullName, avatar}) => auth.updateProfile(
+          username: username,
+          fullName: fullName,
+          avatar: avatar,
+        ),
         usernameMaxLength: 50,
         fullNameMaxLength: 200,
       ),

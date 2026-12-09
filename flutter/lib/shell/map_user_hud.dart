@@ -1,13 +1,11 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:lfd_account/lfd_account.dart';
 import 'package:provider/provider.dart';
 
 import '../controllers/auth_controller.dart';
-import '../services/auth_service.dart';
 import '../theme/map_chrome_decorations.dart';
 import '../theme/map_chrome_theme.dart';
-import '../utils/network_image_mem_cache.dart';
 
 /// Top-left map profile chip: avatar, level, name, title, XP bar.
 class MapUserHud extends StatelessWidget {
@@ -25,9 +23,6 @@ class MapUserHud extends StatelessWidget {
     return Consumer<AuthController>(
       builder: (context, auth, _) {
         final profile = auth.currentUser;
-        final imageUrl = profile != null
-            ? AuthService.imageUrl(profile.profileImage)
-            : '';
         final name = _displayName(profile?.username, profile?.displayName);
         final career = profile?.effectiveCareer;
         final level = career?.level ?? profile?.level ?? 1;
@@ -43,7 +38,11 @@ class MapUserHud extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              _AvatarWithLevel(imageUrl: imageUrl, level: level),
+              _AvatarWithLevel(
+                avatar: profile?.avatar,
+                seed: profile?.id,
+                level: level,
+              ),
               const SizedBox(width: 10),
               Flexible(
                 child: Column(
@@ -176,9 +175,15 @@ class MapUserHud extends StatelessWidget {
 }
 
 class _AvatarWithLevel extends StatelessWidget {
-  const _AvatarWithLevel({required this.imageUrl, required this.level});
+  const _AvatarWithLevel({
+    required this.avatar,
+    required this.seed,
+    required this.level,
+  });
 
-  final String imageUrl;
+  /// The user's avatar id and id ([LfdAvatar]); the logo while signed out.
+  final String? avatar;
+  final int? seed;
   final int level;
 
   static const double _size = 58;
@@ -221,21 +226,9 @@ class _AvatarWithLevel extends StatelessWidget {
                   ),
                   Padding(
                     padding: const EdgeInsets.all(4.0),
-                    child: ClipOval(
-                      child: imageUrl.isNotEmpty
-                          ? CachedNetworkImage(
-                              imageUrl: imageUrl,
-                              fit: BoxFit.cover,
-                              fadeInDuration: Duration.zero,
-                              placeholderFadeInDuration: Duration.zero,
-                              memCacheWidth: networkImageMemCacheExtent(
-                                _size,
-                                MediaQuery.devicePixelRatioOf(context),
-                              ),
-                              errorWidget: (context, _, _) => _fallback(),
-                            )
-                          : _fallback(),
-                    ),
+                    child: seed != null
+                        ? LfdAvatar(id: avatar, seed: seed!, size: _size - 8)
+                        : ClipOval(child: _fallback()),
                   ),
                 ],
               ),

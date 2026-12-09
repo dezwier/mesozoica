@@ -86,7 +86,7 @@ mesozoica/
 │   ├── Dockerfile
 │   ├── railway.toml          # API service
 │   └── railway.cron.toml     # Cron service (Wikipedia sync)
-├── images/           # Curated + user images (dinosaurs/, fossils/, site-types/, tools/, users/)
+├── images/           # Curated images (dinosaurs/, fossils/, site-types/, tools/)
 ├── flutter/          # Flutter mobile app (iOS & Android)
 │   └── lib/          # config/, controllers/, models/, screens/, services/, shell/, theme/, widgets/
 ├── Makefile          # make run-backend, run-dinosaur-wiki-sync, test-all

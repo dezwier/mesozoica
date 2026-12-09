@@ -201,22 +201,6 @@ class Settings(BaseSettings):
         validation_alias="ACCESS_TOKEN_EXPIRE_MINUTES",
     )
     algorithm: str = Field(default="HS256", validation_alias="JWT_ALGORITHM")
-    user_images_dir: str = Field(
-        default="../images/users",
-        validation_alias="USER_IMAGES_DIR",
-    )
-
-    @property
-    def resolved_user_images_dir(self) -> Path:
-        from app.features.media.application.curated_images.common import resolve_curated_storage_dir
-
-        return resolve_curated_storage_dir(
-            configured_dir=self.user_images_dir,
-            default_relative="../images/users",
-            data_root=self.curated_images_data_root,
-            subdir_name="images/users",
-        )
-
     @property
     def resolved_site_type_images_dir(self) -> Path:
         from app.features.media.application.curated_images.common import resolve_curated_storage_dir

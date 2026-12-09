@@ -3,7 +3,9 @@ class UserListEntry {
   final String username;
   final String displayName;
   final String? fullName;
-  final String? imageUrl;
+
+  /// Shared avatar id (lfd_account [Avatars]); draw with `LfdAvatar`.
+  final String? avatar;
   final int level;
 
   const UserListEntry({
@@ -11,7 +13,7 @@ class UserListEntry {
     required this.username,
     required this.displayName,
     this.fullName,
-    this.imageUrl,
+    this.avatar,
     this.level = 1,
   });
 
@@ -24,7 +26,7 @@ class UserListEntry {
           json['displayName'] as String? ??
           json['username'] as String,
       fullName: json['full_name'] as String? ?? json['fullName'] as String?,
-      imageUrl: json['image_url'] as String? ?? json['imageUrl'] as String?,
+      avatar: json['avatar'] as String?,
       level: json['level'] as int? ?? 1,
     );
   }

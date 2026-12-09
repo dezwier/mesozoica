@@ -444,15 +444,7 @@ def test_delete_account_removes_user_and_rows(client: TestClient, session: Sessi
     session.add(UserDeviceToken(user_id=a_id, token="tok-a", platform="ios"))
     session.add(UserNotification(user_id=a_id, type="friend_request", actor_user_id=b_id))
     session.add(UserNotification(user_id=b_id, type="friend_request", actor_user_id=a_id))
-    user = session.get(User, a_id)
-    user.image_url = "/media/users/wipe_a.jpg"
-    session.add(user)
     session.commit()
-    removed_images: list[str | None] = []
-    monkeypatch.setattr(
-        "app.features.accounts.application.user_images.delete_user_image_file",
-        removed_images.append,
-    )
 
     headers = {"Authorization": f"Bearer {user_a['access_token']}"}
     assert client.delete("/api/v1/account", headers=headers).status_code == 204
@@ -461,7 +453,6 @@ def test_delete_account_removes_user_and_rows(client: TestClient, session: Sessi
     assert session.get(User, a_id) is None
     assert deleted_uids == ["uid-wipe_a"]
     assert row_left_at_firebase == [None]
-    assert removed_images == ["/media/users/wipe_a.jpg"]
     assert _progress_counts(session, b_id) == (2, 1, 1)
     assert session.exec(select(UserDeviceToken)).all() == []
     remaining = session.exec(select(UserNotification)).all()
@@ -469,42 +460,56 @@ def test_delete_account_removes_user_and_rows(client: TestClient, session: Sessi
     assert remaining == []
 
 
-def _photo() -> bytes:
-    import io
+def test_every_user_payload_has_the_fallback_avatar_until_one_is_picked(client: TestClient):
+    """lfd-account SPEC, Avatars: no photo, a stored id or fallback_avatar(user id)."""
+    from lfd_account import fallback_avatar
 
-    from PIL import Image
+    registered = _register_user(client, "no_pick", "nopick@example.com")
+    user_id = registered["user"]["id"]
+    headers = {"Authorization": f"Bearer {registered['access_token']}"}
+    expected = fallback_avatar(user_id)
 
-    buf = io.BytesIO()
-    Image.new("RGB", (40, 30), "green").save(buf, format="PNG")
-    return buf.getvalue()
+    assert registered["user"]["avatar"] == expected
+    me = client.get("/api/v1/users/me", headers=headers).json()
+    assert me["avatar"] == expected
+    assert "image_url" not in me
+    profile = client.get(f"/api/v1/users/{user_id}/profile", headers=headers).json()
+    assert profile["avatar"] == expected
+    listed = client.get("/api/v1/users/list", headers=headers).json()["items"]
+    assert [entry["avatar"] for entry in listed if entry["id"] == user_id] == [expected]
 
 
-def test_profile_photos_are_stored_per_user_not_per_username(client: TestClient, session: Session, tmp_path,
-                                                             monkeypatch):
-    """Photos were stored as users/<username>.webp: whoever took a freed username overwrote the old
-    owner's photo, and a username with ../ wrote outside the folder."""
-    from app.core.config import settings
+def test_update_profile_sets_a_known_avatar_and_refuses_others(client: TestClient, session: Session):
+    registered = _register_user(client, "picker", "picker@example.com")
+    user_id = registered["user"]["id"]
+    headers = {"Authorization": f"Bearer {registered['access_token']}"}
 
-    monkeypatch.setattr(settings, "user_images_dir", str(tmp_path / "users"))
-    first = _register_user(client, "rex", "rex@example.com")
-    second = _register_user(client, "evil", "evil@example.com")
-    sneaky = session.get(User, second["user"]["id"])
-    sneaky.username = "../outside"
-    session.add(sneaky)
-    session.commit()
+    response = client.patch("/api/v1/auth/update-profile", headers=headers, json={"avatar": "a07"})
+    assert response.status_code == 200, response.text
+    assert response.json()["user"]["avatar"] == "a07"
+    assert session.get(User, user_id).avatar == "a07"
 
-    urls = []
-    for registered in (first, second):
-        response = client.post(
-            "/api/v1/auth/upload-profile-image",
-            files={"file": ("p.png", _photo(), "image/png")},
-            headers={"Authorization": f"Bearer {registered['access_token']}"},
-        )
-        assert response.status_code == 200, response.text
-        urls.append(response.json()["user"]["image_url"])
+    for bad in ("a25", "a00", "photo.png", "", "A07"):
+        response = client.patch("/api/v1/auth/update-profile", headers=headers, json={"avatar": bad})
+        assert response.status_code == 422, bad
 
-    assert all(".." not in url and "rex" not in url for url in urls)
-    assert urls[0] != urls[1]
-    stored = sorted(p.name for p in (tmp_path / "users").iterdir())
-    assert len(stored) == 2 and all(name.endswith(".webp") for name in stored)
-    assert not (tmp_path / "outside.webp").exists()
+    # Other fields alone leave the avatar as it was.
+    response = client.patch("/api/v1/auth/update-profile", headers=headers, json={"full_name": "Ada"})
+    assert response.json()["user"]["avatar"] == "a07"
+
+    viewer = _register_user(client, "viewer2", "viewer2@example.com")
+    seen = client.get(
+        f"/api/v1/users/{user_id}/profile",
+        headers={"Authorization": f"Bearer {viewer['access_token']}"},
+    ).json()
+    assert seen["avatar"] == "a07"
+
+
+def test_profile_photo_upload_is_gone(client: TestClient):
+    registered = _register_user(client, "nophoto", "nophoto@example.com")
+    response = client.post(
+        "/api/v1/auth/upload-profile-image",
+        files={"file": ("p.png", b"png", "image/png")},
+        headers={"Authorization": f"Bearer {registered['access_token']}"},
+    )
+    assert response.status_code in (404, 405)

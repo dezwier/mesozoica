@@ -1,14 +1,13 @@
 import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:lfd_account/lfd_account.dart';
 import 'package:provider/provider.dart';
 
 import '../../controllers/walk_distance_controller.dart';
 import '../../models/profile.dart';
 import 'profile_skill_detail_sheet.dart';
 import 'profile_skill_icons.dart';
-import '../../services/auth_service.dart';
 import '../../theme/dino_card_theme.dart';
 import '../common/app_card.dart';
 
@@ -37,7 +36,6 @@ class ProfileContent extends StatelessWidget {
   }
 
   Widget _buildHeaderCard(BuildContext context, ColorScheme scheme) {
-    final imageUrl = AuthService.imageUrl(profile.profileImage);
     return AppCard.profile(
       borderRadius: _cardRadius,
       decoration: BoxDecoration(
@@ -73,22 +71,10 @@ class ProfileContent extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: CircleAvatar(
-                    radius: 30,
-                    backgroundColor: scheme.surfaceContainerHighest,
-                    backgroundImage: imageUrl.isNotEmpty
-                        ? CachedNetworkImageProvider(imageUrl)
-                        : null,
-                    child: imageUrl.isEmpty
-                        ? ClipOval(
-                            child: Image.asset(
-                              'assets/images/logo.png',
-                              width: 50,
-                              height: 50,
-                              fit: BoxFit.cover,
-                            ),
-                          )
-                        : null,
+                  child: LfdAvatar(
+                    id: profile.avatar,
+                    seed: profile.id,
+                    size: 60,
                   ),
                 ),
                 Positioned(

@@ -22,7 +22,6 @@ def _create(session: Session, claims: Claims, body: FirebaseLoginRequest) -> Use
         firebase_uid=claims.uid,
         full_name=claims.name,
         display_name=claims.name or (claims.email.split("@")[0] if claims.email else "Paleontologist"),
-        image_url=claims.picture,
     )
 
 

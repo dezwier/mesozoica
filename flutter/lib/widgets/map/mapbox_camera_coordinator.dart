@@ -52,7 +52,7 @@ class MapboxCameraCoordinator {
   Uint8List? _puckTopImage;
   Uint8List? _puckBearingImage;
   Uint8List? _puckShadowImage;
-  String? _puckAvatarUrl;
+  String? _puckAvatarKey;
 
   /// Bumped on every Mapbox camera frame so Flutter overlays can reproject
   /// in lockstep with pan / FollowPuck (without a slow polling timer).
@@ -79,7 +79,7 @@ class MapboxCameraCoordinator {
     _puckTopImage = null;
     _puckBearingImage = null;
     _puckShadowImage = null;
-    _puckAvatarUrl = null;
+    _puckAvatarKey = null;
   }
 
   MapboxMap? get map => _map;
@@ -430,7 +430,7 @@ class MapboxCameraCoordinator {
   /// after level/tool boosts). The pulse max radius is that ground distance
   /// projected to screen pixels at [center].
   Future<void> enableLocationPuck({
-    String? avatarImageUrl,
+    String? avatarId,
     double? visibilityDistanceM,
     LatLng? center,
     double? latitudeDeg,
@@ -450,12 +450,14 @@ class MapboxCameraCoordinator {
       map.scaleBar.updateSettings(ScaleBarSettings(enabled: false)),
     ]);
 
-    // Reuse the last puck PNGs when the avatar URL is unchanged. Returning
-    // from a catalog/profile overlay re-enables the location component; it
-    // should not re-download or re-rasterize the profile image.
-    final avatarKey = avatarImageUrl ?? '';
-    if (_puckTopImage == null || _puckAvatarUrl != avatarKey) {
-      final avatar = await loadPuckAvatar(avatarImageUrl);
+    // Reuse the last puck PNGs when the avatar is unchanged. Returning from a
+    // catalog/profile overlay re-enables the location component; it should
+    // not re-rasterize the avatar.
+    final avatarKey = avatarId ?? '';
+    if (_puckTopImage == null || _puckAvatarKey != avatarKey) {
+      final avatar = avatarId != null
+          ? await renderAvatarImage(avatarId)
+          : await loadPuckAvatar(null);
       try {
         _puckTopImage = await _renderAvatarLocationPuckPng(
           logicalSize: _locationPuckLogicalSize,
@@ -464,7 +466,7 @@ class MapboxCameraCoordinator {
       } finally {
         avatar?.dispose();
       }
-      _puckAvatarUrl = avatarKey;
+      _puckAvatarKey = avatarKey;
     }
     _puckBearingImage ??= await _renderHeadingArrowPng(
       logicalSize: _locationPuckLogicalSize,

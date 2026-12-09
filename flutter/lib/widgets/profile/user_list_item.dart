@@ -1,8 +1,7 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:lfd_account/lfd_account.dart';
 
 import '../../models/user_list_entry.dart';
-import '../../services/auth_service.dart';
 
 /// User row for community section cards (Archipelago layout).
 class UserListItem extends StatelessWidget {
@@ -13,7 +12,6 @@ class UserListItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final imageUrl = AuthService.imageUrl(entry.imageUrl);
     final displayName = entry.fullName?.isNotEmpty == true
         ? entry.fullName!
         : entry.displayName;
@@ -24,33 +22,7 @@ class UserListItem extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
-            Container(
-              width: 35,
-              height: 35,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Theme.of(context).colorScheme.primaryContainer,
-              ),
-              child: imageUrl.isNotEmpty
-                  ? ClipOval(
-                      child: CachedNetworkImage(
-                        imageUrl: imageUrl,
-                        width: 35,
-                        height: 35,
-                        fit: BoxFit.cover,
-                        errorWidget: (context, url, error) => Icon(
-                          Icons.person,
-                          size: 35,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
-                    )
-                  : Icon(
-                      Icons.person,
-                      size: 35,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-            ),
+            LfdAvatar(id: entry.avatar, seed: entry.id, size: 35),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

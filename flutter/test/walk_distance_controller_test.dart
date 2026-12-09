@@ -209,7 +209,6 @@ void main() {
         favoriteEra: '',
         level: 1,
         achievements: const [],
-        profileImage: '',
         bio: '',
         currentLocation: '',
         actualDinosaursCount: 0,

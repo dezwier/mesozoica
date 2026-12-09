@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:lfd_account/lfd_account.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
@@ -30,7 +31,6 @@ import '../../controllers/tool_catalog_controller.dart';
 import '../../models/site.dart';
 import '../../models/site_map_filters.dart';
 import '../../models/tool_session.dart';
-import '../../services/auth_service.dart';
 import '../../services/location_service.dart';
 import '../../services/site_service.dart';
 import '../../shell/map_chrome_insets.dart';
@@ -163,7 +163,10 @@ class _MapScreenState extends State<MapScreen>
     final themeController = context.watch<MapAppearance>();
     final basemapTheme = themeController.mapBasemapTheme;
     final mapBrightness = themeController.resolveMapBrightness(context);
-    final avatarUrl = AuthService.imageUrl(auth.currentUser?.profileImage);
+    final user = auth.currentUser;
+    final avatarId = user == null
+        ? null
+        : Avatars.resolve(user.avatar, seed: user.id);
     final aerialRecon = context.watch<AerialSessionController>();
     final aerialDrawMode = aerialRecon.isDrawMode;
     final guidance = context.watch<GuidanceSessionController>();
@@ -301,7 +304,7 @@ class _MapScreenState extends State<MapScreen>
                           initialZoom: _zoomLevel,
                           basemapTheme: basemapTheme,
                           brightness: mapBrightness,
-                          avatarImageUrl: avatarUrl.isEmpty ? null : avatarUrl,
+                          avatarId: avatarId,
                           rotateCardCount: _rotateCardCount,
                           aerialRecon: aerialRecon,
                           orbitSurvey: orbitSurvey,

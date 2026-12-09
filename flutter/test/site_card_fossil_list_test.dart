@@ -25,7 +25,6 @@ const _adminProfile = Profile(
   favoriteEra: '',
   level: 1,
   achievements: [],
-  profileImage: '',
   bio: '',
   currentLocation: '',
   actualDinosaursCount: 0,

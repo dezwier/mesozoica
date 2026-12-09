@@ -72,7 +72,10 @@ class Profile {
   final String favoriteEra;
   final int level;
   final List<String> achievements;
-  final String profileImage;
+
+  /// The shared avatar id (`a01` … `a24`, lfd_account [Avatars]); the API
+  /// sends the user's fallback when none was picked. Draw with [LfdAvatar].
+  final String? avatar;
   final String bio;
   final String currentLocation;
   final int actualDinosaursCount;
@@ -106,7 +109,7 @@ class Profile {
     required this.favoriteEra,
     required this.level,
     required this.achievements,
-    required this.profileImage,
+    this.avatar,
     required this.bio,
     required this.currentLocation,
     required this.actualDinosaursCount,
@@ -173,11 +176,7 @@ class Profile {
               ?.map((item) => item.toString())
               .toList() ??
           const [],
-      profileImage:
-          json['profile_image_url'] as String? ??
-          json['image_url'] as String? ??
-          json['profileImage'] as String? ??
-          '',
+      avatar: json['avatar'] as String?,
       bio: json['bio'] as String? ?? '',
       currentLocation:
           json['current_location'] as String? ??
@@ -276,7 +275,7 @@ class Profile {
     'favoriteEra': favoriteEra,
     'level': level,
     'achievements': achievements,
-    'profileImage': profileImage,
+    'avatar': avatar,
     'bio': bio,
     'currentLocation': currentLocation,
     'actualDinosaursCount': actualDinosaursCount,
@@ -319,7 +318,7 @@ class Profile {
   Profile copyWith({
     String? displayName,
     String? username,
-    String? profileImage,
+    String? avatar,
     String? fullName,
     bool? isAdmin,
     DateTime? createdAt,
@@ -340,7 +339,7 @@ class Profile {
       favoriteEra: favoriteEra,
       level: level,
       achievements: achievements,
-      profileImage: profileImage ?? this.profileImage,
+      avatar: avatar ?? this.avatar,
       bio: bio,
       currentLocation: currentLocation,
       actualDinosaursCount: actualDinosaursCount,

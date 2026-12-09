@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from datetime import date
 
-from pydantic import BaseModel, ConfigDict, Field
+from lfd_account import check_avatar
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic_core import PydanticCustomError
 
 
 class SkillState(BaseModel):
@@ -34,7 +36,7 @@ class UserResponse(BaseModel):
     email: str
     created_at: str
     full_name: str | None = None
-    image_url: str | None = None
+    avatar: str
     display_name: str = "Paleontologist"
     specialization: str = "Paleontologist"
     years_of_experience: int = 0
@@ -85,7 +87,7 @@ class UserListEntry(BaseModel):
     username: str
     display_name: str
     full_name: str | None = None
-    image_url: str | None = None
+    avatar: str
     level: int = 1
     actual_dinosaurs_count: int = 0
     actual_fossils_count: int = 0
@@ -105,6 +107,19 @@ class UpdateProfileRequest(BaseModel):
 
     username: str | None = Field(None, min_length=3, max_length=50)
     full_name: str | None = Field(None, max_length=200)
+    avatar: str | None = Field(None, description="One of the shared avatar ids (a01 … a24)")
+
+    @field_validator("avatar")
+    @classmethod
+    def _known_avatar(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        try:
+            return check_avatar(value)
+        except ValueError as error:
+            # A plain ValueError puts the exception object in the 422's ctx, which lfd_api's
+            # validation handler cannot serialize (a 500); this error carries only text.
+            raise PydanticCustomError("unknown_avatar", str(error)) from None
 
 
 class FirebaseLoginRequest(BaseModel):

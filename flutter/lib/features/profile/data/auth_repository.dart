@@ -30,15 +30,22 @@ class AuthService {
   /// still signed in — avoids forcing a full re-login.
   Future<bool> trySilentRefresh() => _session.refresh();
 
-  /// Username and name. Email and password live in Firebase (lfd_account).
-  Future<Profile> updateProfile({String? username, String? fullName}) async =>
-      _stored(await _account.updateProfile(username: username, fullName: fullName));
+  /// Username, name and avatar ([Avatars] id). Email and password live in
+  /// Firebase (lfd_account).
+  Future<Profile> updateProfile({
+    String? username,
+    String? fullName,
+    String? avatar,
+  }) async => _stored(
+    await _account.updateProfile(
+      username: username,
+      fullName: fullName,
+      avatar: avatar,
+    ),
+  );
 
   Future<bool> usernameAvailable(String username) =>
       _account.usernameAvailable(username);
-
-  Future<Profile> uploadProfileImage(List<int> bytes) async =>
-      _stored(await _account.uploadProfileImage(bytes));
 
   /// Turns a Firebase ID token into a session (`POST /auth/firebase`).
   Future<Profile> startSession(String idToken) async =>
@@ -76,6 +83,7 @@ class AuthService {
         ),
       );
 
+  /// An API media path (e.g. a tool image) as a full URL.
   static String imageUrl(String? path) {
     if (path == null || path.isEmpty) return '';
     if (path.startsWith('http://') || path.startsWith('https://')) return path;

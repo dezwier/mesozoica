@@ -53,7 +53,6 @@ def media_roots() -> dict[str, Path]:
         "fossils": settings.resolved_fossil_images_dir,
         "site-types": settings.resolved_site_type_images_dir,
         "tools": settings.resolved_tool_images_dir,
-        "users": settings.resolved_user_images_dir,
     }
 
 

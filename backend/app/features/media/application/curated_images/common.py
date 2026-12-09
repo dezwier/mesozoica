@@ -38,7 +38,6 @@ _LEGACY_DATA_SUBDIRS = {
     "images/fossils": "fossil-images",
     "images/site-types": "site-type-images",
     "images/tools": "tool-images",
-    "images/users": "user-images",
 }
 
 

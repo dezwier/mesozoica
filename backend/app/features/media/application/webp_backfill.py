@@ -1,4 +1,4 @@
-"""Convert media stored before the media standard (PNG card art, JPEG profile photos) to WebP.
+"""Convert media stored before the media standard (PNG card art) to WebP.
 
 learnfromdata shared/media/SPEC.md "Formats": images are WebP q85 (``lfd_media.optimize``),
 named like the file they came from (``Original/T rex.png`` -> ``Original/T rex.webp``).
@@ -6,8 +6,8 @@ Run once per environment (``scripts/convert_media_to_webp.py``):
 
 1. Every ``.png``/``.jpg``/``.jpeg`` in the bucket gets its ``.webp`` beside it (an album
    thumb too where a card has none).
-2. Database URLs that name a converted file (``main_image_url`` of the four catalogs,
-   ``user.image_url``) are pointed at the WebP, with a new ``?v=`` content hash.
+2. Database URLs that name a converted file (``main_image_url`` of the four catalogs)
+   are pointed at the WebP, with a new ``?v=`` content hash.
 3. ``delete_originals``: a PNG/JPEG whose WebP was already stored before this run is deleted.
    Old links keep working through the API, which redirects a PNG/JPEG name to its WebP
    (``app.core.media.converted_media_path``), once the API's cache has the WebP (5 min).
@@ -148,7 +148,6 @@ def convert_bucket(*, dry_run: bool, delete_originals: bool, workers: int = 2) -
 
 
 def _url_tables() -> list[tuple[str, Any, Any]]:
-    from app.features.accounts.public import User
     from app.features.sites.public import SiteType
     from app.features.specimens.public import DinosaurType, Fossil
     from app.features.tools.public import ToolType
@@ -158,7 +157,6 @@ def _url_tables() -> list[tuple[str, Any, Any]]:
         ("fossil", Fossil, Fossil.main_image_url),
         ("site_type", SiteType, SiteType.main_image_url),
         ("tool_type", ToolType, ToolType.main_image_url),
-        ("user", User, User.image_url),
     ]
 
 

@@ -23,7 +23,7 @@ Product / marketing URL: https://learnfromdata.ai/mesozoica
 - Those documents served as HTML from the API and shown in **Profile → Settings → App**.
 - Android release signing hooks (`flutter/android/key.properties.example`, `flutter/build_play`).
 - Play/App Store listing draft and 512×512 / 1024×500 graphics.
-- iOS photo-library usage string, export-compliance flag, and privacy manifest.
+- Export-compliance flag and privacy manifest. The app reads no photos: profile pictures are the shared avatars.
 - Background location is **switched off** (`kBackgroundLocationEnabled = false` in `flutter/lib/services/location_service.dart`) after Google Play rejected it in Sept 2026: no Always permission, no Android background or foreground-service location permissions, no iOS `location` background mode, and the Settings toggle is hidden. The logic and the in-app disclosure stay for later.
 
 ---
@@ -59,7 +59,7 @@ Capture on:
 - iPhone 16 Pro Max / 6.9" simulator (or any tall iPhone; the script frames it)
 - Optional iPad 13" if you want iPad screenshots in the first submission
 
-Hide debug account chrome and any `dezwier@mesozoica.app` test UI before capturing. Use a production-looking profile photo and a dense map region.
+Hide debug account chrome and any `dezwier@mesozoica.app` test UI before capturing. Pick an avatar for the profile and use a dense map region.
 
 Play also needs **at least 2 phone screenshots**. You can upload the same 6.9" outputs; Play will accept 1080+ px portraits.
 
@@ -87,7 +87,7 @@ Play also needs **at least 2 phone screenshots**. You can upload the same 6.9" o
 ### 6. Accounts and backend
 
 - [ ] Create a non-admin demo account for reviewers and put it in both consoles' review notes.
-- [ ] Smoke-test production: cold-start login, Google, Apple (on a device), map, documentation, catalogs, profile photo, delete-data, delete-account.
+- [ ] Smoke-test production: cold-start login, Google, Apple (on a device), map, documentation, catalogs, avatar picker, delete-data, delete-account.
 - [ ] Confirm `https://learnfromdata.ai/mesozoica/privacy` and `/delete-account` load. API `/privacy` should 301 there.
 - [ ] Mapbox production token: use a token restricted to the Mesozoica bundle IDs / Android package, with a usage cap you can live with.
 
@@ -96,7 +96,7 @@ Play also needs **at least 2 phone screenshots**. You can upload the same 6.9" o
 These are not blockers for *uploading*, but they are common rejection reasons:
 
 - [x] **Background location on Android**: rejected by Play in Sept 2026, so 1.0 ships with When-In-Use only (see above). To bring it back: set the flag, restore the three Android permissions and the iOS `location` background mode, then declare it in Play with a screen recording.
-- [ ] **UGC**: profiles, photos, and social exist. Play/Apple expect block/report. If those flows are thin, add a visible report path before production, not after the first rejection.
+- [ ] **UGC**: profiles (username, name; avatars are a fixed set, no uploads) and social exist. Play/Apple expect block/report. If those flows are thin, add a visible report path before production, not after the first rejection.
 - [ ] **Sign in with Apple** must remain available wherever Google sign-in is offered (already true on iOS).
 - [ ] Do not submit a build that still shows the debug test-account filler (`dezwier@mesozoica.app`). That path is debug-only (`kDebugMode`); still verify on a `--release` build.
 

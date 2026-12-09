@@ -92,14 +92,14 @@ Store listing copy lives in [`store_listing.md`](store_listing.md). Policy URLs:
 
 Complete **Policy → App content**:
 
-- Data safety (account, location, health/fitness walking distance, photos, user content).
+- Data safety (account, location, health/fitness walking distance, user content; no photos).
 - Content rating questionnaire.
 - Target audience (13+).
 - News app: no.
 - COVID: no.
 - Financial features: no.
 - Ads: no.
-- **User-generated content**: yes (profiles, photos, social). Point to the in-app report/block flows you have, or add them before production if review asks.
+- **User-generated content**: yes (profiles, social; no uploaded photos). Point to the in-app report/block flows you have, or add them before production if review asks.
 - **Background location**: restricted permission. You must:
   1. Keep the in-app disclosure (Settings → Background location).
   2. Upload a short video showing the prominent disclosure, the system Always-location prompt, and the ongoing "Exploring fossil sites" notification.

@@ -1,14 +1,12 @@
-"""Uploaded card art and profile photos are stored as the standard WebP (lfd_media.optimize)."""
+"""Uploaded card art is stored as the standard WebP (lfd_media.optimize)."""
 import io
 
-import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 from lfd_media import MediaConfig, MediaStore
 from PIL import Image
 
 from app.core import media
-from app.features.accounts.application.user_images import profile_webp, user_image_url
 from app.features.media.application.curated_images.admin_files import handle_upload
 from app.features.media.application.curated_images.common import stored_image_name
 
@@ -47,15 +45,6 @@ def test_admin_upload_stores_webp_and_replaces_the_png(tmp_path, monkeypatch):
     assert client.put("/upload/Original/meta.yaml", content=b"prompt: x").status_code == 204
     assert (target / "Original" / "meta.yaml").read_bytes() == b"prompt: x"
     assert client.put("/upload/Original/Broken.png", content=b"not an image").status_code == 400
-
-
-def test_profile_photo_is_a_webp_thumbnail():
-    data = profile_webp(_png(1200, 900))
-    image = Image.open(io.BytesIO(data))
-    assert (image.format, image.size) == ("WEBP", (512, 384))
-    assert user_image_url("7-ab12cd34.webp") == "/media/users/7-ab12cd34.webp"
-    with pytest.raises(ValueError):
-        profile_webp(b"nope")
 
 
 def test_backfill_repoints_only_converted_api_urls(session, monkeypatch):

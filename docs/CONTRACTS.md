@@ -13,7 +13,7 @@ The following are public behavior:
 - success and failure status codes;
 - response JSON field names, types, nullability, defaults, nesting, and pagination;
 - error body shape and user-visible error text relied upon by Flutter;
-- static media paths under `/media/dinosaurs`, `/media/fossils`, `/media/site-types`, `/media/tools`, and `/media/users`;
+- static media paths under `/media/dinosaurs`, `/media/fossils`, `/media/site-types`, and `/media/tools`;
 - `X-Game-Config-Version` request/response behavior.
 
 FastAPI validation errors use `422` with `{"detail": [...]}`. Application validation/not-found errors map to `400`/`404` with `detail` and `type`. Temporary database failures map to `503`. Development may expose traceback details; production must not.
@@ -33,6 +33,8 @@ Flutter's shared transport owns bearer-token application, cached-token startup b
 The first authenticated request after launch is part of the contract: startup must restore cached credentials before feature providers initiate requests. Explicit per-request headers must merge predictably with transport-owned headers.
 
 Backend routers resolve authenticated actor context through shared security primitives. Permission algorithms belong in application/domain code and must produce the same status and error semantics after extraction.
+
+Profiles have no uploaded photo. A player's picture is one of the 24 shared avatars (learnfromdata `shared/account/SPEC.md`, "Avatars"): `user.avatar` stores the id (`a01` … `a24`, null until picked), every user payload (`/auth/firebase`, `/users/me`, `/users/{id}/profile`, `/users/list`, friends) returns `avatar` as the stored id or `lfd_account.fallback_avatar(user id)`, and `PATCH /api/v1/auth/update-profile` accepts `avatar` only as a known id (`422` otherwise). Flutter draws it with `LfdAvatar(id:, seed: user id)`; the map's location puck renders the same avatar to an image (`renderAvatarImage`, `widgets/map/puck_avatar.dart`).
 
 ## Database and migrations
 
