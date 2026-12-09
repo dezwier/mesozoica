@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
+import 'package:lfd_ui/lfd_ui.dart' show CardSlab;
 
 import '../../config/discovery_config.dart';
 import '../../theme/dino_card_theme.dart';
@@ -373,22 +374,15 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
 
         return Align(
           alignment: Alignment.center,
-          child: Transform(
-            alignment: Alignment.center,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, 0.0017)
-              ..rotateY(angle)
-              ..rotateZ(sideTilt)
-              // ignore: deprecated_member_use
-              ..scale(_isDraggingHorizontally ? 0.992 : 1.0),
-            child: DecoratedBox(
-              decoration: decoration,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(r),
-                clipBehavior: Clip.antiAlias,
-                child: faceSlot,
-              ),
-            ),
+          // The shared turned body (lfd_ui): the face plus the card's edge.
+          child: CardSlab(
+            angle: angle,
+            tilt: sideTilt,
+            scale: _isDraggingHorizontally ? 0.992 : 1.0,
+            borderRadius: r,
+            decoration: decoration,
+            transformHitTests: true,
+            child: faceSlot,
           ),
         );
       },
