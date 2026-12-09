@@ -450,14 +450,11 @@ class MapboxCameraCoordinator {
       map.scaleBar.updateSettings(ScaleBarSettings(enabled: false)),
     ]);
 
-    // Reuse the last puck PNGs when the avatar is unchanged. Returning from a
-    // catalog/profile overlay re-enables the location component; it should
-    // not re-rasterize the avatar.
+    // Reuse the last puck PNGs when the avatar is unchanged (no re-rasterizing
+    // when an overlay closes and re-enables the location component).
     final avatarKey = avatarId ?? '';
     if (_puckTopImage == null || _puckAvatarKey != avatarKey) {
-      final avatar = avatarId != null
-          ? await renderAvatarImage(avatarId)
-          : await loadPuckAvatar(null);
+      final avatar = await (avatarId != null ? renderAvatarImage(avatarId) : loadPuckAvatar(null));
       try {
         _puckTopImage = await _renderAvatarLocationPuckPng(
           logicalSize: _locationPuckLogicalSize,

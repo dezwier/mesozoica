@@ -163,10 +163,7 @@ class _MapScreenState extends State<MapScreen>
     final themeController = context.watch<MapAppearance>();
     final basemapTheme = themeController.mapBasemapTheme;
     final mapBrightness = themeController.resolveMapBrightness(context);
-    final user = auth.currentUser;
-    final avatarId = user == null
-        ? null
-        : Avatars.resolve(user.avatar, seed: user.id);
+    final avatarId = auth.currentUser == null ? null : Avatars.resolve(auth.currentUser!.avatar, seed: auth.currentUser!.id);
     final aerialRecon = context.watch<AerialSessionController>();
     final aerialDrawMode = aerialRecon.isDrawMode;
     final guidance = context.watch<GuidanceSessionController>();

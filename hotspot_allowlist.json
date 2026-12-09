@@ -10,7 +10,7 @@
     "backend/app/features/tools/application/actions/tool_session/timed.py": 668,
     "flutter/lib/features/discovery/presentation/map/mapbox_field_map.dart": 1436,
     "flutter/lib/shell/app_shell.dart": 1159,
-    "flutter/lib/widgets/map/mapbox_camera_coordinator.dart": 824,
+    "flutter/lib/widgets/map/mapbox_camera_coordinator.dart": 823,
     "flutter/lib/widgets/profile/profile_skill_detail_sheet.dart": 1527,
     "flutter/lib/widgets/weather/weather_detail_sheet.dart": 1114
   },
