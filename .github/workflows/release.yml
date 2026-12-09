@@ -11,6 +11,8 @@ jobs:
     uses: dezwier/learnfromdata/.github/workflows/app-release.yml@main
     with:
       directory: flutter
+      # Betas are built against staging (learnfromdata shared/deploy/README.md).
+      staging-api: https://mesozoica-staging.up.railway.app
       bundle-id: com.desiredewaele.mesozoica
       package-name: com.mesozoica.mesozoica
       # The iOS Mapbox token, from the same key in DART_DEFINES.

@@ -7,7 +7,7 @@ RAILWAY_SERVICE_FLAG = $(if $(RAILWAY_SERVICE),--service $(RAILWAY_SERVICE),)
 CRON_EXTRA ?=
 PYTHON ?= python3
 
-.PHONY: release patch minor major beta secrets shared status promote rollback staging-refresh phone ios android help architecture-check architecture-report docs-check backend-runtime-check backend-install backend-test run-backend flutter-analyze flutter-test run-flutter run-flutter-prod test-all quality run-cron run-game-config-seed run-field-ensure-worker fetch-coordinate-masks upload-coordinate-masks-railway run-field-site-coordinate-prune run-weather-sync run-dinosaur-wiki-sync run-dinosaur-llm-enrich run-fossil-pbdb-sync run-fossil-llm-enrich run-site-sync run-site-type-sync run-tool-sync run-dinosaur-image-generate run-fossil-image-generate run-site-type-image-generate run-tool-image-generate run-tool-image-generate-local sync-dinosaur-images sync-fossil-images sync-site-type-images sync-tool-images sync-bundled-version-meta backfill-user-levels make-admin hotspot-check hotspot-baseline
+.PHONY: release patch minor major beta secrets shared status promote rollback staging-refresh phone phone-prod ios android help architecture-check architecture-report docs-check backend-runtime-check backend-install backend-test run-backend flutter-analyze flutter-test run-flutter run-flutter-prod test-all quality run-cron run-game-config-seed run-field-ensure-worker fetch-coordinate-masks upload-coordinate-masks-railway run-field-site-coordinate-prune run-weather-sync run-dinosaur-wiki-sync run-dinosaur-llm-enrich run-fossil-pbdb-sync run-fossil-llm-enrich run-site-sync run-site-type-sync run-tool-sync run-dinosaur-image-generate run-fossil-image-generate run-site-type-image-generate run-tool-image-generate run-tool-image-generate-local sync-dinosaur-images sync-fossil-images sync-site-type-images sync-tool-images sync-bundled-version-meta backfill-user-levels make-admin hotspot-check hotspot-baseline
 
 help:
 	@echo "Available targets:"
@@ -199,8 +199,12 @@ run-flutter-prod:
 DEPLOY ?= ../learnfromdata/shared/deploy/deploy
 
 # In `make release ios|android` those words pick the store; they don't build.
+# make phone: a release build against staging (main); make phone-prod against production.
 phone ios android:
-	$(if $(filter release,$(MAKECMDGOALS)),@:,cd flutter && $(abspath $(DEPLOY)) $@)
+	$(if $(filter release,$(MAKECMDGOALS)),@:,cd flutter && $(if $(filter phone,$@),API_BASE_URL=$(STAGING_API) )$(abspath $(DEPLOY)) $@)
+
+phone-prod:
+	cd flutter && $(abspath $(DEPLOY)) phone
 
 # make release [patch|minor|major] [ios|android] [beta]: bump, tag and push; GitHub Actions then releases it
 # (to both stores, or only the one named).
