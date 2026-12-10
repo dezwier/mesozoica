@@ -23,7 +23,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('auth screen shows Google and Apple', (
+  testWidgets('auth screen uses official Sign in with Apple button', (
     tester,
   ) async {
     registerFallbackValue(SignInMethod.google);
@@ -38,7 +38,7 @@ void main() {
       flows: flows,
     );
 
-    // As the profile screen shows it: Google and Apple side by side.
+    // As the profile screen shows it: Apple's own button, Google under it.
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -53,7 +53,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Google'), findsOneWidget);
-    expect(find.text('Apple'), findsOneWidget);
+    expect(find.text('Sign in with Apple'), findsOneWidget);
   });
 
   testWidgets(

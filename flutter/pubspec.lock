@@ -620,8 +620,8 @@ packages:
     dependency: "direct main"
     description:
       path: "shared/account/flutter"
-      ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
-      resolved-ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
+      ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
+      resolved-ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
@@ -629,8 +629,8 @@ packages:
     dependency: "direct main"
     description:
       path: "shared/analytics/flutter"
-      ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
-      resolved-ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
+      ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
+      resolved-ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
@@ -638,8 +638,8 @@ packages:
     dependency: "direct main"
     description:
       path: "shared/api/flutter"
-      ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
-      resolved-ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
+      ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
+      resolved-ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
@@ -647,8 +647,8 @@ packages:
     dependency: "direct main"
     description:
       path: "shared/app_check/flutter"
-      ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
-      resolved-ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
+      ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
+      resolved-ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
@@ -656,8 +656,8 @@ packages:
     dependency: "direct main"
     description:
       path: "shared/app_update/flutter"
-      ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
-      resolved-ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
+      ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
+      resolved-ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
@@ -665,8 +665,8 @@ packages:
     dependency: "direct main"
     description:
       path: "shared/errors/flutter"
-      ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
-      resolved-ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
+      ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
+      resolved-ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
@@ -674,8 +674,8 @@ packages:
     dependency: "direct main"
     description:
       path: "shared/feedback/flutter"
-      ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
-      resolved-ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
+      ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
+      resolved-ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
@@ -683,8 +683,8 @@ packages:
     dependency: "direct main"
     description:
       path: "shared/legal/flutter"
-      ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
-      resolved-ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
+      ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
+      resolved-ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
@@ -692,8 +692,8 @@ packages:
     dependency: "direct main"
     description:
       path: "shared/notifications/flutter"
-      ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
-      resolved-ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
+      ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
+      resolved-ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
@@ -701,8 +701,8 @@ packages:
     dependency: "direct main"
     description:
       path: "shared/settings/flutter"
-      ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
-      resolved-ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
+      ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
+      resolved-ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
@@ -710,8 +710,8 @@ packages:
     dependency: "direct main"
     description:
       path: "shared/social/flutter"
-      ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
-      resolved-ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
+      ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
+      resolved-ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
@@ -719,8 +719,8 @@ packages:
     dependency: "direct main"
     description:
       path: "shared/ui/flutter"
-      ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
-      resolved-ref: "4a53f4c07b64d772907df320799c6c1b6c15d8aa"
+      ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
+      resolved-ref: "5b1f634889ef2f9ffa4e8a5389e0f4c9369e4db0"
       url: "https://github.com/dezwier/learnfromdata.git"
     source: git
     version: "0.1.0"
