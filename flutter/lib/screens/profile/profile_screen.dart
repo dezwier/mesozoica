@@ -57,14 +57,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   /// The new user gets a generated username; set the one they chose.
-  Future<void> _onAccountCreated(SignUpDetails details) async {
-    final username = details.username;
-    if (username == null) return;
+  Future<void> _saveUsername(String username) async {
     try {
-      await context.read<AuthController>().updateProfile(
-        username: username,
-        fullName: details.fullName,
-      );
+      await context.read<AuthController>().updateProfile(username: username);
     } catch (error) {
       throw AccountException(
         AccountError.unknown,
@@ -77,7 +72,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     email: AppConfig.debugTestEmail,
     password: AppConfig.debugTestPassword,
     username: AppConfig.debugTestUsername,
-    fullName: AppConfig.debugTestFullName,
   );
 
   Widget _debugFooter(BuildContext context, SignInViewState view, bool signUp) {
@@ -206,16 +200,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         if (!auth.isLoggedIn) {
           return SignInView(
             account: context.read<AccountController>(),
-            signUpFields: const {SignUpField.fullName, SignUpField.username},
-            socialButtons: SocialButtons.stacked,
-            resetWithDialog: false,
-            strings: const SignInStrings(
-              resetSent: 'Check your email for a reset link.',
-            ),
+            saveUsername: _saveUsername,
             busy: auth.isLoading,
             onError: _showError,
             onNotice: (message) => AppToast.success(context, message),
-            onAccountCreated: _onAccountCreated,
             footer: _debugFooter,
           );
         }

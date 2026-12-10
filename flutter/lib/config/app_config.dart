@@ -15,7 +15,6 @@ class AppConfig {
   static const String debugTestEmail = 'dezwier@mesozoica.app';
   static const String debugTestUsername = 'dezwier';
   static const String debugTestPassword = 'password123';
-  static const String debugTestFullName = 'Dezwier';
 
   static bool get showDebugTestAccount => isDebugMode;
 
