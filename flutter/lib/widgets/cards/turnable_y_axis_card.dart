@@ -59,7 +59,6 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
     with SingleTickerProviderStateMixin {
   late final AnimationController _flipController;
   double _cardWidth = 1;
-  bool _isDraggingHorizontally = false;
   double _lastTapTargetAngle = 0;
   bool _didAutoFlip = false;
   bool _autoFlipCancelled = false;
@@ -157,7 +156,6 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
     if (!widget.turnable && oldWidget.turnable) {
       _flipController.value = 0;
       _lastTapTargetAngle = 0;
-      _isDraggingHorizontally = false;
     }
   }
 
@@ -182,7 +180,6 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
     _flipController.stop();
     _lastTapTargetAngle =
         (_rotationAngle / _halfTurnRadians).roundToDouble() * _halfTurnRadians;
-    _isDraggingHorizontally = true;
   }
 
   void _onHorizontalDragUpdate(DragUpdateDetails details) {
@@ -194,7 +191,6 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
   }
 
   void _onHorizontalDragEnd(DragEndDetails details) {
-    _isDraggingHorizontally = false;
     final width = _cardWidth <= 0 ? 1 : _cardWidth;
     final vx = details.velocity.pixelsPerSecond.dx;
     final flingAngleOffset = vx.abs() > 700 ? (-(vx / width) * 0.18) : 0.0;
@@ -209,7 +205,6 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
   }
 
   void _onHorizontalDragCancel() {
-    _isDraggingHorizontally = false;
     final target =
         (_rotationAngle / _halfTurnRadians).roundToDouble() * _halfTurnRadians;
     _lastTapTargetAngle = target;
@@ -363,7 +358,6 @@ class _TurnableYAxisCardState extends State<TurnableYAxisCard>
           child: CardSlab(
             angle: angle,
             tilt: sideTilt,
-            scale: _isDraggingHorizontally ? 0.992 : 1.0,
             borderRadius: r,
             decoration: decoration,
             transformHitTests: true,
