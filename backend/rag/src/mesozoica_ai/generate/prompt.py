@@ -82,7 +82,7 @@ def prompt_rag(
         application_context=application_json,
         output_schema=output_schema,
     )
-    reasoning = config.chat_deployment.lower().startswith(("gpt-5", "o1", "o3", "o4"))
+    reasoning = config.chat_deployment.lower().startswith(("gpt-5", "gpt-6", "o1", "o3", "o4"))
     llm = ChatOpenAI(
         model=config.chat_deployment,
         base_url=config.openai_v1_base_url,
