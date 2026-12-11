@@ -20,6 +20,7 @@ from sqlalchemy import func
 from sqlmodel import Session, col, select
 
 from app.core.config import settings
+from app.core.llm import get_llm
 from app.features.ingestion.public import dino_name_match_clause
 from app.features.media.application.curated_images.named_cards import CardImages
 from app.features.media.application.curated_images.sync_run import CuratedImageKind
@@ -428,7 +429,7 @@ def generate_images(
     logger.info("=== %s ===", kind.job_id)
     logger.info("version: %s", version_name)
     logger.info("output_dir: %s", output_dir)
-    logger.info("model: %s", settings.openai_image_model)
+    logger.info("model: %s", get_llm().image_model)
     logger.info("candidates: %d (skipped_existing: %d)", len(candidates), skipped_existing)
     logger.info("max_items: %s  dry_run: %s", max_items if max_items is not None else "none", dry_run)
 

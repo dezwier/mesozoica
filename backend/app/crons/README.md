@@ -238,12 +238,12 @@ Catalog dinosaur/tool cards always use `Original`. Occurrences store a `version`
 
 Image generation always calls public OpenAI (`https://api.openai.com/v1/images/generations`),
 same as learnfromai — not Azure Foundry. Requires `OPENAI_API_KEY`.
-Defaults: `gpt-image-2.5-flare`, size `1024x1536` (portrait), quality `low`.
+Model and quality: lfd-llm's (learnfromdata shared/llm/SPEC.md); size `1024x1536` (portrait).
 
-The client retries transient failures (503, capacity, timeouts) with exponential backoff, then falls back to **`gpt-image-1-mini`**. Override the primary model:
+The client retries transient failures (503, capacity, timeouts) with exponential backoff. Try another model for one run:
 
 ```bash
-OPENAI_IMAGE_MODEL=gpt-image-1-mini \
+OPENAI_IMAGE_MODEL=<model> \
   make run-tool-image-generate-local CRON_EXTRA='--version Original --max-items 5'
 ```
 

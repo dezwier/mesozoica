@@ -144,7 +144,8 @@ def ask_question(
 
     get_llm().check(user_id=user_id)
 
-    cfg = config or AiConfig()
+    # The chat model is lfd-llm's, like every other call.
+    cfg = config or AiConfig(chat_deployment=get_llm().model)
     filters: dict[str, str] = {"namespace": DEFAULT_NAMESPACE}
     application_context: dict[str, str] | None = None
     instructions = ANSWER_INSTRUCTIONS

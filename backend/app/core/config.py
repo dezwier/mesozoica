@@ -87,18 +87,14 @@ class Settings(BaseSettings):
     openalex_api_key: str = Field(default="", validation_alias="OPENALEX_API_KEY")
     openalex_max_works: int = Field(default=10, validation_alias="OPENALEX_MAX_WORKS")
 
-    # OpenAI through lfd-llm (learnfromdata shared/llm/SPEC.md), one key for all apps.
+    # OpenAI through lfd-llm (learnfromdata shared/llm/SPEC.md), one key for all apps; the
+    # models are lfd-llm's (OPENAI_MODEL, OPENAI_IMAGE_MODEL, ... and its defaults).
     openai_api_key: str = Field(default="", validation_alias="OPENAI_API_KEY")
-    openai_model: str = Field(default="gpt-5-mini", validation_alias="OPENAI_MODEL")
     # Stop calling OpenAI for the rest of the UTC day at this spend (0: no cap).
     llm_daily_limit_usd: float = Field(default=0.0, validation_alias="LLM_DAILY_LIMIT_USD")
     # One user's AI spend per UTC day (the field assistant); 0 turns the cap off.
     llm_user_daily_limit_usd: float = Field(default=1.0, validation_alias="LLM_USER_DAILY_LIMIT_USD")
-    openai_image_model: str = Field(
-        default="gpt-image-2.5-flare",
-        validation_alias="OPENAI_IMAGE_MODEL",
-    )
-    openai_image_quality: str = Field(default="low", validation_alias="OPENAI_IMAGE_QUALITY")
+    # Card art is portrait; lfd-llm's default is square.
     openai_image_size: str = Field(
         default="1024x1536",
         validation_alias="OPENAI_IMAGE_SIZE",

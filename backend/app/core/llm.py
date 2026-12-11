@@ -22,14 +22,13 @@ def get_llm() -> LLM:
     from app.core.admin_config import config
 
     limit = settings.llm_daily_limit_usd
-    return LLM(
-        app="mesozoica",
-        api_key=settings.openai_api_key.strip() or None,
+    # Models and image quality are lfd-llm's (its env names and defaults); the key also
+    # comes from backend/.env when run locally.
+    return LLM.from_env(
+        "mesozoica",
         store=UsageStore(engine),
-        model=settings.openai_model.strip() or "gpt-5-mini",
-        image_model=settings.openai_image_model.strip() or "gpt-image-2.5-flare",
+        api_key=settings.openai_api_key.strip() or None,
         image_size=settings.openai_image_size.strip() or "1024x1536",
-        image_quality=settings.openai_image_quality.strip() or "low",
         daily_limit_usd=limit if limit > 0 else None,
         # Each user's daily allowance, from the admin's Config page (default: the env).
         user_limit=lambda _user_id: config.get("llm_user_daily_limit_usd") or None,
