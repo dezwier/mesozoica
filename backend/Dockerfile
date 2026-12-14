@@ -2,6 +2,10 @@ FROM python:3.11-slim
 
 WORKDIR /app
 
+# glibc gives each thread its own malloc arena and rarely hands freed memory back, so the
+# API's request threads kept every peak. Two arenas keep the process near what it uses.
+ENV MALLOC_ARENA_MAX=2
+
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
