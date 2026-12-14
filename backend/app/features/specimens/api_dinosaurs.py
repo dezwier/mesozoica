@@ -29,6 +29,8 @@ from app.features.specimens.application.dinosaurs.list import (
     ListMode,
     dinosaur_to_summary,
     get_dinosaur_with_revision,
+)
+from app.features.specimens.application.dinosaurs.viewer import (
     owned_occurrences_for_types,
     viewer_status_for_occurrence,
     viewer_statuses_for_types,

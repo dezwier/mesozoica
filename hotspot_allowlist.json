@@ -3,9 +3,8 @@
   "files": {
     "backend/app/features/field/application/field_generate.py": 690,
     "backend/app/features/ingestion/infrastructure/pbdb/sync.py": 626,
-    "backend/app/features/media/application/curated_images/versions.py": 636,
+    "backend/app/features/media/application/curated_images/versions.py": 615,
     "backend/app/features/sites/api_sites.py": 721,
-    "backend/app/features/specimens/application/dinosaurs/list.py": 684,
     "backend/app/features/tools/application/actions/tool_session/aerial.py": 640,
     "backend/app/features/tools/application/actions/tool_session/timed.py": 668,
     "flutter/lib/features/discovery/presentation/map/mapbox_field_map.dart": 1436,
