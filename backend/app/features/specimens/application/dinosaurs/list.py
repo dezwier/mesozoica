@@ -7,6 +7,7 @@ from datetime import datetime
 from typing import Literal
 
 from sqlalchemy import case, func, or_
+from sqlalchemy.orm import defer
 from sqlmodel import Session, col, select
 from sqlmodel import func as sqlmodel_func
 
@@ -64,6 +65,14 @@ def _archive_fossil_counts_by_type_id(session: Session) -> dict[int, int]:
         .group_by(col(Fossil.dinosaur_id))
     ).all()
     return {int(dino_id): int(count) for dino_id, count in rows if dino_id is not None}
+
+
+# Card lists never show the Wikipedia article or the long description: about 70 KB a
+# genus, so loading them made a full-catalog fetch hold the whole table in memory.
+_SKIP_ARTICLE_TEXT = (
+    defer(DinosaurType.article),  # type: ignore[arg-type]
+    defer(DinosaurType.long_description),  # type: ignore[arg-type]
+)
 
 
 @dataclass(frozen=True)
@@ -310,6 +319,7 @@ def _list_inventory_dinosaurs(
         select(Dinosaur, DinosaurType)
         .join(DinosaurType, col(Dinosaur.dinosaur_type_id) == col(DinosaurType.id))
         .where(col(Dinosaur.id).in_(linked_dinosaurs))
+        .options(*_SKIP_ARTICLE_TEXT)
     )
     if taxon_group is not None:
         stmt = stmt.where(col(DinosaurType.taxon_group) == taxon_group)
@@ -456,7 +466,7 @@ def _filtered_catalog_select(
     diets: list[str] | None,
     taxon_group: str | None = "dinosaur",
 ):
-    stmt = select(DinosaurType)
+    stmt = select(DinosaurType).options(*_SKIP_ARTICLE_TEXT)
     if taxon_group is not None:
         stmt = stmt.where(col(DinosaurType.taxon_group) == taxon_group)
     if has_custom_image:
@@ -610,6 +620,7 @@ def owned_occurrences_for_types(
             col(Dinosaur.dinosaur_type_id).in_(type_ids),
         )
         .order_by(col(Dinosaur.created_at).asc(), col(Dinosaur.id).asc())
+        .options(*_SKIP_ARTICLE_TEXT)
     ).all()
 
     result: dict[int, list[OwnedOccurrenceThumb]] = {tid: [] for tid in type_ids}

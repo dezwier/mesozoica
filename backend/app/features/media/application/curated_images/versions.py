@@ -441,16 +441,37 @@ def find_image_in_version(
 
     The stored WebP wins over a PNG or JPEG of the same stem (left while converting).
     """
+    try:
+        mtime_ns = version_path.stat().st_mtime_ns
+    except OSError:
+        return None
     if not version_path.is_dir():
         return None
-    target = stem.lower() if case_insensitive else stem
-    for path in sorted(version_path.iterdir(), key=lambda p: (p.suffix.lower() != ".webp", p.name)):
-        if not path.is_file() or path.suffix.lower() not in ALLOWED_IMAGE_EXTENSIONS:
+    exact, folded = _version_folder_index(str(version_path), mtime_ns)
+    if case_insensitive:
+        return folded.get(stem.lower())
+    return exact.get(stem)
+
+
+@lru_cache(maxsize=256)
+def _version_folder_index(
+    version_path: str, mtime_ns: int
+) -> tuple[dict[str, Path], dict[str, Path]]:
+    """Stem -> image path in one version folder, exact and lower-cased; first wins.
+
+    Keyed on the folder's mtime, which changes whenever a file is added, removed or
+    replaced in it, so card lists stop listing and sorting the folder once per card.
+    """
+    del mtime_ns  # cache key only
+    folder = Path(version_path)
+    exact: dict[str, Path] = {}
+    folded: dict[str, Path] = {}
+    for path in sorted(folder.iterdir(), key=lambda p: (p.suffix.lower() != ".webp", p.name)):
+        if path.suffix.lower() not in ALLOWED_IMAGE_EXTENSIONS or not path.is_file():
             continue
-        name = path.stem.lower() if case_insensitive else path.stem
-        if name == target:
-            return path
-    return None
+        exact.setdefault(path.stem, path)
+        folded.setdefault(path.stem.lower(), path)
+    return exact, folded
 
 
 def resolve_versioned_image_path(
@@ -464,7 +485,7 @@ def resolve_versioned_image_path(
 
     Falls back to ``Original``, then any version that has the stem.
     """
-    versions = load_image_versions(root)
+    versions = load_image_versions_cached(root)
     if not versions:
         return None
 

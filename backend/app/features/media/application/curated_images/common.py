@@ -7,6 +7,7 @@ import os
 import re
 from datetime import timezone
 from email.utils import parsedate_to_datetime
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import quote
 
@@ -126,9 +127,25 @@ def resolve_curated_storage_dir(
 
 
 def file_content_version(local_path: Path) -> str:
-    """Short content hash for cache-busting curated image URLs after re-sync."""
-    digest = hashlib.md5(local_path.read_bytes()).hexdigest()
-    return digest[:12]
+    """Short content hash for cache-busting curated image URLs after re-sync.
+
+    Card lists ask for one per card on every request, and card art is about 2 MB a
+    picture, so the hash is kept per file and only read again when the file changes
+    (another inode, size or mtime: the media cache replaces files, never rewrites them).
+    """
+    path = Path(local_path)
+    st = path.stat()
+    return _content_version(str(path), st.st_ino, st.st_size, st.st_mtime_ns)
+
+
+@lru_cache(maxsize=16384)
+def _content_version(path: str, ino: int, size: int, mtime_ns: int) -> str:
+    del ino, size, mtime_ns  # cache key only
+    digest = hashlib.md5()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()[:12]
 
 
 def version_from_curated_url(url: str | None) -> str | None:
