@@ -7,7 +7,8 @@
 //   railway link --project 5d3b1c93-dc81-496e-96cb-dac829f0c673 --environment staging
 //   railway config plan     # what would change
 //   railway config apply
-// then the same with --environment production once development reaches main (make promote).
+// Production: make promote plans it before moving main and applies it after (learnfromdata
+// shared/deploy README, "Railway services").
 import { defineRailway, github, project, service, volume } from "railway/iac";
 
 export const partial = "mesozoica";
@@ -58,7 +59,9 @@ export default defineRailway((ctx) => {
     deploy: { cronSchedule: "*/15 * * * *", restartPolicyType: "NEVER" },
   });
 
+  // The project id pins the file to this project (deploy promote reads it too).
   return project("mesozoica", {
+    id: "5d3b1c93-dc81-496e-96cb-dac829f0c673",
     variables: { managed: false },
     resources: [api, worker, cron, fieldGenerateVolume],
   });
