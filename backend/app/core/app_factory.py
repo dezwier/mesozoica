@@ -112,7 +112,7 @@ def _register_game_config_version_header(app: FastAPI) -> None:
 
 
 def create_app() -> FastAPI:
-    lfd_errors.init(settings.sentry_dsn, app="mesozoica-api", environment=settings.environment)
+    lfd_errors.init(settings.sentry_dsn, app="mesozoica-api")
     app = FastAPI(
         title="Mesozoica API",
         version=API_VERSION,
