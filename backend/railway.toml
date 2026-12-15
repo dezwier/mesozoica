@@ -1,9 +1,0 @@
-# Railway API service (repo root railway.toml points here).
-
-[build]
-builder = "DOCKERFILE"
-dockerfilePath = "Dockerfile"
-
-# Dashboard setup:
-# - MEDIA_* variables: the R2 bucket is the only copy of the card and user images
-# - CURATED_IMAGES_DATA_ROOT=/data: the API's cache of the bucket (no volume; worker has its own for OSM masks)

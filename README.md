@@ -28,7 +28,7 @@ flutter/                 Flutter application and tests
 images/                  Versioned curated media source files
 docs/                    Engineering, contract, testing, and operations handbook
 Makefile                 Supported development and operational entrypoints
-railway.toml             Monorepo Railway service root
+.railway/railway.ts      Railway services (api, worker, cron) as code
 ```
 
 The system is a feature-first modular monolith. Backend features communicate through `public.py`; Flutter features use explicit public barrels. Import rules are checked automatically.

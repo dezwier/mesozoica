@@ -31,3 +31,6 @@ images/tools/**/*.png
 !images/tools/**/meta.yaml
 images/users/*
 !images/users/.gitkeep
+
+# Railway: the cutover snapshot (railway config migrate undo reads it)
+.railway/.cac-migration.json

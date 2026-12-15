@@ -28,7 +28,7 @@ All jobs but `analytics_prune` are `enabled: false` in `crons.yaml` — enable i
 
 The runner is the shared lfd-jobs scheduler (learnfromdata `shared/jobs/SPEC.md`): each tick it runs every enabled job whose latest scheduled time is after its last start (at most a day back), so a late start or a missed tick never skips or doubles a run. Runs are recorded in `lfd_job_runs`, a Postgres lock keeps two runners from overlapping, and `--list` shows what is due.
 
-The Railway cron service ticks every 15 minutes (`cronSchedule` in [`railway.cron.toml`](../../railway.cron.toml)), as often as the finest job (`weather_sync`). A tick runs only jobs that are on and due, so with every job off it does nothing.
+The Railway cron service ticks every 15 minutes (`cronSchedule` in [`.railway/railway.ts`](../../../.railway/railway.ts)), as often as the finest job (`weather_sync`). A tick runs only jobs that are on and due, so with every job off it does nothing.
 
 ## Make targets (recommended)
 

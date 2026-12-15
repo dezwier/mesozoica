@@ -37,10 +37,7 @@ Production settings reject missing `SECRET_KEY`, wildcard/missing `CORS_ORIGINS`
 
 ## Railway service configuration
 
-Root [`../railway.toml`](../railway.toml) points the monorepo service at `backend/`. Backend [`../backend/railway.toml`](../backend/railway.toml) selects the Dockerfile. Separate configs define cron and worker processes:
-
-- [`../backend/railway.cron.toml`](../backend/railway.cron.toml)
-- [`../backend/railway.worker.toml`](../backend/railway.worker.toml)
+[`../.railway/railway.ts`](../.railway/railway.ts) declares the api, worker and cron services (all build `backend/Dockerfile`, staging from `development`, production from `main`) and the worker's `/data` volume; the database and every variable stay in the dashboard. Nothing applies on a push: after changing the file, `railway config plan` and `railway config apply` per environment (its header has the commands).
 
 Typical shared variables:
 
