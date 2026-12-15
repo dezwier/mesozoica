@@ -628,6 +628,31 @@ double mapboxBearingFromHeading(double headingDeg) {
   return bearing;
 }
 
+/// True when every number in [options] is finite. Mapbox's Android camera
+/// animator throws "Cannot round NaN value" on a NaN, and
+/// `cameraForCoordinatesPadding` returns a NaN zoom while the map view has no
+/// size yet (just after the app comes back to the foreground).
+bool mapboxCameraIsFinite(CameraOptions options) {
+  final center = options.center?.coordinates;
+  return [
+    options.zoom,
+    options.bearing,
+    options.pitch,
+    center?.lat,
+    center?.lng,
+  ].every((v) => v == null || v.toDouble().isFinite);
+}
+
+/// [MapboxMap.flyTo], skipped when the target holds a NaN or infinity.
+Future<void> flyToIfFinite(
+  MapboxMap map,
+  CameraOptions options,
+  int durationMs,
+) async {
+  if (!mapboxCameraIsFinite(options)) return;
+  await map.flyTo(options, MapAnimationOptions(duration: durationMs));
+}
+
 /// Clamps zoom into the app's Mapbox-friendly range.
 double clampMapboxZoom(double zoom) {
   return zoom.clamp(MapConfig.minZoom, MapConfig.maxZoom);

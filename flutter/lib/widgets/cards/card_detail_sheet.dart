@@ -46,6 +46,8 @@ class CardDetailSheet {
     bool clearTopForXpBadges = true,
     CardDetailIdentity? identity,
   }) {
+    // A tap can land after its card left the tree; its context is then gone.
+    if (!context.mounted) return Future<T?>.value();
     final barrierLabel = MaterialLocalizations.of(
       context,
     ).modalBarrierDismissLabel;

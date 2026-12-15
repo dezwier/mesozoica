@@ -17,7 +17,9 @@ class CardHistoryDrawer extends StatelessWidget {
     BuildContext context, {
     required String title,
     required Widget child,
-  }) {
+  }) async {
+    // A tap can land after its card left the tree; its context is then gone.
+    if (!context.mounted) return;
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,

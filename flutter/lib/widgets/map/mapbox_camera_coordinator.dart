@@ -241,7 +241,7 @@ class MapboxCameraCoordinator {
       await map.setCamera(options);
       return;
     }
-    await map.flyTo(options, MapAnimationOptions(duration: durationMs));
+    await flyToIfFinite(map, options, durationMs);
   }
 
   /// No-op: rotate mode uses FollowPuck; north-fixed keeps bearing at 0.
@@ -306,7 +306,8 @@ class MapboxCameraCoordinator {
     if (map == null) return;
     _lastFollowedLocation = location;
     _lastHeadingDeg = headingDeg;
-    await map.flyTo(
+    await flyToIfFinite(
+      map,
       CameraOptions(
         center: Point(
           coordinates: Position(location.longitude, location.latitude),
@@ -316,7 +317,7 @@ class MapboxCameraCoordinator {
         pitch: _pitch,
         padding: _paddingForMode(),
       ),
-      MapAnimationOptions(duration: durationMs),
+      durationMs,
     );
   }
 
@@ -353,7 +354,7 @@ class MapboxCameraCoordinator {
         coords.lng.toDouble(),
       );
     }
-    await map.flyTo(options, MapAnimationOptions(duration: durationMs));
+    await flyToIfFinite(map, options, durationMs);
   }
 
   /// Zoom so the visible map height is approximately [spanKm], centered on
@@ -394,7 +395,7 @@ class MapboxCameraCoordinator {
       null,
     );
     _lastFollowedLocation = center;
-    await map.flyTo(options, MapAnimationOptions(duration: durationMs));
+    await flyToIfFinite(map, options, durationMs);
   }
 
   Future<LatLng?> currentCenter() async {
@@ -820,4 +821,3 @@ Future<Uint8List> _renderHeadingArrowPng({required double logicalSize}) async {
 
   return encodePuckPng(recorder, dim);
 }
-
