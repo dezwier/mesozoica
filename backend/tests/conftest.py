@@ -2,7 +2,7 @@
 
 import os
 
-from lfd_api.testing import reset_database, test_database_url
+from lfd_api.testing import clear_database, test_database_url
 
 # Postgres when TEST_DATABASE_URL is set (CI, learnfromdata shared/ci); a fresh SQLite file otherwise.
 _TEST_DATABASE_URL = test_database_url("mesozoica")
@@ -67,7 +67,7 @@ def _no_live_weather(monkeypatch):
 def _reset_db_between_tests():
     import app.models.models  # noqa: F401
 
-    reset_database(engine)
+    clear_database(engine)
     yield
 
 
